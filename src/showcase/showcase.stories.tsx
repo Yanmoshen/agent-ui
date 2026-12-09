@@ -31,8 +31,8 @@ import {
   SegmentedControl,
   SegmentedControlItem,
 } from '../components/segmented-control/segmented-control';
+import { StatusGlyph, type StatusGlyphStatus } from '../components/status-glyph/status-glyph';
 import { Switch } from '../components/switch/switch';
-import { Tag, type TagProps } from '../components/tag/tag';
 import { Textarea } from '../components/textarea/textarea';
 import {
   Toast,
@@ -243,11 +243,11 @@ const tasks: {
     icon: <FileText />,
   },
 ];
-const statusTag: Record<Status, { variant: TagProps['variant']; label: string }> = {
-  run: { variant: 'running', label: '运行中' },
-  ok: { variant: 'success', label: '成功' },
-  wait: { variant: 'neutral', label: '排队中' },
-  fail: { variant: 'danger', label: '失败' },
+const statusGlyph: Record<Status, { status: StatusGlyphStatus; label: string }> = {
+  run: { status: 'running', label: '运行中' },
+  ok: { status: 'success', label: '成功' },
+  wait: { status: 'queued', label: '排队中' },
+  fail: { status: 'error', label: '失败' },
 };
 
 function TaskList() {
@@ -292,9 +292,7 @@ function TaskList() {
                 <Bar value={t.progress} flow className="mt-1.5 h-1 max-w-[220px]" />
               ) : null}
             </div>
-            <Tag variant={statusTag[t.status].variant} dot>
-              {statusTag[t.status].label}
-            </Tag>
+            <StatusGlyph {...statusGlyph[t.status]} />
             <time className="min-w-[52px] text-right text-xs whitespace-nowrap text-fg-faint nums">
               {t.time}
             </time>
@@ -320,7 +318,7 @@ function NewAgentForm() {
     <Card>
       <CardHeader>
         <CardTitle>新建智能体</CardTitle>
-        <Tag>草稿</Tag>
+        <StatusGlyph status="draft" label="草稿" />
       </CardHeader>
       <form className="flex flex-col gap-3.5" onSubmit={(e) => e.preventDefault()}>
         <label className="flex flex-col gap-1.5">
@@ -404,9 +402,7 @@ function ChatPreview() {
     <Card className="flex flex-col">
       <CardHeader>
         <CardTitle>对话预览 · 周报助手</CardTitle>
-        <Tag variant="success" dot>
-          在线
-        </Tag>
+        <StatusGlyph status="success" label="在线" />
       </CardHeader>
       <div className="flex flex-col gap-3 p-0.5">
         <div className="flex max-w-[88%] flex-row-reverse items-end gap-2 self-end">

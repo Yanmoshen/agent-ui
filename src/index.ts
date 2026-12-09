@@ -26,7 +26,13 @@ export {
   type SegmentedControlProps,
   type SegmentedControlItemProps,
 } from './components/segmented-control/segmented-control';
-export { Tag, tagVariants, type TagProps } from './components/tag/tag';
+export {
+  StatusGlyph,
+  statusGlyphStatuses,
+  statusGlyphLabels,
+  type StatusGlyphProps,
+  type StatusGlyphStatus,
+} from './components/status-glyph/status-glyph';
 export {
   ToastProvider,
   ToastViewport,

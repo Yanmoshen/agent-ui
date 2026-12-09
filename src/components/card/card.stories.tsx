@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { ListChecks } from 'lucide-react';
 import { Button } from '../button/button';
-import { Tag } from '../tag/tag';
+import { StatusGlyph } from '../status-glyph/status-glyph';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from './card';
 
 const meta = {
@@ -22,7 +22,7 @@ export const Playground: Story = {
     <Card {...args}>
       <CardHeader>
         <CardTitle>新建智能体</CardTitle>
-        <Tag>草稿</Tag>
+        <StatusGlyph status="draft" label="草稿" />
       </CardHeader>
       <CardContent>
         <p className="m-0 text-[13px] text-fg-muted">卡片用发丝线加多层柔影，顶边有一道高光。</p>
@@ -66,9 +66,7 @@ export const Overview: Story = {
               CardHeader · CardTitle · CardDescription · CardContent · CardFooter
             </CardDescription>
           </div>
-          <Tag variant="success" dot>
-            在线
-          </Tag>
+          <StatusGlyph status="success" label="在线" />
         </CardHeader>
         <CardContent className="text-[13px] text-fg-muted">
           内容区不额外加内边距，卡片本身 18px。
