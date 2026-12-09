@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>agent-ui 烫金效果</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  body {
+    margin: 0;
+    background: var(--background, #fff);
+    color: var(--foreground, #171717);
+    font-family: var(--font-sans, system-ui, sans-serif);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .intro { margin: 0 0 10px; color: var(--muted-foreground, #737373); font-size: 13px; }
+  .intro b { color: var(--foreground, #171717); }
+
+  /* ================= 金色档位选择（Orca 主题色） ================= */
+  .picker { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+  @media (max-width: 520px) { .picker { grid-template-columns: 1fr; } }
+  .picker button {
+    font: inherit; text-align: left; display: flex; align-items: center; gap: 10px; padding: 10px;
+    border-radius: var(--radius, 10px); cursor: pointer;
+    background: var(--card, #fff); color: var(--card-foreground, #171717);
+    border: 1px solid var(--border, #e5e5e5); transition: border-color .15s, box-shadow .15s;
+  }
+  .picker button:hover { border-color: var(--muted-foreground, #a3a3a3); }
+  .picker button.on { border-color: var(--foreground, #171717); box-shadow: 0 0 0 1px var(--foreground, #171717); }
+  .picker .sw {
+    width: 44px; height: 32px; border-radius: 8px; display: grid; place-items: center; flex: none;
+    font-family: "Inter", system-ui, sans-serif; font-weight: 700; font-size: 13px;
+    text-shadow: 0 1px 0 rgba(255,255,255,.4);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.6), inset 0 -1px 0 rgba(120,80,0,.18), 0 3px 8px -3px rgba(150,100,10,.5);
+  }
+  .picker b { display: block; font-size: 13px; }
+  .picker small { font-size: 12px; color: var(--muted-foreground, #737373); }
+
+  /* ================= agent-ui mock（固定配色，作用域内） ================= */
+  .frame { container-type: inline-size; container-name: frame; }
+  .app {
+    --page: #F6F4EF; --surface: #FFFFFF; --surface-b: #FFFDF8; --surface-2: #F3F0E9; --field: #FFFFFF;
+    --text: #1C1914; --muted: #6E685C; --faint: #A39C8E;
+    --hair: rgba(70,52,12,.075); --hair-2: rgba(70,52,12,.13);
+    --soft: rgba(var(--gold-rgb),.24); --soft-hover: rgba(var(--gold-rgb),.38); --soft-text: var(--ink);
+    --foil-text: linear-gradient(110deg, var(--ink) 0%, var(--gold-deep) 30%, var(--ink) 50%, var(--gold-deep) 75%, var(--ink) 100%);
+    --ring: rgba(var(--gold-rgb),.55); --glow: rgba(var(--gold-rgb),.30); --hl: rgba(255,255,255,.95); --hl-soft: rgba(255,255,255,.7);
+    --hover: rgba(70,52,12,.045);
+    --elev-1: 0 0 0 1px var(--hair), 0 1px 2px rgba(70,52,12,.05), 0 2px 6px -1px rgba(70,52,12,.05);
+    --elev-2: 0 0 0 1px var(--hair), 0 1px 2px rgba(70,52,12,.04), 0 8px 24px -8px rgba(70,52,12,.12), 0 24px 48px -28px rgba(70,52,12,.14);
+    --elev-3: 0 0 0 1px var(--hair), 0 2px 4px rgba(70,52,12,.05), 0 14px 32px -10px rgba(70,52,12,.18), 0 32px 60px -30px rgba(70,52,12,.2);
+    --btn: inset 0 1px 0 rgba(255,255,255,.6), inset 0 -1px 0 rgba(130,85,0,.14), 0 1px 2px rgba(130,85,0,.2), 0 4px 12px -3px rgba(var(--gold-deep-rgb),.45);
+    --btn-hover: inset 0 1px 0 rgba(255,255,255,.6), inset 0 -1px 0 rgba(130,85,0,.14), 0 2px 4px rgba(130,85,0,.18), 0 10px 22px -6px rgba(var(--gold-deep-rgb),.55);
+    --inset: inset 0 1px 2px rgba(70,52,12,.07);
+    --succ-bg: rgba(46,160,80,.10); --succ: #23753A;
+    --warn-bg: rgba(234,110,30,.11); --warn: #B4480C;
+    --dang-bg: rgba(220,50,40,.09); --dang: #B42318;
+    --info-bg: rgba(40,100,220,.09); --info: #2459B8;
+    --ease: cubic-bezier(.2,.8,.2,1); --spring: cubic-bezier(.34,1.56,.64,1);
+    --r-ctl: 8px; --r-card: 12px;
+
+    position: relative;
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", sans-serif;
+    font-feature-settings: "cv11", "ss01";
+    -webkit-font-smoothing: antialiased;
+    color: var(--text);
+    background:
+      radial-gradient(900px 340px at 8% -10%, var(--glow), transparent 65%),
+      radial-gradient(600px 260px at 100% 0%, rgba(255,255,255,.55), transparent 60%),
+      var(--page);
+    border-radius: var(--radius, 12px);
+    overflow: hidden;
+    display: grid; grid-template-columns: 200px minmax(0, 1fr);
+    box-shadow: 0 0 0 1px var(--hair);
+    transition: background-color .3s, color .3s;
+  }
+  /* 三档金色：a 香槟金 / b 烫金（默认）/ c 古金 */
+  .app, .app[data-gold="b"] {
+    --gold: #E2B24C; --gold-rgb: 226,178,76; --gold-deep: #C99426; --gold-deep-rgb: 201,148,38; --gold-light: #F3D58A;
+    --foil: linear-gradient(115deg, #F9E3A3 0%, #E8BC55 30%, #C99426 52%, #E6B64F 74%, #F7E09E 100%);
+    --on-gold: #2E1E03; --ink: #85570A; --chart: #C99426;
+  }
+  .app[data-gold="a"] {
+    --gold: #EDC56A; --gold-rgb: 237,197,106; --gold-deep: #D9A746; --gold-deep-rgb: 217,167,70; --gold-light: #F6DD9C;
+    --foil: linear-gradient(115deg, #FBE8B4 0%, #EFC873 30%, #D9A746 52%, #F1CD7C 74%, #FCEDC4 100%);
+    --on-gold: #3A2604; --ink: #8F5E0B; --chart: #D9A746;
+  }
+  .app[data-gold="c"] {
+    --gold: #CF9F3E; --gold-rgb: 207,159,62; --gold-deep: #B3821F; --gold-deep-rgb: 179,130,31; --gold-light: #EBCB7E;
+    --foil: linear-gradient(115deg, #F2D78E 0%, #D6A544 30%, #B3821F 52%, #D2A243 74%, #EED38A 100%);
+    --on-gold: #241702; --ink: #76500C; --chart: #B3821F;
+  }
+  .app[data-theme="dark"] {
+    --page: #0E0D0B; --surface: #1A1915; --surface-b: #171612; --surface-2: #23211C; --field: #12110E;
+    --text: #F3F0E8; --muted: #A8A296; --faint: #77726A;
+    --hair: rgba(255,255,255,.07); --hair-2: rgba(255,255,255,.11);
+    --ink: var(--gold-light); --chart: var(--gold);
+    --soft: rgba(var(--gold-rgb),.13); --soft-hover: rgba(var(--gold-rgb),.22); --soft-text: var(--gold-light);
+    --foil-text: var(--foil);
+    --ring: rgba(var(--gold-rgb),.32); --glow: rgba(var(--gold-rgb),.09); --hl: rgba(255,255,255,.06); --hl-soft: rgba(255,255,255,.05);
+    --hover: rgba(255,255,255,.04);
+    --elev-1: 0 0 0 1px var(--hair), 0 1px 2px rgba(0,0,0,.4);
+    --elev-2: 0 0 0 1px var(--hair), 0 1px 2px rgba(0,0,0,.35), 0 10px 28px -10px rgba(0,0,0,.6);
+    --elev-3: 0 0 0 1px var(--hair-2), 0 16px 40px -12px rgba(0,0,0,.7);
+    --btn: inset 0 1px 0 rgba(255,255,255,.5), inset 0 -1px 0 rgba(130,85,0,.2), 0 1px 2px rgba(0,0,0,.5), 0 6px 18px -4px rgba(var(--gold-rgb),.28);
+    --btn-hover: inset 0 1px 0 rgba(255,255,255,.5), inset 0 -1px 0 rgba(130,85,0,.2), 0 2px 4px rgba(0,0,0,.5), 0 10px 26px -6px rgba(var(--gold-rgb),.4);
+    --inset: inset 0 1px 2px rgba(0,0,0,.4);
+    --succ-bg: rgba(110,220,140,.10); --succ: #7CD992;
+    --warn-bg: rgba(248,150,90,.12); --warn: #F8A66B;
+    --dang-bg: rgba(245,120,110,.11); --dang: #F59A92;
+    --info-bg: rgba(130,170,245,.11); --info: #8DB4F5;
+  }
+  /* 细颗粒噪点，增加纸感 */
+  .app::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0; opacity: .05;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  }
+  .app[data-theme="dark"]::before { filter: invert(1); opacity: .035; }
+  .app > * { position: relative; z-index: 1; }
+  .app * { box-sizing: border-box; }
+  .ic { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+  .muted { color: var(--muted); }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* 进场动画 */
+  .reveal { animation: rise .7s var(--ease) both; animation-delay: calc(var(--i, 0) * 70ms); }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+
+  /* ---------- 侧边栏：直接放在页面底色上，不另起一块白板 ---------- */
+  .side { padding: 20px 12px; display: flex; flex-direction: column; gap: 20px; box-shadow: inset -1px 0 0 var(--hair); }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 0 8px; font-weight: 650; font-size: 15px; letter-spacing: -.01em; }
+  .logo {
+    width: 28px; height: 28px; border-radius: var(--r-ctl); position: relative; overflow: hidden;
+    background: var(--foil); color: var(--on-gold);
+    display: grid; place-items: center; font-weight: 700; font-size: 14px;
+    box-shadow: var(--btn);
+  }
+  .logo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(120deg, transparent 35%, rgba(255,255,255,.55) 50%, transparent 65%); transform: translateX(-100%); animation: shine 5s var(--ease) 1.2s infinite; }
+  @keyframes shine { 0%, 70% { transform: translateX(-100%); } 85%, 100% { transform: translateX(100%); } }
+  .nav-t { font-size: 11px; font-weight: 600; color: var(--faint); padding: 0 10px; margin-bottom: -12px; letter-spacing: .04em; }
+  .nav { display: flex; flex-direction: column; gap: 2px; }
+  .nav a {
+    display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: var(--r-ctl);
+    color: var(--muted); text-decoration: none; font-weight: 500; cursor: pointer; font-size: 13px;
+    transition: background .2s var(--ease), color .2s, box-shadow .2s;
+  }
+  .nav a:hover { background: var(--hover); color: var(--text); }
+  .nav a.active { background: var(--surface); color: var(--text); box-shadow: var(--elev-1), inset 0 1px 0 var(--hl); }
+  .nav a.active .ic { color: var(--ink); }
+  .nav .count { margin-left: auto; font-size: 11px; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .nav a.active .count { color: var(--on-gold); background: var(--foil); padding: 0 7px; border-radius: 999px; box-shadow: inset 0 1px 0 rgba(255,255,255,.5); }
+  .promo {
+    margin-top: auto; border-radius: var(--r-card); padding: 14px; position: relative; overflow: hidden;
+    background: linear-gradient(160deg, rgba(var(--gold-rgb),.38), rgba(var(--gold-rgb),.12));
+    box-shadow: inset 0 0 0 1px rgba(var(--gold-rgb),.35), inset 0 1px 0 var(--hl-soft);
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .promo::before { content: ""; position: absolute; width: 120px; height: 120px; right: -40px; top: -50px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.55), transparent 70%); }
+  .app[data-theme="dark"] .promo::before { background: radial-gradient(circle, rgba(var(--gold-rgb),.18), transparent 70%); }
+  .promo b { font-size: 13px; }
+  .foil-text, .promo b {
+    background: var(--foil-text); background-size: 200% 100%;
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: foilmove 6s ease-in-out infinite alternate;
+  }
+  @keyframes foilmove { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
+  .promo p { margin: 0 0 4px; font-size: 12px; color: var(--muted); }
+  .me { display: flex; align-items: center; gap: 10px; padding: 0 8px; }
+  .avatar {
+    width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; flex: none;
+    font-size: 12px; font-weight: 600; background: var(--surface-2); color: var(--muted);
+    box-shadow: inset 0 0 0 1px var(--hair);
+  }
+  .avatar.honey { background: var(--foil); color: var(--on-gold); box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 1px 2px rgba(130,85,0,.2); }
+
+  /* ---------- 主区域 ---------- */
+  .main { padding: 24px; display: flex; flex-direction: column; gap: 18px; container-type: inline-size; container-name: main; min-width: 0; }
+  .top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .top h1 { margin: 0; font-size: 24px; font-weight: 650; letter-spacing: -.03em; line-height: 1.2; }
+  .top p { margin: 4px 0 0; font-size: 13px; display: flex; align-items: center; gap: 8px; }
+  .live { width: 7px; height: 7px; border-radius: 50%; background: #2FB463; box-shadow: 0 0 0 3px rgba(47,180,99,.18); animation: breathe 2s ease-in-out infinite; }
+  @keyframes breathe { 50% { box-shadow: 0 0 0 6px rgba(47,180,99,0); } }
+  .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+  /* ---------- 按钮：无边框，靠光影出层次 ---------- */
+  .btn {
+    font: inherit; font-size: 13px; font-weight: 550; line-height: 1;
+    height: 34px; padding: 0 14px; border-radius: var(--r-ctl); border: 0; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+    transition: transform .18s var(--ease), box-shadow .18s var(--ease), background .18s, filter .18s, color .18s;
+  }
+  .btn:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--page), 0 0 0 4px var(--ink); }
+  .btn.solid { background: var(--foil); color: var(--on-gold); box-shadow: var(--btn); text-shadow: 0 1px 0 rgba(255,255,255,.35); }
+  .btn.solid:hover { transform: translateY(-1px); box-shadow: var(--btn-hover); filter: saturate(1.06); }
+  .btn.solid { position: relative; overflow: hidden; }
+  .btn.solid::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,.65) 48%, transparent 62%);
+    transform: translateX(-130%); transition: transform .8s var(--ease);
+  }
+  .btn.solid:hover::after { transform: translateX(130%); }
+  .btn.solid:active { transform: translateY(0) scale(.985); box-shadow: inset 0 1px 3px rgba(130,85,0,.35); }
+  .btn.soft { background: var(--soft); color: var(--soft-text); box-shadow: inset 0 1px 0 var(--hl-soft); }
+  .btn.soft:hover { background: var(--soft-hover); }
+  .btn.soft:active { transform: scale(.985); }
+  .btn.ghost { background: transparent; color: var(--muted); }
+  .btn.ghost:hover { background: var(--hover); color: var(--text); }
+  .btn.sm { height: 28px; padding: 0 10px; font-size: 12px; }
+  .btn.icon { width: 34px; padding: 0; justify-content: center; }
+  .btn.icon.sm { width: 28px; }
+  .kbd { font-size: 11px; color: var(--faint); background: var(--surface-2); border-radius: 4px; padding: 1px 5px; box-shadow: inset 0 -1px 0 var(--hair-2); font-family: inherit; }
+
+  /* ---------- 输入：微微下沉 ---------- */
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field > span { font-size: 12px; font-weight: 550; color: var(--text); }
+  .input, .textarea, .select {
+    font: inherit; font-size: 13px; color: var(--text);
+    background: var(--field); border: 0; border-radius: var(--r-ctl);
+    box-shadow: 0 0 0 1px var(--hair-2), var(--inset);
+    padding: 0 12px; height: 34px; width: 100%; outline: none;
+    transition: box-shadow .18s var(--ease);
+  }
+  .textarea { height: auto; min-height: 72px; padding: 9px 12px; resize: none; line-height: 1.55; }
+  .input::placeholder, .textarea::placeholder { color: var(--faint); }
+  .input:hover, .textarea:hover, .select:hover { box-shadow: 0 0 0 1px var(--hair-2), 0 0 0 1px var(--hair-2), var(--inset); }
+  .input:focus, .textarea:focus { box-shadow: 0 0 0 1px var(--ink), 0 0 0 4px var(--ring); }
+  .search { position: relative; display: flex; align-items: center; }
+  .search .ic { position: absolute; left: 10px; color: var(--faint); }
+  .search .kbd { position: absolute; right: 8px; }
+  .search .input { padding-left: 32px; padding-right: 44px; width: 210px; }
+  .select { display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
+  .select .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 3px var(--soft); margin-right: 8px; }
+
+  /* ---------- 卡片：发丝线 + 多层柔影 + 顶部高光 ---------- */
+  .card {
+    background: linear-gradient(180deg, var(--surface), var(--surface-b));
+    border-radius: var(--r-card); padding: 18px; min-width: 0;
+    box-shadow: var(--elev-2), inset 0 1px 0 var(--hl);
+    transition: transform .25s var(--ease), box-shadow .25s var(--ease);
+  }
+  .card-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .card-h h3 { margin: 0; font-size: 14px; font-weight: 600; letter-spacing: -.01em; }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .stat:hover { transform: translateY(-2px); box-shadow: var(--elev-3), inset 0 1px 0 var(--hl); }
+  .stat .label { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 8px; font-weight: 500; }
+  .chip-ic { width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; background: var(--soft); color: var(--ink); box-shadow: inset 0 1px 0 var(--hl-soft); }
+  .chip-ic .ic { width: 14px; height: 14px; }
+  .stat .value { font-size: 26px; font-weight: 650; letter-spacing: -.035em; margin: 10px 0 6px; line-height: 1; font-variant-numeric: tabular-nums; }
+  .stat .foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .spark { width: 72px; height: 26px; overflow: visible; }
+  .spark .l { fill: none; stroke: var(--chart); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+  .spark .end { fill: var(--chart); }
+  .spark .halo { fill: var(--chart); opacity: .25; }
+  .g-top { stop-color: var(--gold); stop-opacity: .5; }
+  .g-bot { stop-color: var(--gold); stop-opacity: 0; }
+  .delta { font-size: 11px; font-weight: 600; padding: 2px 6px; border-radius: 6px; font-variant-numeric: tabular-nums; }
+  .delta.up { color: var(--succ); background: var(--succ-bg); }
+  .delta.down { color: var(--dang); background: var(--dang-bg); }
+  .bar { height: 6px; border-radius: 999px; background: var(--surface-2); box-shadow: var(--inset); overflow: hidden; }
+  .bar > i {
+    display: block; height: 100%; border-radius: inherit; position: relative; overflow: hidden;
+    background: var(--foil); box-shadow: inset 0 1px 0 rgba(255,255,255,.5);
+  }
+  .bar.flow > i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.65), transparent); transform: translateX(-100%); animation: sheen 1.8s var(--ease) infinite; }
+  @keyframes sheen { to { transform: translateX(100%); } }
+
+  .cols { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  @container main (min-width: 720px) { .cols { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); } }
+
+  /* ---------- 标签 ---------- */
+  .tag { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 550; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .tag i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .tag.run  { background: var(--soft); color: var(--soft-text); }
+  .tag.run i { background: var(--gold-deep); animation: ping 1.6s var(--ease) infinite; }
+  @keyframes ping { 0% { box-shadow: 0 0 0 0 rgba(var(--gold-deep-rgb),.55); } 100% { box-shadow: 0 0 0 6px rgba(var(--gold-deep-rgb),0); } }
+  .tag.ok   { background: var(--succ-bg); color: var(--succ); }
+  .tag.fail { background: var(--dang-bg); color: var(--dang); }
+  .tag.wait { background: var(--surface-2); color: var(--muted); }
+
+  /* ---------- 分段选项：下沉轨道 + 滑动滑块 ---------- */
+  .seg { position: relative; display: inline-flex; background: var(--surface-2); box-shadow: var(--inset); border-radius: var(--r-ctl); padding: 3px; }
+  .seg .thumb { position: absolute; top: 3px; bottom: 3px; left: 3px; width: 0; border-radius: 6px; background: var(--surface); box-shadow: var(--elev-1), inset 0 1px 0 var(--hl); }
+  .seg.ready .thumb { transition: left .32s var(--spring), width .32s var(--spring); }
+  .app[data-theme="dark"] .seg .thumb { background: #34312A; }
+  .seg button { position: relative; z-index: 1; font: inherit; font-size: 12px; font-weight: 550; border: 0; background: transparent; color: var(--muted); padding: 4px 11px; border-radius: 6px; cursor: pointer; transition: color .2s; }
+  .seg button:hover, .seg button.on { color: var(--text); }
+  .seg.full { display: flex; }
+  .seg.full button { flex: 1; }
+
+  /* ---------- 任务列表 ---------- */
+  .rows { display: flex; flex-direction: column; margin: 0 -8px; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 9px 8px; border-radius: 10px; transition: background .18s; position: relative; }
+  .row:hover { background: var(--hover); }
+  .row + .row::before { content: ""; position: absolute; top: 0; left: 52px; right: 8px; height: 1px; background: var(--hair); }
+  .row:hover::before, .row:hover + .row::before { opacity: 0; }
+  .row .ico { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; flex: none; background: var(--surface-2); color: var(--muted); box-shadow: inset 0 0 0 1px var(--hair), inset 0 1px 0 var(--hl-soft); }
+  .row .ico.honey { background: linear-gradient(160deg, rgba(var(--gold-rgb),.55), rgba(var(--gold-rgb),.2)); color: var(--soft-text); }
+  .row .txt { min-width: 0; flex: 1; }
+  .row .txt b { display: block; font-size: 13px; font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .txt small { display: block; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .txt .bar { margin-top: 6px; height: 4px; max-width: 220px; }
+  .row time { font-size: 12px; color: var(--faint); white-space: nowrap; font-variant-numeric: tabular-nums; min-width: 52px; text-align: right; }
+  .row[hidden] { display: none; }
+
+  /* ---------- 表单控件 ---------- */
+  .form { display: flex; flex-direction: column; gap: 14px; }
+  .opt { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .opt .t b { display: block; font-size: 13px; font-weight: 550; }
+  .opt .t small { font-size: 12px; color: var(--muted); }
+  .switch { width: 38px; height: 22px; border-radius: 999px; border: 0; padding: 0; cursor: pointer; flex: none; position: relative; background: var(--surface-2); box-shadow: var(--inset), inset 0 0 0 1px var(--hair); transition: background .25s; }
+  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: linear-gradient(180deg, #FFFFFF, #F4F1EA); box-shadow: 0 1px 2px rgba(0,0,0,.18), 0 2px 6px -1px rgba(0,0,0,.12); transition: transform .35s var(--spring); }
+  .switch[aria-checked="true"] { background: var(--foil); box-shadow: inset 0 1px 0 rgba(255,255,255,.4), inset 0 -1px 0 rgba(130,85,0,.15); }
+  .switch[aria-checked="true"]::after { transform: translateX(16px); }
+  .switch:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--page), 0 0 0 4px var(--ink); }
+  .checks { display: flex; gap: 16px; flex-wrap: wrap; }
+  .check { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; user-select: none; }
+  .check .box { width: 17px; height: 17px; border-radius: 5px; display: grid; place-items: center; background: var(--field); box-shadow: 0 0 0 1px var(--hair-2), var(--inset); transition: background .18s, box-shadow .18s; }
+  .check .box .ic { width: 12px; height: 12px; stroke-width: 3; color: var(--on-gold); stroke-dasharray: 24; stroke-dashoffset: 24; transition: stroke-dashoffset .3s var(--ease); }
+  .check.on .box { background: var(--foil); box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 1px 2px rgba(130,85,0,.25); }
+  .check.on .box .ic { stroke-dashoffset: 0; }
+  .form-foot { display: flex; justify-content: flex-end; gap: 8px; padding-top: 2px; }
+
+  /* ---------- 对话 ---------- */
+  .chat { display: flex; flex-direction: column; }
+  .msgs { display: flex; flex-direction: column; gap: 12px; max-height: 290px; overflow: auto; padding: 2px; }
+  .msg { display: flex; gap: 8px; align-items: flex-end; max-width: 88%; animation: rise .45s var(--ease) both; }
+  .msg.me { align-self: flex-end; flex-direction: row-reverse; }
+  .bubble { padding: 9px 13px; border-radius: 14px; font-size: 13px; line-height: 1.6; }
+  .msg.me .bubble { background: var(--foil); color: var(--on-gold); border-bottom-right-radius: 5px; box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 2px 8px -2px rgba(var(--gold-deep-rgb),.4); }
+  .msg.ai .bubble { background: var(--surface-2); border-bottom-left-radius: 5px; box-shadow: inset 0 0 0 1px var(--hair), inset 0 1px 0 var(--hl-soft); }
+  .tool { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); background: var(--field); border-radius: 6px; padding: 3px 8px; margin-bottom: 6px; box-shadow: 0 0 0 1px var(--hair); }
+  .tool .ic { width: 13px; height: 13px; color: var(--ink); }
+  .typing { display: inline-flex; gap: 4px; padding: 4px 2px; }
+  .typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--faint); animation: dots 1.2s infinite; }
+  .typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
+  @keyframes dots { 0%, 60%, 100% { opacity: .3; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-3px); } }
+  .composer { display: flex; align-items: center; gap: 6px; margin-top: 14px; background: var(--field); border-radius: 10px; padding: 4px 4px 4px 12px; box-shadow: 0 0 0 1px var(--hair-2), var(--inset); transition: box-shadow .18s; }
+  .composer:focus-within { box-shadow: 0 0 0 1px var(--ink), 0 0 0 4px var(--ring); }
+  .composer input { flex: 1; border: 0; outline: none; background: transparent; font: inherit; font-size: 13px; color: var(--text); min-width: 0; }
+  .composer input::placeholder { color: var(--faint); }
+
+  /* ---------- 通知 ---------- */
+  .alerts { display: flex; flex-direction: column; gap: 8px; }
+  .alert { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; font-size: 13px; }
+  .alert .bub { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; flex: none; background: currentColor; }
+  .alert .bub .ic { width: 14px; height: 14px; color: var(--surface); stroke-width: 2.2; }
+  .alert b { display: block; font-weight: 600; font-size: 13px; }
+  .alert span { font-size: 12px; color: var(--muted); }
+  .alert.info { background: var(--info-bg); color: var(--info); }
+  .alert.ok   { background: var(--succ-bg); color: var(--succ); }
+  .alert.warn { background: var(--warn-bg); color: var(--warn); }
+  .alert.dang { background: var(--dang-bg); color: var(--dang); }
+  .usage { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+  .usage .line { display: flex; justify-content: space-between; font-size: 12px; }
+  .usage .line b { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  /* ---------- 轻提示：毛玻璃 ---------- */
+  .toast {
+    align-self: flex-end; display: flex; align-items: center; gap: 10px;
+    background: rgba(28, 25, 20, .86); color: #F6F2EA;
+    -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4);
+    border-radius: 12px; padding: 8px 8px 8px 12px; font-size: 13px;
+    box-shadow: 0 0 0 1px rgba(255,255,255,.06), inset 0 1px 0 rgba(255,255,255,.08), 0 16px 36px -10px rgba(0,0,0,.45);
+  }
+  .app[data-theme="dark"] .toast { background: rgba(48, 45, 38, .82); }
+  .toast .dot { width: 20px; height: 20px; border-radius: 50%; background: var(--foil); color: var(--on-gold); display: grid; place-items: center; box-shadow: inset 0 1px 0 rgba(255,255,255,.5); }
+  .toast .dot .ic { width: 12px; height: 12px; stroke-width: 3; }
+  .toast .btn.ghost { color: var(--gold-light); }
+  .toast .btn.ghost:hover { background: rgba(255,255,255,.08); color: #FFF1C8; }
+
+  .link { color: var(--ink); font-size: 12px; font-weight: 550; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
+  .link .ic { width: 13px; height: 13px; transition: transform .2s var(--ease); }
+  .link:hover .ic { transform: translateX(3px); }
+
+  /* ---------- 窄屏 ---------- */
+  @container frame (max-width: 700px) {
+    .app { grid-template-columns: 1fr; }
+    .side { box-shadow: inset 0 -1px 0 var(--hair); padding: 12px; gap: 10px; flex-direction: row; align-items: center; flex-wrap: wrap; }
+    .nav { flex-direction: row; flex-wrap: wrap; }
+    .nav-t, .nav .count, .promo, .me { display: none; }
+    .main { padding: 16px; }
+    .search { flex: 1 1 160px; }
+    .search .input { width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) { .app *, .app *::before, .app *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<p class="intro"><b>烫金效果</b> · 颜色比蜂蜜深一档，主按钮、Logo、开关、勾选框等改成金属箔一样的渐变。鼠标移到金色按钮上，会有一道反光扫过。下面三档可以点选，整页会跟着换。</p>
+
+<div class="picker" id="picker">
+  <button data-g="a"><span class="sw" style="background:linear-gradient(115deg,#FBE8B4 0%,#EFC873 30%,#D9A746 52%,#F1CD7C 74%,#FCEDC4 100%);color:#3A2604">Aa</span><span><b>香槟金</b><small>浅一些 · #EDC56A</small></span></button>
+  <button data-g="b" class="on"><span class="sw" style="background:linear-gradient(115deg,#F9E3A3 0%,#E8BC55 30%,#C99426 52%,#E6B64F 74%,#F7E09E 100%);color:#2E1E03">Aa</span><span><b>烫金</b><small>推荐 · #E2B24C</small></span></button>
+  <button data-g="c"><span class="sw" style="background:linear-gradient(115deg,#F2D78E 0%,#D6A544 30%,#B3821F 52%,#D2A243 74%,#EED38A 100%);color:#241702">Aa</span><span><b>古金</b><small>更深更沉 · #CF9F3E</small></span></button>
+</div>
+
+<div class="frame">
+<div class="app" id="app" data-theme="light" data-gold="b">
+  <svg width="0" height="0" style="position:absolute;z-index:0" aria-hidden="true">
+    <defs>
+      <linearGradient id="g-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="g-top"/><stop offset="1" class="g-bot"/></linearGradient>
+    </defs>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9.5 17h5"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><path d="M12 16v-5M12 8h.01"/></symbol>
+    <symbol id="i-ok" viewBox="0 0 24 24"><path d="m7.5 12.5 3 3 6-7"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 7v6M12 17h.01"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="m15 9-6 6M9 9l6 6"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18M7 15l4-4 3 3 5-6"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  </svg>
+
+  <!-- 侧边栏 -->
+  <aside class="side">
+    <div class="brand"><span class="logo">A</span><span class="foil-text">agent-ui</span></div>
+    <span class="nav-t">工作台</span>
+    <nav class="nav" id="nav">
+      <a class="active"><svg class="ic"><use href="#i-grid"/></svg>概览</a>
+      <a><svg class="ic"><use href="#i-bot"/></svg>智能体<span class="count">6</span></a>
+      <a><svg class="ic"><use href="#i-list"/></svg>任务<span class="count">24</span></a>
+      <a><svg class="ic"><use href="#i-book"/></svg>知识库</a>
+      <a><svg class="ic"><use href="#i-sliders"/></svg>设置</a>
+    </nav>
+    <div class="promo">
+      <b>升级到团队版</b>
+      <p>多人协作、共享知识库，每月 500 万 Token。</p>
+      <button class="btn solid sm" style="align-self:flex-start">了解更多</button>
+    </div>
+    <div class="me"><span class="avatar honey">我</span><div style="font-size:13px;font-weight:550;line-height:1.3">我的工作区<div class="muted" style="font-size:12px;font-weight:400">个人版</div></div></div>
+  </aside>
+
+  <!-- 主区域 -->
+  <main class="main">
+    <header class="top reveal" style="--i:0">
+      <div>
+        <h1>下午好</h1>
+        <p class="muted"><span class="live"></span>3 个智能体正在运行</p>
+      </div>
+      <div class="actions">
+        <label class="search"><svg class="ic"><use href="#i-search"/></svg><input class="input" placeholder="搜索…"><span class="kbd">⌘K</span></label>
+        <button class="btn ghost icon" id="themeBtn" aria-label="切换亮暗主题" title="切换亮暗主题"><svg class="ic"><use href="#i-moon"/></svg></button>
+        <button class="btn soft">邀请成员</button>
+        <button class="btn solid"><svg class="ic"><use href="#i-plus"/></svg>新建智能体</button>
+      </div>
+    </header>
+
+    <!-- 数据卡 -->
+    <section class="stats">
+      <div class="card stat reveal" style="--i:1">
+        <div class="label"><span class="chip-ic"><svg class="ic"><use href="#i-list"/></svg></span>今日任务</div>
+        <div class="value" data-to="128">0</div>
+        <div class="foot"><span class="delta up">↑ 12%</span>
+          <svg class="spark" viewBox="0 0 72 26"><path fill="url(#g-area)" d="M0 21 C8 19 12 15 18 16 S28 12 34 11 S46 13 52 8 S64 5 72 4 L72 26 L0 26Z"/><path class="l" d="M0 21 C8 19 12 15 18 16 S28 12 34 11 S46 13 52 8 S64 5 72 4"/><circle class="halo" cx="72" cy="4" r="5"/><circle class="end" cx="72" cy="4" r="2.2"/></svg></div>
+      </div>
+      <div class="card stat reveal" style="--i:2">
+        <div class="label"><span class="chip-ic"><svg class="ic"><use href="#i-target"/></svg></span>成功率</div>
+        <div class="value" data-to="96.4" data-dec="1" data-suffix="%">0</div>
+        <div class="foot"><span class="delta up">↑ 0.8%</span>
+          <svg class="spark" viewBox="0 0 72 26"><path fill="url(#g-area)" d="M0 15 C8 14 12 12 18 13 S28 10 34 10 S46 9 52 8 S64 6 72 6 L72 26 L0 26Z"/><path class="l" d="M0 15 C8 14 12 12 18 13 S28 10 34 10 S46 9 52 8 S64 6 72 6"/><circle class="halo" cx="72" cy="6" r="5"/><circle class="end" cx="72" cy="6" r="2.2"/></svg></div>
+      </div>
+      <div class="card stat reveal" style="--i:3">
+        <div class="label"><span class="chip-ic"><svg class="ic"><use href="#i-clock"/></svg></span>平均耗时</div>
+        <div class="value" data-to="3.2" data-dec="1" data-suffix="s">0</div>
+        <div class="foot"><span class="delta down">↑ 0.4s</span>
+          <svg class="spark" viewBox="0 0 72 26"><path fill="url(#g-area)" d="M0 17 C8 18 12 14 18 15 S28 13 34 14 S46 10 52 11 S64 9 72 8 L72 26 L0 26Z"/><path class="l" d="M0 17 C8 18 12 14 18 15 S28 13 34 14 S46 10 52 11 S64 9 72 8"/><circle class="halo" cx="72" cy="8" r="5"/><circle class="end" cx="72" cy="8" r="2.2"/></svg></div>
+      </div>
+      <div class="card stat reveal" style="--i:4">
+        <div class="label"><span class="chip-ic"><svg class="ic"><use href="#i-chart"/></svg></span>本月 Token</div>
+        <div class="value" data-to="1.2" data-dec="1" data-suffix="M">0</div>
+        <div class="foot" style="flex-direction:column;align-items:stretch;gap:6px">
+          <span class="muted" style="font-size:12px">额度 2M · 已用 60%</span>
+          <div class="bar"><i style="width:60%"></i></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 任务 + 表单 -->
+    <section class="cols">
+      <div class="card reveal" style="--i:5">
+        <div class="card-h">
+          <h3>最近任务</h3>
+          <div class="seg" id="taskTabs">
+            <span class="thumb"></span>
+            <button class="on" data-f="all">全部</button>
+            <button data-f="run">运行中</button>
+            <button data-f="ok">已完成</button>
+            <button data-f="fail">失败</button>
+          </div>
+        </div>
+        <div class="rows" id="rows">
+          <div class="row" data-s="run"><span class="ico honey"><svg class="ic"><use href="#i-file"/></svg></span><div class="txt"><b>整理本周会议纪要</b><small>周报助手 · 读取第 4/6 份文档</small><div class="bar flow"><i style="width:66%"></i></div></div><span class="tag run"><i></i>运行中</span><time>刚刚</time></div>
+          <div class="row" data-s="run"><span class="ico honey"><svg class="ic"><use href="#i-globe"/></svg></span><div class="txt"><b>调研竞品定价</b><small>研究员 · 已搜索 14 个网页</small><div class="bar flow"><i style="width:38%"></i></div></div><span class="tag run"><i></i>运行中</span><time>2 分钟前</time></div>
+          <div class="row" data-s="ok"><span class="ico"><svg class="ic"><use href="#i-mail"/></svg></span><div class="txt"><b>回复客户邮件草稿</b><small>客服助手 · 3 封草稿待确认</small></div><span class="tag ok"><i></i>成功</span><time>15 分钟前</time></div>
+          <div class="row" data-s="wait"><span class="ico"><svg class="ic"><use href="#i-chart"/></svg></span><div class="txt"><b>生成月度数据报表</b><small>数据分析师 · 排在第 2 位</small></div><span class="tag wait"><i></i>排队中</span><time>20 分钟前</time></div>
+          <div class="row" data-s="fail"><span class="ico"><svg class="ic"><use href="#i-book"/></svg></span><div class="txt"><b>同步知识库到向量库</b><small>同步器 · 连接超时</small></div><span class="tag fail"><i></i>失败</span><time>1 小时前</time></div>
+          <div class="row" data-s="ok"><span class="ico"><svg class="ic"><use href="#i-file"/></svg></span><div class="txt"><b>翻译产品说明书</b><small>翻译官 · 12 页，中译英</small></div><span class="tag ok"><i></i>成功</span><time>2 小时前</time></div>
+        </div>
+        <div style="margin-top:10px"><a class="link" href="#" onclick="return false">查看全部任务<svg class="ic"><use href="#i-arrow"/></svg></a></div>
+      </div>
+
+      <div class="card reveal" style="--i:6">
+        <div class="card-h"><h3>新建智能体</h3><span class="tag wait">草稿</span></div>
+        <div class="form">
+          <label class="field"><span>名称</span><input class="input" value="周报助手"></label>
+          <div class="field"><span>模型</span><div class="select"><span style="display:flex;align-items:center"><i class="dot"></i>均衡 · 推荐</span><svg class="ic muted"><use href="#i-chev"/></svg></div></div>
+          <div class="field"><span>思考深度</span>
+            <div class="seg full" id="depth"><span class="thumb"></span><button>快速</button><button class="on">均衡</button><button>深度</button></div>
+          </div>
+          <label class="field"><span>提示词</span><textarea class="textarea" placeholder="描述这个智能体要做什么…">每周五下午汇总本周会议纪要和任务进展，生成一页周报。</textarea></label>
+          <div class="opt"><div class="t"><b>联网搜索</b><small>允许查找公开网页</small></div><button class="switch" role="switch" aria-checked="true" aria-label="联网搜索"></button></div>
+          <div class="opt"><div class="t"><b>长期记忆</b><small>记住之前的对话</small></div><button class="switch" role="switch" aria-checked="false" aria-label="长期记忆"></button></div>
+          <div class="checks">
+            <span class="check on"><span class="box"><svg class="ic"><use href="#i-check"/></svg></span>读文档</span>
+            <span class="check on"><span class="box"><svg class="ic"><use href="#i-check"/></svg></span>写文档</span>
+            <span class="check"><span class="box"><svg class="ic"><use href="#i-check"/></svg></span>发邮件</span>
+          </div>
+          <div class="form-foot">
+            <button class="btn ghost">取消</button>
+            <button class="btn soft">存为草稿</button>
+            <button class="btn solid">创建</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 对话 + 通知 -->
+    <section class="cols">
+      <div class="card chat reveal" style="--i:7">
+        <div class="card-h"><h3>对话预览 · 周报助手</h3><span class="tag ok"><i></i>在线</span></div>
+        <div class="msgs" id="msgs">
+          <div class="msg me"><span class="avatar honey">我</span><div class="bubble">帮我把这周的会议纪要整理成周报</div></div>
+          <div class="msg ai"><span class="avatar"><svg class="ic"><use href="#i-bot"/></svg></span><div class="bubble"><div class="tool"><svg class="ic"><use href="#i-file"/></svg>读取了 6 份会议纪要</div><br>好的，本周共 6 场会议。重点有三件：新版定价下周上线、组件库进入开发、客户回访安排在周四。要我按项目分组吗？</div></div>
+        </div>
+        <div class="composer">
+          <input id="msgIn" placeholder="输入消息，回车发送…">
+          <button class="btn solid icon sm" id="sendBtn" aria-label="发送"><svg class="ic"><use href="#i-send"/></svg></button>
+        </div>
+      </div>
+
+      <div class="card reveal" style="--i:8">
+        <div class="card-h"><h3>通知</h3><button class="btn ghost sm">全部已读</button></div>
+        <div class="alerts">
+          <div class="alert info"><span class="bub"><svg class="ic"><use href="#i-info"/></svg></span><div><b>新模型可用</b><span>“深度”模式现在支持更长的上下文。</span></div></div>
+          <div class="alert ok"><span class="bub"><svg class="ic"><use href="#i-ok"/></svg></span><div><b>同步完成</b><span>知识库新增 32 篇文档。</span></div></div>
+          <div class="alert warn"><span class="bub"><svg class="ic"><use href="#i-warn"/></svg></span><div><b>额度提醒</b><span>本月 Token 已用 60%。</span></div></div>
+          <div class="alert dang"><span class="bub"><svg class="ic"><use href="#i-x"/></svg></span><div><b>同步失败</b><span>向量库连接超时，请稍后重试。</span></div></div>
+        </div>
+        <div class="usage">
+          <div class="line"><span class="muted">存储空间</span><b>3.6 / 5 GB</b></div>
+          <div class="bar"><i style="width:72%"></i></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="toast reveal" style="--i:9">
+      <span class="dot"><svg class="ic"><use href="#i-check"/></svg></span>
+      智能体「周报助手」已保存
+      <button class="btn ghost sm">撤销</button>
+    </div>
+  </main>
+</div>
+</div>
+
+<script>
+  const app = document.getElementById("app");
+  const themeBtn = document.getElementById("themeBtn");
+  const setTheme = t => {
+    app.dataset.theme = t;
+    themeBtn.querySelector("use").setAttribute("href", t === "dark" ? "#i-sun" : "#i-moon");
+  };
+  try { setTheme(window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); } catch (e) {}
+  themeBtn.addEventListener("click", () => setTheme(app.dataset.theme === "dark" ? "light" : "dark"));
+
+  // 金色档位
+  document.querySelectorAll("#picker button").forEach(b => b.addEventListener("click", () => {
+    document.querySelectorAll("#picker button").forEach(x => x.classList.remove("on"));
+    b.classList.add("on");
+    app.dataset.gold = b.dataset.g;
+  }));
+
+  // 侧边栏
+  document.querySelectorAll("#nav a").forEach(a => a.addEventListener("click", () => {
+    document.querySelectorAll("#nav a").forEach(x => x.classList.remove("active"));
+    a.classList.add("active");
+  }));
+
+  // 分段选项：滑块跟随
+  const placeThumb = seg => {
+    const on = seg.querySelector("button.on"), th = seg.querySelector(".thumb");
+    if (!on || !th) return;
+    th.style.left = on.offsetLeft + "px";
+    th.style.width = on.offsetWidth + "px";
+  };
+  document.querySelectorAll(".seg").forEach(seg => {
+    placeThumb(seg);
+    requestAnimationFrame(() => requestAnimationFrame(() => seg.classList.add("ready")));
+    try { new ResizeObserver(() => placeThumb(seg)).observe(seg); } catch (e) {}
+    seg.addEventListener("click", e => {
+      const b = e.target.closest("button"); if (!b) return;
+      seg.querySelectorAll("button").forEach(x => x.classList.remove("on"));
+      b.classList.add("on"); placeThumb(seg);
+      if (seg.id === "taskTabs") {
+        const f = b.dataset.f;
+        document.querySelectorAll("#rows .row").forEach(r => { r.hidden = !(f === "all" || r.dataset.s === f); });
+      }
+    });
+  });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => document.querySelectorAll(".seg").forEach(placeThumb));
+
+  // 开关、复选框
+  document.querySelectorAll(".switch").forEach(s => s.addEventListener("click", () => {
+    s.setAttribute("aria-checked", s.getAttribute("aria-checked") === "true" ? "false" : "true");
+  }));
+  document.querySelectorAll(".check").forEach(c => c.addEventListener("click", () => c.classList.toggle("on")));
+
+  // 数字滚动
+  document.querySelectorAll(".value[data-to]").forEach((el, i) => {
+    const to = parseFloat(el.dataset.to), dec = +(el.dataset.dec || 0), suf = el.dataset.suffix || "";
+    const start = performance.now() + 150 + i * 70, dur = 1000;
+    const tick = now => {
+      const t = Math.min(1, Math.max(0, (now - start) / dur)), e = 1 - Math.pow(1 - t, 3);
+      el.textContent = (to * e).toFixed(dec) + suf;
+      if (t < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+
+  // 对话
+  const msgs = document.getElementById("msgs"), msgIn = document.getElementById("msgIn");
+  const avatarOf = who => who === "me" ? '<span class="avatar honey">我</span>' : '<span class="avatar"><svg class="ic"><use href="#i-bot"/></svg></span>';
+  const add = (who, html) => {
+    msgs.insertAdjacentHTML("beforeend", `<div class="msg ${who}">${avatarOf(who)}<div class="bubble">${html}</div></div>`);
+    msgs.scrollTop = msgs.scrollHeight;
+    return msgs.lastElementChild;
+  };
+  const esc = s => s.replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+  const send = () => {
+    const v = msgIn.value.trim(); if (!v) return;
+    add("me", esc(v)); msgIn.value = "";
+    const typing = add("ai", '<span class="typing"><i></i><i></i><i></i></span>');
+    setTimeout(() => { typing.querySelector(".bubble").textContent = "收到，我来处理。整理好后会发到这里。"; msgs.scrollTop = msgs.scrollHeight; }, 900);
+  };
+  document.getElementById("sendBtn").addEventListener("click", send);
+  msgIn.addEventListener("keydown", e => { if (e.key === "Enter") send(); });
+</script>
+</body>
+</html>
