@@ -1051,3 +1051,54 @@
     transform: scale(0);
   }
 }
+
+/* ================= Textarea return mark ================= */
+
+/* A gold return arrow that lights up at the end of a new line, then fades. */
+.aui-textarea-ret {
+  position: absolute;
+  right: 10px;
+  width: 15px;
+  height: 15px;
+  pointer-events: none;
+  filter: drop-shadow(0 0 3px rgba(226, 178, 76, 0.55));
+  animation: aui-textarea-ret 1.4s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+.aui-textarea-ret > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+:where(.dark, .dark *, [data-theme='dark'], [data-theme='dark'] *) > .aui-textarea-ret {
+  filter: drop-shadow(0 0 3px rgba(226, 178, 76, 0.5));
+}
+@keyframes aui-textarea-ret {
+  0% {
+    opacity: 0;
+    transform: translateX(-5px) scale(0.8);
+  }
+  12% {
+    opacity: 1;
+    transform: none;
+  }
+  38% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(2px);
+  }
+}
+/* Reduced motion: the mark shows still for a moment, then disappears without a fade. */
+@keyframes aui-textarea-ret-still {
+  from,
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aui-textarea-ret {
+    animation: aui-textarea-ret-still 0.9s step-end forwards;
+  }
+}

@@ -20,7 +20,7 @@ The visual reference lives in [`design/reference-demo.html`](design/reference-de
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Button`           | `solid` / `soft` / `ghost`, `sm` / `md` / `lg`, `iconOnly`, `loading`, `disabled`, `asChild`                                                      |
 | `Input`            | `startIcon`, `endIcon`, `shortcut` (e.g. `⌘K`), `sm` / `md` / `lg`, `aria-invalid`                                                                |
-| `Textarea`         | Same sunken field style                                                                                                                           |
+| `Textarea`         | Grows from `minRows` (3) to `maxRows` (8), then scrolls; no spellcheck squiggles; a gold return mark flashes on Enter                             |
 | `Card`             | `CardHeader`, `CardTitle`, `CardDescription`, `CardContent`, `CardFooter`; `elevation`, `interactive`                                             |
 | `Switch`           | Radix Switch; foil track, springy thumb                                                                                                           |
 | `Checkbox`         | Radix Checkbox; the tick is drawn in; supports `indeterminate`                                                                                    |
