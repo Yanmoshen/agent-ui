@@ -7,6 +7,17 @@ export { Spinner, type SpinnerProps } from './components/spinner/spinner';
 export { Kbd, type KbdProps } from './components/kbd/kbd';
 export { Input, inputVariants, type InputProps } from './components/input/input';
 export { Textarea, type TextareaProps } from './components/textarea/textarea';
+export {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+  CardFooter,
+  cardVariants,
+  type CardProps,
+  type CardTitleProps,
+} from './components/card/card';
 export { Switch, type SwitchProps } from './components/switch/switch';
 export { Checkbox, type CheckboxProps } from './components/checkbox/checkbox';
 export {
@@ -15,3 +26,16 @@ export {
   type SegmentedControlProps,
   type SegmentedControlItemProps,
 } from './components/segmented-control/segmented-control';
+export { Tag, tagVariants, type TagProps } from './components/tag/tag';
+export {
+  ToastProvider,
+  ToastViewport,
+  Toast,
+  ToastIcon,
+  ToastTitle,
+  ToastDescription,
+  ToastAction,
+  ToastClose,
+  type ToastProps,
+  type ToastProviderProps,
+} from './components/toast/toast';
