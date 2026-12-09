@@ -2,7 +2,10 @@
 // It also tells Tailwind to scan the compiled components so their classes get generated.
 import { readFileSync, writeFileSync } from 'node:fs';
 
-const src = readFileSync(new URL('../src/styles/theme.css', import.meta.url), 'utf8');
+const read = (f) => readFileSync(new URL(`../src/styles/${f}`, import.meta.url), 'utf8');
+// theme.css holds the tokens and utilities; basics.css the component CSS for the basic components.
+const src = `${read('theme.css')}
+${read('basics.css')}`;
 const header = `/*
  * agent-ui/theme.css — for projects that already use Tailwind CSS v4:
  *

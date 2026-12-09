@@ -46,3 +46,83 @@ export {
   type ToastProviderProps,
   type ToastVariant,
 } from './components/toast/toast';
+
+/* ---------- phase 3 · batch 1: basics ---------- */
+export { SparkBurst, type SparkBurstProps } from './lib/spark-burst';
+export { IconButton, type IconButtonProps } from './components/icon-button/icon-button';
+export { ButtonGroup, type ButtonGroupProps } from './components/button-group/button-group';
+export type {
+  ButtonGroupVariant,
+  ButtonGroupOrientation,
+} from './components/button-group/button-group-context';
+export {
+  SplitButton,
+  SplitButtonItem,
+  SplitButtonSeparator,
+  type SplitButtonProps,
+  type SplitButtonItemProps,
+} from './components/split-button/split-button';
+export {
+  FloatingActionButton,
+  fabActionOffsets,
+  type FloatingActionButtonProps,
+  type FabAction,
+} from './components/floating-action-button/floating-action-button';
+export { CloseButton, type CloseButtonProps } from './components/close-button/close-button';
+export { CopyButton, copyText, type CopyButtonProps } from './components/copy-button/copy-button';
+export {
+  ShareButton,
+  type ShareButtonProps,
+  type ShareTarget,
+} from './components/share-button/share-button';
+export { Link, type LinkProps } from './components/link/link';
+export {
+  createIcon,
+  iconSet,
+  type IconProps,
+  type IconComponent,
+  HomeIcon,
+  SearchIcon,
+  BellIcon,
+  UserIcon,
+  HeartIcon,
+  StarIcon,
+  ChatIcon,
+  CalendarIcon,
+  FolderIcon,
+  MailIcon,
+  LinkIcon,
+  DownloadIcon,
+  UploadIcon,
+  TrashIcon,
+  EditIcon,
+  SettingsIcon,
+  ClockIcon,
+  LockIcon,
+  GlobeIcon,
+  ChartIcon,
+  BoltIcon,
+  FilterIcon,
+  SparkleIcon,
+  CartIcon,
+  PlusIcon,
+  CloseIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  CopyIcon,
+  ShareIcon,
+  ArrowRightIcon,
+  ArrowUpRightIcon,
+  SunIcon,
+  MoonIcon,
+  DocumentIcon,
+  TableIcon,
+  ImageIcon,
+  QrCodeIcon,
+  AlignLeftIcon,
+  AlignCenterIcon,
+  AlignRightIcon,
+  UndoIcon,
+  RedoIcon,
+  HistoryIcon,
+} from './components/icon/icon';

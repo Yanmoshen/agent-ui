@@ -2,6 +2,11 @@ import { Slot, Slottable } from '@radix-ui/react-slot';
 import { cva, type VariantProps } from 'class-variance-authority';
 import * as React from 'react';
 import { cn } from '../../lib/cn';
+import {
+  ButtonGroupContext,
+  buttonGroupItemClass,
+  buttonGroupSoftCorners,
+} from '../button-group/button-group-context';
 import { Spinner } from '../spinner/spinner';
 
 export const buttonVariants = cva(
@@ -77,6 +82,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     },
     ref,
   ) => {
+    const group = React.useContext(ButtonGroupContext);
     const isDisabled = Boolean(disabled || loading);
     const Comp = asChild ? Slot : 'button';
     const stateProps = asChild
@@ -90,7 +96,13 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     return (
       <Comp
         ref={ref}
-        className={cn(buttonVariants({ variant, size, iconOnly }), className)}
+        className={cn(
+          // Inside a ButtonGroup the group decides fill and radius, not the variant.
+          buttonVariants({ variant: group ? null : variant, size, iconOnly }),
+          group && buttonGroupItemClass[group.variant],
+          group?.variant === 'soft' && buttonGroupSoftCorners[group.orientation],
+          className,
+        )}
         aria-busy={loading || undefined}
         data-loading={loading ? '' : undefined}
         {...stateProps}

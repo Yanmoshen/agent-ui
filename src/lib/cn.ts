@@ -22,7 +22,7 @@ const twMerge = extendTailwindMerge({
       'inset-shadow': ['highlight', 'highlight-soft', 'foil'],
       ease: ['smooth', 'spring'],
       animate: ['ping-gold', 'breathe', 'spin-soft', 'toast-in', 'toast-out', 'toast-swipe-out'],
-      font: ['aui'],
+      font: ['aui', 'aui-mono'],
     },
   },
 });

@@ -1,6 +1,7 @@
 /* Storybook preview: full Tailwind (with preflight) + the agent-ui theme. */
 @import 'tailwindcss';
 @import '../src/styles/theme.css';
+@import '../src/styles/basics.css';
 
 @source '../src';
 
