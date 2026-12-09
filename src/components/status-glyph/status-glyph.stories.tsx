@@ -41,7 +41,7 @@ function Stage({
   return (
     <div
       className={cn(
-        theme === 'dark' && 'dark',
+        theme === 'dark' ? 'dark' : 'light',
         'flex min-w-0 flex-col gap-4 rounded-card bg-page p-5 text-fg shadow-[inset_0_0_0_1px_var(--color-hair)]',
         className,
       )}

@@ -16,18 +16,18 @@ The visual reference lives in [`design/reference-demo.html`](design/reference-de
 
 ## Components
 
-| Component          | Notes                                                                                                                                             |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Button`           | `solid` / `soft` / `ghost`, `sm` / `md` / `lg`, `iconOnly`, `loading`, `disabled`, `asChild`                                                      |
-| `Input`            | `startIcon`, `endIcon`, `shortcut` (e.g. `⌘K`), `sm` / `md` / `lg`, `aria-invalid`                                                                |
-| `Textarea`         | Grows from `minRows` (3) to `maxRows` (8), then scrolls; no spellcheck squiggles; a gold return mark flashes on Enter                             |
-| `Card`             | `CardHeader`, `CardTitle`, `CardDescription`, `CardContent`, `CardFooter`; `elevation`, `interactive`                                             |
-| `Switch`           | Radix Switch; foil track, springy thumb                                                                                                           |
-| `Checkbox`         | Radix Checkbox; the tick is drawn in; supports `indeterminate`                                                                                    |
-| `SegmentedControl` | Radix RadioGroup; sliding spring thumb; `fullWidth`, sizes                                                                                        |
-| `StatusGlyph`      | Text-free animated wine-glass status: `running`, `queued`, `success`, `error`, `warning`, `info`, `draft`, `featured`; `size`, `label`, `tooltip` |
-| `Toast`            | Radix Toast; frosted dark glass with `ToastIcon`, `ToastTitle`, `ToastDescription`, `ToastAction`, `ToastClose`                                   |
-| `Kbd`, `Spinner`   | Small helpers used by the above                                                                                                                   |
+| Component          | Notes                                                                                                                                                                                                                                                  |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Button`           | `solid` / `soft` / `ghost`, `sm` / `md` / `lg`, `iconOnly`, `loading`, `disabled`, `asChild`                                                                                                                                                           |
+| `Input`            | `startIcon`, `endIcon`, `shortcut` (e.g. `⌘K`), `sm` / `md` / `lg`, `aria-invalid`                                                                                                                                                                     |
+| `Textarea`         | Grows from `minRows` (3) to `maxRows` (8), then scrolls; no spellcheck squiggles; a gold return mark flashes on Enter                                                                                                                                  |
+| `Card`             | `CardHeader`, `CardTitle`, `CardDescription`, `CardContent`, `CardFooter`; `elevation`, `interactive`                                                                                                                                                  |
+| `Switch`           | Radix Switch; foil track, springy thumb                                                                                                                                                                                                                |
+| `Checkbox`         | Radix Checkbox; the tick is drawn in; supports `indeterminate`                                                                                                                                                                                         |
+| `SegmentedControl` | Radix RadioGroup; sliding spring thumb; `fullWidth`, sizes                                                                                                                                                                                             |
+| `StatusGlyph`      | Text-free animated wine-glass status: `running`, `queued`, `success`, `error`, `warning`, `info`, `draft`, `featured`; `size`, `label`, `tooltip`                                                                                                      |
+| `Toast`            | Radix Toast; "gold-dust writing": the text writes itself in gold, a flourish per `variant` (`success`, `error`, `warning`, `info`, `default`), then it dissolves into dust. `ToastIcon`, `ToastTitle`, `ToastDescription`, `ToastAction`, `ToastClose` |
+| `Kbd`, `Spinner`   | Small helpers used by the above                                                                                                                                                                                                                        |
 
 Every component forwards `ref` and merges `className` (later classes win, via `tailwind-merge`).
 

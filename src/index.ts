@@ -44,4 +44,5 @@ export {
   ToastClose,
   type ToastProps,
   type ToastProviderProps,
+  type ToastVariant,
 } from './components/toast/toast';

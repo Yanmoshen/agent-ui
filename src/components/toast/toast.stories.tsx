@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Info, TriangleAlert, X } from 'lucide-react';
 import { useState } from 'react';
+import { cn } from '../../lib/cn';
 import { Button } from '../button/button';
 import {
   Toast,
@@ -11,6 +11,7 @@ import {
   ToastProvider,
   ToastTitle,
   ToastViewport,
+  type ToastVariant,
 } from './toast';
 
 const meta = {
@@ -22,89 +23,153 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Solid status disc: drop the foil gradient, bolder glyph. */
-const statusIcon = 'bg-none [&_svg]:stroke-[2.5]';
-
-/** Static, always-open toasts laid out in the page so every variant is visible at once. */
-export const Overview: Story = {
-  render: () => (
-    <ToastProvider duration={Infinity}>
-      <ToastViewport className="static max-w-none items-start p-0" label="通知 ({hotkey})" />
-      <div className="flex flex-col items-start gap-3">
-        <Toast open>
-          <ToastIcon />
-          <ToastTitle>智能体「周报助手」已保存</ToastTitle>
-          <ToastAction altText="撤销保存">撤销</ToastAction>
-        </Toast>
-        <Toast open>
-          <ToastIcon />
-          <div className="flex min-w-0 flex-col">
-            <ToastTitle>同步完成</ToastTitle>
-            <ToastDescription>知识库新增 32 篇文档。</ToastDescription>
-          </div>
-          <ToastAction altText="查看文档">查看</ToastAction>
-          <ToastClose aria-label="关闭" />
-        </Toast>
-        {/* The toast is dark glass in both themes, so status icons use the bright
-            dark-theme tones as a solid disc with a dark glyph, like the gold check. */}
-        <Toast open>
-          <ToastIcon className={`${statusIcon} bg-[#f59a92] text-[#4a0e09]`}>
-            <X />
-          </ToastIcon>
-          <ToastTitle>向量库连接超时</ToastTitle>
-          <ToastAction altText="重试同步">重试</ToastAction>
-          <ToastClose aria-label="关闭" />
-        </Toast>
-        <Toast open>
-          <ToastIcon className={`${statusIcon} bg-[#f8a66b] text-[#4a2206]`}>
-            <TriangleAlert />
-          </ToastIcon>
-          <ToastTitle>本月 Token 已用 60%</ToastTitle>
-          <ToastAction altText="查看用量">查看用量</ToastAction>
-        </Toast>
-        <Toast open>
-          <ToastIcon className={`${statusIcon} bg-[#8db4f5] text-[#0b2350]`}>
-            <Info />
-          </ToastIcon>
-          <ToastTitle>“深度”模式现在支持更长的上下文</ToastTitle>
-          <ToastAction altText="了解新模型">了解</ToastAction>
-        </Toast>
-        <Toast open>
-          <ToastTitle>没有图标、没有按钮的简短提示</ToastTitle>
-        </Toast>
-      </div>
-    </ToastProvider>
-  ),
+const MSG: Record<ToastVariant, [string, string]> = {
+  success: ['周报已发送', '三条要点已发到“产品组”群里'],
+  error: ['同步失败', '知识库连接超时，30 秒后重试'],
+  warning: ['存储快满了', '已用 92%，建议清理过期会话'],
+  info: ['新消息', '客服助手有 3 封草稿等你确认'],
+  default: ['智能体已保存', '「周报助手」的改动都存好了'],
+};
+const ORDER: ToastVariant[] = ['success', 'error', 'warning', 'info', 'default'];
+const NAME: Record<ToastVariant, string> = {
+  success: '成功',
+  error: '失败',
+  warning: '提醒',
+  info: '新消息',
+  default: '默认',
 };
 
-/** Click the button to show a toast in the bottom-right viewport. */
-export const Interactive: Story = {
-  render: function Render() {
-    const [open, setOpen] = useState(false);
-    const [count, setCount] = useState(0);
-    return (
-      <ToastProvider swipeDirection="right" duration={5000}>
-        <Button
-          onClick={() => {
-            setOpen(false);
-            window.setTimeout(() => {
-              setCount((c) => c + 1);
-              setOpen(true);
-            }, 80);
-          }}
-        >
-          保存智能体
-        </Button>
-        <Toast open={open} onOpenChange={setOpen}>
+/** A fixed-theme stage with its own static viewport, so light and dark sit side by side. */
+function Stage({
+  theme,
+  children,
+  className,
+}: {
+  theme: 'light' | 'dark';
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cn(
+        theme === 'dark' ? 'dark' : 'light',
+        'flex min-w-0 flex-col gap-3 rounded-card bg-page p-4 text-fg shadow-[inset_0_0_0_1px_var(--color-hair)]',
+        className,
+      )}
+    >
+      <span className="text-[11px] text-fg-faint">{theme === 'dark' ? '暗色' : '亮色'}</span>
+      {children}
+    </div>
+  );
+}
+
+function StaticToasts({ variants, run }: { variants: ToastVariant[]; run: number }) {
+  return (
+    <ToastProvider duration={Infinity}>
+      <ToastViewport className="static max-w-none items-start p-0" label="通知 ({hotkey})" />
+      {variants.map((v) => (
+        <Toast key={`${v}-${run}`} defaultOpen variant={v}>
           <ToastIcon />
-          <ToastTitle>智能体「周报助手」已保存（第 {count} 次）</ToastTitle>
-          <ToastAction altText="撤销保存" onClick={() => setCount((c) => Math.max(0, c - 1))}>
-            撤销
-          </ToastAction>
-          <ToastClose aria-label="关闭" />
+          <div className="min-w-0 flex-1">
+            <ToastTitle>{MSG[v][0]}</ToastTitle>
+            <ToastDescription>{MSG[v][1]}</ToastDescription>
+          </div>
         </Toast>
-        <ToastViewport label="通知 ({hotkey})" />
-      </ToastProvider>
+      ))}
+    </ToastProvider>
+  );
+}
+
+/** Every status, light and dark. They write themselves on mount; "重放" plays it again. */
+export const Overview: Story = {
+  render: function Render() {
+    const [run, setRun] = useState(0);
+    return (
+      <div className="flex flex-col gap-3">
+        <div>
+          <Button size="sm" variant="soft" onClick={() => setRun((r) => r + 1)}>
+            重放
+          </Button>
+        </div>
+        <div className="grid max-w-[720px] grid-cols-[repeat(auto-fit,minmax(320px,1fr))] gap-3">
+          <Stage theme="light">
+            <StaticToasts variants={ORDER} run={run} />
+          </Stage>
+          <Stage theme="dark">
+            <StaticToasts variants={ORDER} run={run} />
+          </Stage>
+        </div>
+      </div>
     );
   },
+};
+
+interface Item {
+  id: number;
+  variant: ToastVariant;
+  open: boolean;
+}
+
+function Launcher({ duration, long = false }: { duration?: number; long?: boolean }) {
+  const [items, setItems] = useState<Item[]>([]);
+  const push = (variant: ToastVariant) =>
+    setItems((list) => [...list, { id: Date.now() + Math.random(), variant, open: true }]);
+  const setOpen = (id: number, open: boolean) =>
+    setItems((list) => list.map((t) => (t.id === id ? { ...t, open } : t)));
+  return (
+    <ToastProvider swipeDirection="right" duration={duration}>
+      <div className="flex flex-wrap gap-2">
+        {ORDER.map((v) => (
+          <Button key={v} size="sm" variant="soft" onClick={() => push(v)}>
+            {NAME[v]}
+          </Button>
+        ))}
+      </div>
+      {items.map((t) => (
+        <Toast key={t.id} variant={t.variant} open={t.open} onOpenChange={(o) => setOpen(t.id, o)}>
+          <ToastIcon />
+          <div className="min-w-0 flex-1">
+            <ToastTitle>
+              {long ? '知识库同步完成，但有部分文档因为格式问题被跳过' : MSG[t.variant][0]}
+            </ToastTitle>
+            <ToastDescription>
+              {long
+                ? '共处理 128 篇文档，成功 121 篇，跳过 7 篇（PDF 扫描件无法识别文字）。可以在同步记录里查看被跳过的文件，转换格式后重新上传。'
+                : MSG[t.variant][1]}
+            </ToastDescription>
+          </div>
+          {t.variant === 'error' ? <ToastAction altText="重试同步">重试</ToastAction> : null}
+          <ToastClose aria-label="关闭" />
+        </Toast>
+      ))}
+      <ToastViewport label="通知 ({hotkey})" />
+    </ToastProvider>
+  );
+}
+
+/** Push several: they stack, and each writes, flourishes and dissolves on its own. */
+export const Stacked: Story = { render: () => <Launcher /> };
+
+/** Long title and body: the pen sweeps the measured text width, so it simply moves faster. */
+export const LongText: Story = { render: () => <Launcher long /> };
+
+/** `duration` on the provider (or per toast). Here 2.4s instead of the default 5.6s. */
+export const CustomDuration: Story = { render: () => <Launcher duration={2400} /> };
+
+/**
+ * With reduced motion the text and icon appear at once, there is no dust and no shake,
+ * and the exit is a short fade. This stage forces it with `data-aui-reduced-motion`;
+ * in an app it follows the OS setting.
+ */
+export const ReducedMotion: Story = {
+  render: () => (
+    <div data-aui-reduced-motion="" className="grid max-w-[720px] gap-3 sm:grid-cols-2">
+      <Stage theme="light">
+        <StaticToasts variants={['success', 'error']} run={0} />
+      </Stage>
+      <Stage theme="dark">
+        <StaticToasts variants={['warning', 'info']} run={0} />
+      </Stage>
+    </div>
+  ),
 };

@@ -37,6 +37,7 @@ import { Textarea } from '../components/textarea/textarea';
 import {
   Toast,
   ToastAction,
+  ToastDescription,
   ToastIcon,
   ToastProvider,
   ToastTitle,
@@ -617,9 +618,12 @@ function DashboardPage() {
           </section>
 
           <ToastViewport className="static max-w-none items-end p-0" label="通知 ({hotkey})" />
-          <Toast open>
+          <Toast open variant="success">
             <ToastIcon />
-            <ToastTitle>智能体「周报助手」已保存</ToastTitle>
+            <div className="min-w-0 flex-1">
+              <ToastTitle>智能体「周报助手」已保存</ToastTitle>
+              <ToastDescription>改动已同步到团队空间</ToastDescription>
+            </div>
             <ToastAction altText="撤销保存">撤销</ToastAction>
           </Toast>
         </main>
