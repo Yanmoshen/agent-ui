@@ -74,7 +74,11 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             className="pointer-events-none absolute right-2 flex items-center gap-1 text-fg-faint [&_svg]:size-4"
           >
             {endIcon}
-            {shortcut != null ? <Kbd aria-hidden="true">{shortcut}</Kbd> : null}
+            {shortcut != null ? (
+              <Kbd variant="subtle" aria-hidden="true">
+                {shortcut}
+              </Kbd>
+            ) : null}
           </span>
         ) : null}
       </div>
