@@ -126,6 +126,7 @@ export {
   RedoIcon,
   HistoryIcon,
 } from './components/icon/icon';
+export { IconTile, type IconTileProps, type IconTileTone } from './components/icon-tile/icon-tile';
 export { Divider, type DividerProps } from './components/divider/divider';
 export {
   Spacer,
@@ -152,3 +153,13 @@ export {
 } from './components/text/text';
 export { Truncate, splitMiddle, type TruncateProps } from './components/truncate/truncate';
 export { Mark, MarkGroup, type MarkProps, type MarkGroupProps } from './components/mark/mark';
+export { Badge, formatCount, type BadgeProps } from './components/badge/badge';
+export {
+  ThemeToggle,
+  readDocumentTheme,
+  applyDocumentTheme,
+  type ThemeToggleProps,
+  type Theme,
+} from './components/theme-toggle/theme-toggle';
+export { Medal, type MedalProps } from './components/medal/medal';
+export { Ribbon, type RibbonProps } from './components/ribbon/ribbon';

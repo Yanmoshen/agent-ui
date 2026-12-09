@@ -13,19 +13,20 @@ import {
   LineChart,
   List,
   Mail,
-  Moon,
   Plus,
   Search,
   Send,
   SlidersHorizontal,
-  Sun,
   Target,
   X,
 } from 'lucide-react';
 import { useState } from 'react';
+import { Badge } from '../components/badge/badge';
 import { Button } from '../components/button/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/card/card';
 import { Checkbox } from '../components/checkbox/checkbox';
+import { BellIcon } from '../components/icon/icon';
+import { IconButton } from '../components/icon-button/icon-button';
 import { Input } from '../components/input/input';
 import {
   SegmentedControl,
@@ -34,6 +35,7 @@ import {
 import { StatusGlyph, type StatusGlyphStatus } from '../components/status-glyph/status-glyph';
 import { Switch } from '../components/switch/switch';
 import { Textarea } from '../components/textarea/textarea';
+import { ThemeToggle } from '../components/theme-toggle/theme-toggle';
 import {
   Toast,
   ToastAction,
@@ -565,14 +567,6 @@ function Sidebar() {
 }
 
 function DashboardPage() {
-  const [dark, setDark] = useState(() =>
-    typeof document !== 'undefined' ? document.documentElement.classList.contains('dark') : false,
-  );
-  const toggleTheme = () => {
-    const next = !dark;
-    document.documentElement.classList.toggle('dark', next);
-    setDark(next);
-  };
   return (
     <ToastProvider duration={Infinity}>
       <div className="grid min-h-screen grid-cols-[200px_minmax(0,1fr)] font-aui text-[14px] text-fg bg-ambient">
@@ -594,9 +588,12 @@ function DashboardPage() {
                 aria-label="搜索"
                 className="w-[210px]"
               />
-              <Button variant="ghost" iconOnly aria-label="切换亮暗主题" onClick={toggleTheme}>
-                {dark ? <Sun /> : <Moon />}
-              </Button>
+              <Badge count={3} label="3 条未读通知">
+                <IconButton aria-label="通知">
+                  <BellIcon />
+                </IconButton>
+              </Badge>
+              <ThemeToggle attribute="class" label="暗色主题" />
               <Button variant="soft">邀请成员</Button>
               <Button>
                 <Plus />
