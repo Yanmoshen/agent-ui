@@ -1,0 +1,26 @@
+import { withThemeByClassName } from '@storybook/addon-themes';
+import type { Preview } from '@storybook/react-vite';
+import './preview.css';
+
+const preview: Preview = {
+  parameters: {
+    layout: 'padded',
+    controls: {
+      matchers: { color: /(background|color)$/i, date: /Date$/i },
+    },
+    backgrounds: { disable: true },
+    options: {
+      storySort: { order: ['Showcase', 'Foundations', 'Components'] },
+    },
+  },
+  decorators: [
+    withThemeByClassName({
+      themes: { light: '', dark: 'dark' },
+      defaultTheme: 'light',
+      parentSelector: 'html',
+    }),
+  ],
+  tags: ['autodocs'],
+};
+
+export default preview;

@@ -1,0 +1,6 @@
+dist
+storybook-static
+coverage
+design
+.screenshots
+pnpm-lock.yaml

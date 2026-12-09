@@ -1,0 +1,348 @@
+/*
+ * agent-ui theme — design tokens, dark mode and the gold-foil utilities.
+ *
+ * Values come from design/reference-demo.html (gold level "b", 烫金).
+ * Light values live in @theme; dark values override the same variables when
+ * an ancestor has `.dark` or `[data-theme="dark"]`.
+ *
+ * Shadows whose *shape* changes between themes go through an `--aui-*`
+ * indirection, because Tailwind inlines shadow values into utilities.
+ */
+
+@custom-variant dark (&:where(.dark, .dark *, [data-theme='dark'], [data-theme='dark'] *));
+
+@theme static {
+  /* ---------- type ---------- */
+  --font-aui:
+    'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'PingFang SC',
+    'HarmonyOS Sans SC', 'Microsoft YaHei', sans-serif;
+
+  /* ---------- gold (fixed brand values) ---------- */
+  --color-gold: #e2b24c;
+  --color-gold-deep: #c99426;
+  --color-gold-light: #f3d58a;
+  --color-on-gold: #2e1e03;
+  /* deep tone for links, focus and soft-button text (gold-light in dark) */
+  --color-ink: #85570a;
+
+  /* ---------- warm neutrals ---------- */
+  --color-page: #f6f4ef;
+  --color-surface: #ffffff;
+  --color-surface-tint: #fffdf8;
+  --color-surface-2: #f3f0e9;
+  --color-field: #ffffff;
+  --color-thumb: #ffffff;
+  --color-fg: #1c1914;
+  --color-fg-muted: #6e685c;
+  --color-fg-faint: #a39c8e;
+  --color-hair: rgba(70, 52, 12, 0.075);
+  --color-hair-strong: rgba(70, 52, 12, 0.13);
+  --color-hover: rgba(70, 52, 12, 0.045);
+  --color-highlight: rgba(255, 255, 255, 0.95);
+  --color-highlight-soft: rgba(255, 255, 255, 0.7);
+
+  /* ---------- gold tints ---------- */
+  --color-soft: rgba(226, 178, 76, 0.24);
+  --color-soft-hover: rgba(226, 178, 76, 0.38);
+  --color-soft-fg: #85570a;
+  --color-focus: rgba(226, 178, 76, 0.55);
+  --color-glow: rgba(226, 178, 76, 0.3);
+
+  /* ---------- status (warning is orange so it never reads as gold) ---------- */
+  --color-success: #23753a;
+  --color-success-bg: rgba(46, 160, 80, 0.1);
+  --color-warning: #b4480c;
+  --color-warning-bg: rgba(234, 110, 30, 0.11);
+  --color-danger: #b42318;
+  --color-danger-bg: rgba(220, 50, 40, 0.09);
+  --color-info: #2459b8;
+  --color-info-bg: rgba(40, 100, 220, 0.09);
+  --color-live: #2fb463;
+
+  /* ---------- toast (frosted dark glass in both themes) ---------- */
+  --color-toast: rgba(28, 25, 20, 0.86);
+  --color-toast-fg: #f6f2ea;
+
+  /* ---------- radius ---------- */
+  --radius-control: 8px;
+  --radius-card: 12px;
+
+  /* ---------- shadows ---------- */
+  --shadow-elev-1: var(--aui-elev-1);
+  --shadow-elev-2: var(--aui-elev-2);
+  --shadow-elev-3: var(--aui-elev-3);
+  --shadow-btn: var(--aui-btn);
+  --shadow-btn-hover: var(--aui-btn-hover);
+  --shadow-btn-active: inset 0 1px 3px rgba(130, 85, 0, 0.35);
+  --shadow-inset: var(--aui-inset);
+  --shadow-field: 0 0 0 1px var(--color-hair-strong), var(--aui-inset);
+  --shadow-field-hover:
+    0 0 0 1px var(--color-hair-strong), 0 0 0 1px var(--color-hair-strong), var(--aui-inset);
+  --shadow-field-focus: 0 0 0 1px var(--color-ink), 0 0 0 4px var(--color-focus);
+  --shadow-field-invalid: 0 0 0 1px var(--color-danger), 0 0 0 4px var(--color-danger-bg);
+  --shadow-toast:
+    0 0 0 1px rgba(255, 255, 255, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 16px 36px -10px rgba(0, 0, 0, 0.45);
+  --inset-shadow-highlight: inset 0 1px 0 var(--color-highlight);
+  --inset-shadow-highlight-soft: inset 0 1px 0 var(--color-highlight-soft);
+  --inset-shadow-foil: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+
+  /* ---------- motion ---------- */
+  --ease-smooth: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --animate-ping-gold: aui-ping-gold 1.6s var(--ease-smooth) infinite;
+  --animate-breathe: aui-breathe 2s ease-in-out infinite;
+  --animate-spin-soft: spin 0.8s linear infinite;
+  --animate-toast-in: aui-toast-in 0.45s var(--ease-spring);
+  --animate-toast-out: aui-toast-out 0.2s var(--ease-smooth) forwards;
+  --animate-toast-swipe-out: aui-toast-swipe-out 0.2s var(--ease-smooth) forwards;
+
+  @keyframes aui-ping-gold {
+    0% {
+      box-shadow: 0 0 0 0 rgba(201, 148, 38, 0.55);
+    }
+    100% {
+      box-shadow: 0 0 0 6px rgba(201, 148, 38, 0);
+    }
+  }
+  @keyframes aui-breathe {
+    50% {
+      box-shadow: 0 0 0 6px rgba(47, 180, 99, 0);
+    }
+  }
+  @keyframes aui-toast-in {
+    from {
+      opacity: 0;
+      transform: translateY(12px) scale(0.96);
+    }
+  }
+  @keyframes aui-toast-out {
+    to {
+      opacity: 0;
+      transform: translateY(6px) scale(0.98);
+    }
+  }
+  @keyframes aui-toast-swipe-out {
+    from {
+      transform: translateX(var(--radix-toast-swipe-end-x));
+    }
+    to {
+      opacity: 0;
+      transform: translateX(calc(100% + 24px));
+    }
+  }
+  @keyframes aui-foil-move {
+    from {
+      background-position: 0% 50%;
+    }
+    to {
+      background-position: 100% 50%;
+    }
+  }
+}
+
+/* ---------- theme-shaped values (light) ---------- */
+:root,
+:host {
+  --aui-foil: linear-gradient(
+    115deg,
+    #f9e3a3 0%,
+    #e8bc55 30%,
+    #c99426 52%,
+    #e6b64f 74%,
+    #f7e09e 100%
+  );
+  --aui-foil-text: linear-gradient(
+    110deg,
+    #85570a 0%,
+    #c99426 30%,
+    #85570a 50%,
+    #c99426 75%,
+    #85570a 100%
+  );
+  --aui-elev-1:
+    0 0 0 1px rgba(70, 52, 12, 0.075), 0 1px 2px rgba(70, 52, 12, 0.05),
+    0 2px 6px -1px rgba(70, 52, 12, 0.05);
+  --aui-elev-2:
+    0 0 0 1px rgba(70, 52, 12, 0.075), 0 1px 2px rgba(70, 52, 12, 0.04),
+    0 8px 24px -8px rgba(70, 52, 12, 0.12), 0 24px 48px -28px rgba(70, 52, 12, 0.14);
+  --aui-elev-3:
+    0 0 0 1px rgba(70, 52, 12, 0.075), 0 2px 4px rgba(70, 52, 12, 0.05),
+    0 14px 32px -10px rgba(70, 52, 12, 0.18), 0 32px 60px -30px rgba(70, 52, 12, 0.2);
+  --aui-btn:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6), inset 0 -1px 0 rgba(130, 85, 0, 0.14),
+    0 1px 2px rgba(130, 85, 0, 0.2), 0 4px 12px -3px rgba(201, 148, 38, 0.45);
+  --aui-btn-hover:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6), inset 0 -1px 0 rgba(130, 85, 0, 0.14),
+    0 2px 4px rgba(130, 85, 0, 0.18), 0 10px 22px -6px rgba(201, 148, 38, 0.55);
+  --aui-inset: inset 0 1px 2px rgba(70, 52, 12, 0.07);
+}
+
+/* ---------- dark ---------- */
+:root.dark,
+:root[data-theme='dark'],
+.dark,
+[data-theme='dark'] {
+  --color-ink: #f3d58a;
+  --color-page: #0e0d0b;
+  --color-surface: #1a1915;
+  --color-surface-tint: #171612;
+  --color-surface-2: #23211c;
+  --color-field: #12110e;
+  --color-thumb: #34312a;
+  --color-fg: #f3f0e8;
+  --color-fg-muted: #a8a296;
+  --color-fg-faint: #77726a;
+  --color-hair: rgba(255, 255, 255, 0.07);
+  --color-hair-strong: rgba(255, 255, 255, 0.11);
+  --color-hover: rgba(255, 255, 255, 0.04);
+  --color-highlight: rgba(255, 255, 255, 0.06);
+  --color-highlight-soft: rgba(255, 255, 255, 0.05);
+
+  --color-soft: rgba(226, 178, 76, 0.13);
+  --color-soft-hover: rgba(226, 178, 76, 0.22);
+  --color-soft-fg: #f3d58a;
+  --color-focus: rgba(226, 178, 76, 0.32);
+  --color-glow: rgba(226, 178, 76, 0.09);
+
+  --color-success: #7cd992;
+  --color-success-bg: rgba(110, 220, 140, 0.1);
+  --color-warning: #f8a66b;
+  --color-warning-bg: rgba(248, 150, 90, 0.12);
+  --color-danger: #f59a92;
+  --color-danger-bg: rgba(245, 120, 110, 0.11);
+  --color-info: #8db4f5;
+  --color-info-bg: rgba(130, 170, 245, 0.11);
+
+  --color-toast: rgba(48, 45, 38, 0.82);
+
+  --aui-foil-text: var(--aui-foil);
+  --aui-elev-1: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 1px 2px rgba(0, 0, 0, 0.4);
+  --aui-elev-2:
+    0 0 0 1px rgba(255, 255, 255, 0.07), 0 1px 2px rgba(0, 0, 0, 0.35),
+    0 10px 28px -10px rgba(0, 0, 0, 0.6);
+  --aui-elev-3: 0 0 0 1px rgba(255, 255, 255, 0.11), 0 16px 40px -12px rgba(0, 0, 0, 0.7);
+  --aui-btn:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5), inset 0 -1px 0 rgba(130, 85, 0, 0.2),
+    0 1px 2px rgba(0, 0, 0, 0.5), 0 6px 18px -4px rgba(226, 178, 76, 0.28);
+  --aui-btn-hover:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5), inset 0 -1px 0 rgba(130, 85, 0, 0.2),
+    0 2px 4px rgba(0, 0, 0, 0.5), 0 10px 26px -6px rgba(226, 178, 76, 0.4);
+  --aui-inset: inset 0 1px 2px rgba(0, 0, 0, 0.4);
+
+  color-scheme: dark;
+}
+
+/* ================= reusable foil utilities ================= */
+
+/* Gold-foil gradient fill. */
+@utility bg-foil {
+  background-image: var(--aui-foil);
+}
+
+/* Gold-foil text (deep ink sweep in light, bright foil in dark). Add `animate-foil` to let it drift. */
+@utility text-foil {
+  background-image: var(--aui-foil-text);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@utility animate-foil {
+  animation: aui-foil-move 6s ease-in-out infinite alternate;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* A light streak that sweeps across the element on hover. Needs no extra markup. */
+@utility sheen {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      105deg,
+      transparent 35%,
+      rgba(255, 255, 255, 0.65) 48%,
+      transparent 62%
+    );
+    transform: translateX(-130%);
+    transition: transform 0.8s var(--ease-smooth);
+  }
+  &:hover::after {
+    transform: translateX(130%);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &::after {
+      transition: none;
+    }
+  }
+}
+
+/* A sweep that loops on its own (progress bars, logos). */
+@utility sheen-loop {
+  position: relative;
+  overflow: hidden;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+    transform: translateX(-100%);
+    animation: aui-sheen-loop 1.8s var(--ease-smooth) infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &::after {
+      animation: none;
+      display: none;
+    }
+  }
+}
+
+@keyframes aui-sheen-loop {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* Keyboard focus ring: a 2px ink outline with a 2px gap. */
+@utility focus-ring {
+  &:focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+}
+
+/* Raised card surface: hairline, layered soft shadow, highlight on the top edge. */
+@utility surface-card {
+  background-image: linear-gradient(180deg, var(--color-surface), var(--color-surface-tint));
+  box-shadow:
+    var(--aui-elev-2),
+    inset 0 1px 0 var(--color-highlight);
+}
+
+/* Page background with the warm gold glow from the demo. */
+@utility bg-ambient {
+  background:
+    radial-gradient(900px 340px at 8% -10%, var(--color-glow), transparent 65%),
+    radial-gradient(600px 260px at 100% 0%, rgba(255, 255, 255, 0.55), transparent 60%),
+    var(--color-page);
+  &:where(.dark, .dark *, [data-theme='dark'], [data-theme='dark'] *) {
+    background:
+      radial-gradient(900px 340px at 8% -10%, var(--color-glow), transparent 65%),
+      radial-gradient(600px 260px at 100% 0%, rgba(255, 255, 255, 0.02), transparent 60%),
+      var(--color-page);
+  }
+}
+
+/* Tabular figures so numbers line up. */
+@utility nums {
+  font-variant-numeric: tabular-nums;
+}

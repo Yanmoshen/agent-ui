@@ -1,0 +1,26 @@
+/* Storybook preview: full Tailwind (with preflight) + the agent-ui theme. */
+@import 'tailwindcss';
+@import '../src/styles/theme.css';
+
+@source '../src';
+
+html,
+body {
+  background: var(--color-page);
+  color: var(--color-fg);
+  font-family: var(--font-aui);
+  font-feature-settings: 'cv11', 'ss01';
+  -webkit-font-smoothing: antialiased;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* Same rule as the reference demo: no motion at all when the OS asks for less. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
