@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { CloudOff } from 'lucide-react';
+import { Info, TriangleAlert, X } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '../button/button';
 import {
@@ -22,6 +22,9 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** Solid status disc: drop the foil gradient, bolder glyph. */
+const statusIcon = 'bg-none [&_svg]:stroke-[2.5]';
+
 /** Static, always-open toasts laid out in the page so every variant is visible at once. */
 export const Overview: Story = {
   render: () => (
@@ -42,13 +45,29 @@ export const Overview: Story = {
           <ToastAction altText="查看文档">查看</ToastAction>
           <ToastClose aria-label="关闭" />
         </Toast>
+        {/* The toast is dark glass in both themes, so status icons use the bright
+            dark-theme tones as a solid disc with a dark glyph, like the gold check. */}
         <Toast open>
-          <ToastIcon className="bg-danger-bg bg-none text-danger">
-            <CloudOff />
+          <ToastIcon className={`${statusIcon} bg-[#f59a92] text-[#4a0e09]`}>
+            <X />
           </ToastIcon>
           <ToastTitle>向量库连接超时</ToastTitle>
           <ToastAction altText="重试同步">重试</ToastAction>
           <ToastClose aria-label="关闭" />
+        </Toast>
+        <Toast open>
+          <ToastIcon className={`${statusIcon} bg-[#f8a66b] text-[#4a2206]`}>
+            <TriangleAlert />
+          </ToastIcon>
+          <ToastTitle>本月 Token 已用 60%</ToastTitle>
+          <ToastAction altText="查看用量">查看用量</ToastAction>
+        </Toast>
+        <Toast open>
+          <ToastIcon className={`${statusIcon} bg-[#8db4f5] text-[#0b2350]`}>
+            <Info />
+          </ToastIcon>
+          <ToastTitle>“深度”模式现在支持更长的上下文</ToastTitle>
+          <ToastAction altText="了解新模型">了解</ToastAction>
         </Toast>
         <Toast open>
           <ToastTitle>没有图标、没有按钮的简短提示</ToastTitle>
