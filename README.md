@@ -1,0 +1,99 @@
+# agent-ui
+
+A warm, gold-foil React component library. Interaction and accessibility come from
+[Radix UI](https://www.radix-ui.com/) primitives; every pixel of the look is our own, built with
+Tailwind CSS v4 design tokens.
+
+- **Gold foil, no borders.** Hierarchy comes from fills and light: a foil gradient with a top
+  highlight and a sheen sweep for primary actions, a pale gold wash for secondary, nothing at all
+  for text buttons until hover.
+- **Tactile.** Cards sit on a hairline plus layered soft shadows with a highlight on the top edge;
+  fields, switch tracks and segmented tracks are slightly sunken; numbers use tabular figures;
+  motion is springy and respects `prefers-reduced-motion`.
+- **Light and dark.** Warm neutrals in both. Add `.dark` or `data-theme="dark"` to any ancestor.
+
+The visual reference lives in [`design/reference-demo.html`](design/reference-demo.html).
+
+## Components
+
+| Component          | Notes                                                                                                           |
+| ------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `Button`           | `solid` / `soft` / `ghost`, `sm` / `md` / `lg`, `iconOnly`, `loading`, `disabled`, `asChild`                    |
+| `Input`            | `startIcon`, `endIcon`, `shortcut` (e.g. `⌘K`), `sm` / `md` / `lg`, `aria-invalid`                              |
+| `Textarea`         | Same sunken field style                                                                                         |
+| `Card`             | `CardHeader`, `CardTitle`, `CardDescription`, `CardContent`, `CardFooter`; `elevation`, `interactive`           |
+| `Switch`           | Radix Switch; foil track, springy thumb                                                                         |
+| `Checkbox`         | Radix Checkbox; the tick is drawn in; supports `indeterminate`                                                  |
+| `SegmentedControl` | Radix RadioGroup; sliding spring thumb; `fullWidth`, sizes                                                      |
+| `Tag`              | `gold`, `running` (breathing dot), `success`, `warning`, `danger`, `info`, `neutral`                            |
+| `Toast`            | Radix Toast; frosted dark glass with `ToastIcon`, `ToastTitle`, `ToastDescription`, `ToastAction`, `ToastClose` |
+| `Kbd`, `Spinner`   | Small helpers used by the above                                                                                 |
+
+Every component forwards `ref` and merges `className` (later classes win, via `tailwind-merge`).
+
+## Install
+
+```bash
+pnpm add agent-ui react react-dom
+```
+
+### Without Tailwind
+
+Import the compiled stylesheet once. It contains the tokens and every class the components use, and
+no global reset.
+
+```tsx
+import 'agent-ui/styles.css';
+import { Button } from 'agent-ui';
+
+export function Save() {
+  return <Button>Save</Button>;
+}
+```
+
+### With Tailwind CSS v4
+
+Import the theme instead. It adds the tokens and utilities to your Tailwind build and tells Tailwind to
+scan the compiled components.
+
+```css
+@import 'tailwindcss';
+@import 'agent-ui/theme.css';
+```
+
+You can then use the tokens in your own markup: `bg-surface`, `text-fg-muted`, `text-ink`,
+`rounded-card`, `shadow-elev-2`, …
+
+### Fonts
+
+The type stack starts with Inter and falls back to system and CJK fonts (`PingFang SC`,
+`Microsoft YaHei`, …). The library does not load any font; add Inter yourself if you want it.
+
+## Foil utilities
+
+| Class                                | What it does                                                                                          |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| `bg-foil`                            | Gold-foil gradient fill                                                                               |
+| `text-foil`                          | Foil-coloured text (deep ink sweep in light, bright foil in dark); add `animate-foil` to let it drift |
+| `sheen`                              | A light streak sweeps across on hover                                                                 |
+| `sheen-loop`                         | A streak that loops (progress bars)                                                                   |
+| `shadow-elev-1` / `-2` / `-3`        | Hairline + layered soft shadow                                                                        |
+| `shadow-inset`                       | Slightly sunken well                                                                                  |
+| `shadow-field`, `shadow-field-focus` | Field hairline + inset, gold focus halo                                                               |
+| `inset-shadow-highlight`             | Highlight on the top edge                                                                             |
+| `surface-card`                       | Card background + elevation in one class                                                              |
+| `bg-ambient`                         | Page background with the warm glow                                                                    |
+| `focus-ring`                         | 2px ink outline on `:focus-visible`                                                                   |
+| `nums`                               | Tabular figures                                                                                       |
+
+## Development
+
+```bash
+pnpm install
+pnpm storybook        # http://localhost:6006 — light/dark switch in the toolbar
+pnpm test             # Vitest + Testing Library (jsdom)
+pnpm lint             # ESLint + Prettier check
+pnpm typecheck
+pnpm build            # dist/index.js, dist/*.d.ts, dist/agent-ui.css, dist/theme.css
+pnpm build-storybook  # static Storybook in storybook-static/
+```
