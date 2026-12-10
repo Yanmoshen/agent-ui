@@ -232,3 +232,86 @@ export {
   useFieldControlProps,
   type FormFieldContextValue,
 } from './components/form-field/form-field-context';
+
+/* ---------- phase 3 · batch 3: feedback ---------- */
+export { type SpinnerVariant, type SpinnerSize } from './components/spinner/spinner';
+export { Collapse, type CollapseProps } from './lib/collapse';
+export { Alert, alertIcons, type AlertProps, type AlertTone } from './components/alert/alert';
+export {
+  Banner,
+  BannerLink,
+  Countdown,
+  type BannerProps,
+  type BannerLinkProps,
+  type BannerVariant,
+  type CountdownProps,
+} from './components/banner/banner';
+export {
+  AlertDialog,
+  AlertDialogTrigger,
+  AlertDialogContent,
+  type AlertDialogProps,
+  type AlertDialogContentProps,
+} from './components/alert-dialog/alert-dialog';
+export {
+  Drawer,
+  DrawerTrigger,
+  DrawerClose,
+  DrawerContent,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerDescription,
+  DrawerBody,
+  DrawerFooter,
+  type DrawerProps,
+  type DrawerContentProps,
+  type DrawerHeaderProps,
+  type DrawerSide,
+} from './components/drawer/drawer';
+export {
+  Progress,
+  TopLoadingBar,
+  type ProgressProps,
+  type TopLoadingBarProps,
+} from './components/progress/progress';
+export {
+  CircularProgress,
+  type CircularProgressProps,
+  type CircularProgressSize,
+} from './components/circular-progress/circular-progress';
+export {
+  Skeleton,
+  SkeletonText,
+  SkeletonCircle,
+  SkeletonSwap,
+  type SkeletonProps,
+  type SkeletonTextProps,
+  type SkeletonCircleProps,
+  type SkeletonSwapProps,
+} from './components/skeleton/skeleton';
+export {
+  EmptyState,
+  EmptyIllustration,
+  type EmptyStateProps,
+  type EmptyIllustrationProps,
+  type EmptyIllustrationKind,
+} from './components/empty-state/empty-state';
+export {
+  Result,
+  type ResultProps,
+  type ResultStatus,
+  type ResultStep,
+  type ResultMetaItem,
+} from './components/result/result';
+export { Popconfirm, type PopconfirmProps } from './components/popconfirm/popconfirm';
+export {
+  LoadingOverlay,
+  type LoadingOverlayProps,
+} from './components/loading-overlay/loading-overlay';
+export {
+  ErrorFallback,
+  ErrorBoundary,
+  type ErrorFallbackProps,
+  type ErrorBoundaryProps,
+  type ErrorBoundaryFallbackProps,
+} from './components/error-fallback/error-fallback';
