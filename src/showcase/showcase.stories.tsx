@@ -4,7 +4,6 @@ import {
   BookOpen,
   Bot,
   Check,
-  ChevronDown,
   Clock,
   FileText,
   Globe,
@@ -25,6 +24,20 @@ import { Badge } from '../components/badge/badge';
 import { Button } from '../components/button/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/card/card';
 import { Checkbox } from '../components/checkbox/checkbox';
+import { FormField } from '../components/form-field/form-field';
+import {
+  CountdownButton,
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from '../components/input-group/input-group';
+import { MultiSelect } from '../components/multi-select/multi-select';
+import { NumberInput } from '../components/number-input/number-input';
+import { PasswordInput } from '../components/password-input/password-input';
+import { Select, SelectItem } from '../components/select/select';
+import { Slider } from '../components/slider/slider';
+import { TagInput } from '../components/tag-input/tag-input';
+import { ToggleGroup, ToggleGroupItem } from '../components/toggle-group/toggle-group';
 import { BellIcon } from '../components/icon/icon';
 import { IconButton } from '../components/icon-button/icon-button';
 import { Input } from '../components/input/input';
@@ -313,6 +326,92 @@ function TaskList() {
   );
 }
 
+const KNOWLEDGE = [
+  { value: 'wiki', label: '团队 Wiki' },
+  { value: 'meetings', label: '会议纪要' },
+  { value: 'tasks', label: '任务看板' },
+  { value: 'mail', label: '邮件归档' },
+  { value: 'drive', label: '共享网盘' },
+] as const;
+
+function RunSettings() {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>运行设置</CardTitle>
+      </CardHeader>
+      <div className="flex flex-col gap-3">
+        <FormField label="知识库" hint="智能体回答时会引用这些来源">
+          <MultiSelect
+            options={KNOWLEDGE}
+            defaultValue={['wiki', 'meetings']}
+            placeholder="选择知识库"
+          />
+        </FormField>
+        <FormField label="关键词" optional optionalLabel="选填" hint="回车或逗号添加">
+          <TagInput defaultValue={['周报', '进度']} placeholder="添加关键词" />
+        </FormField>
+        <FormField label="创造力">
+          <Slider
+            defaultValue={[40]}
+            max={100}
+            step={10}
+            marks={[0, 50, 100]}
+            aria-label="创造力"
+          />
+        </FormField>
+        <div className="grid grid-cols-2 gap-3">
+          <FormField label="最多轮次">
+            <NumberInput defaultValue={8} min={1} max={50} />
+          </FormField>
+          <FormField label="输出格式">
+            <ToggleGroup type="single" defaultValue="md" aria-label="输出格式">
+              <ToggleGroupItem value="md">文档</ToggleGroupItem>
+              <ToggleGroupItem value="table">表格</ToggleGroupItem>
+              <ToggleGroupItem value="mail">邮件</ToggleGroupItem>
+            </ToggleGroup>
+          </FormField>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+function SecuritySettings() {
+  const [pw, setPw] = useState('');
+  const short = pw.length > 0 && pw.length < 8;
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>账号安全</CardTitle>
+      </CardHeader>
+      <form className="flex flex-col gap-3" onSubmit={(e) => e.preventDefault()}>
+        <FormField label="手机号" hint="用于接收验证码">
+          <InputGroup>
+            <InputGroupAddon>+86</InputGroupAddon>
+            <InputGroupInput inputMode="tel" placeholder="手机号" />
+            <CountdownButton
+              label="获取验证码"
+              countdownLabel={(s) => `${s} 秒后重发`}
+              resendLabel="重新发送"
+            />
+          </InputGroup>
+        </FormField>
+        <FormField label="新密码" required error={short ? '至少 8 位' : undefined}>
+          <PasswordInput
+            value={pw}
+            onChange={(e) => setPw(e.target.value)}
+            placeholder="至少 8 位"
+            showStrength
+            strengthTitle="强度："
+            strengthLabels={['未输入', '弱', '一般', '良好', '强']}
+          />
+        </FormField>
+      </form>
+    </Card>
+  );
+}
+
 function NewAgentForm() {
   const [web, setWeb] = useState(true);
   const [memory, setMemory] = useState(false);
@@ -328,17 +427,19 @@ function NewAgentForm() {
           <span className="text-xs font-[550]">名称</span>
           <Input defaultValue="周报助手" />
         </label>
-        <div className="flex flex-col gap-1.5">
-          <span className="text-xs font-[550]">模型</span>
-          {/* Select is not part of this phase; a static field stands in for it. */}
-          <div className="flex h-[34px] cursor-pointer items-center justify-between rounded-control bg-field px-3 text-[13px] shadow-field hover:shadow-field-hover">
-            <span className="flex items-center">
-              <i className="mr-2 size-2 rounded-full bg-gold shadow-[0_0_0_3px_var(--color-soft)]" />
+        <FormField label="模型">
+          <Select defaultValue="balanced" aria-label="模型">
+            <SelectItem value="fast" description="响应最快，适合简单任务">
+              快速
+            </SelectItem>
+            <SelectItem value="balanced" description="速度和质量兼顾">
               均衡 · 推荐
-            </span>
-            <ChevronDown className="size-4 text-fg-muted" />
-          </div>
-        </div>
+            </SelectItem>
+            <SelectItem value="deep" description="复杂推理，耗时更长">
+              深度
+            </SelectItem>
+          </Select>
+        </FormField>
         <div className="flex flex-col gap-1.5">
           <span className="text-xs font-[550]" id="depth-label">
             思考深度
@@ -607,6 +708,11 @@ function DashboardPage() {
           <section className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-3">
             <TaskList />
             <NewAgentForm />
+          </section>
+
+          <section className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-3">
+            <RunSettings />
+            <SecuritySettings />
           </section>
 
           <section className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-3">
