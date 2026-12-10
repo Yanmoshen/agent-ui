@@ -1,0 +1,1730 @@
+/*
+ * agent-ui forms — CSS for the phase-3 form components (batch 2). Shapes, timings and
+ * colours follow the approved prototype (agent-ui-p3-forms). Everything that moves is a
+ * CSS transition or a one-shot keyframe animation; the only loops are the slider's light
+ * flow while dragging, the search spinner while loading and the OTP caret while focused.
+ *
+ * One-shot animations (shake, pop, digit roll) are replayed by flipping an attribute
+ * between "a" and "b"; each token is bound to its own copy of the keyframes, so switching
+ * restarts the animation with no reflow.
+ *
+ * All rules sit in the components layer so Tailwind utilities passed through
+ * `className` still win.
+ */
+
+@layer components {
+  /* ================= shared: shake ================= */
+
+  [data-aui-shake='a'] {
+    animation: aui-shake-a 0.4s ease-in-out;
+  }
+  [data-aui-shake='b'] {
+    animation: aui-shake-b 0.4s ease-in-out;
+  }
+
+  /* ================= shared: field shell ================= */
+
+  /* A field-shaped box that holds an input plus icons or buttons. Same well, hairline
+     and gold focus halo as Input (the --shadow-field tokens). */
+  .aui-field {
+    position: relative;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+    height: 34px;
+    padding: 0 6px 0 10px;
+    border-radius: var(--radius-control);
+    background: var(--color-field);
+    color: var(--color-fg);
+    font: 13px/1.4 var(--font-aui);
+    box-shadow: var(--shadow-field);
+    transition: box-shadow 0.18s var(--ease-smooth);
+  }
+  .aui-field:hover {
+    box-shadow: var(--shadow-field-hover);
+  }
+  .aui-field:focus-within,
+  .aui-field[data-state='open'] {
+    box-shadow: var(--shadow-field-focus);
+  }
+  .aui-field:has([aria-invalid='true']),
+  .aui-field[aria-invalid='true'] {
+    box-shadow: var(--shadow-field-invalid);
+  }
+  .aui-field[data-disabled] {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .aui-field > svg,
+  .aui-field-icon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    color: var(--color-fg-faint);
+  }
+  .aui-field-input {
+    box-sizing: border-box;
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--color-fg);
+    font: inherit;
+    appearance: none;
+  }
+  .aui-field-input::placeholder {
+    color: var(--color-fg-faint);
+  }
+  .aui-field-input:disabled {
+    cursor: not-allowed;
+  }
+  /* no native search clear, no native number spinners */
+  .aui-field-input::-webkit-search-cancel-button,
+  .aui-field-input::-webkit-search-decoration,
+  .aui-field-input::-webkit-inner-spin-button,
+  .aui-field-input::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+  }
+
+  /* the check a valid FormField draws at the end of its field */
+  .aui-field-check {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-right: 4px;
+    fill: none;
+    stroke: var(--color-success);
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .aui-field-check path {
+    stroke-dasharray: 1 2;
+    stroke-dashoffset: 1.1;
+    transition: stroke-dashoffset 0.35s var(--ease-smooth);
+  }
+  .aui-field-check[data-on] path {
+    stroke-dashoffset: 0;
+  }
+  /* Input puts it at the right edge of its own box */
+  .aui-input-check {
+    position: absolute;
+    right: 8px;
+    pointer-events: none;
+  }
+
+  /* a small square button inside a field (steppers, eye, clear) */
+  .aui-field-btn {
+    box-sizing: border-box;
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--color-fg-muted);
+    cursor: pointer;
+    outline: none;
+    transition:
+      background-color 0.15s,
+      color 0.15s,
+      transform 0.1s;
+  }
+  .aui-field-btn:hover {
+    background: var(--color-hover);
+    color: var(--color-fg);
+  }
+  .aui-field-btn:focus-visible {
+    box-shadow: 0 0 0 2px var(--color-focus);
+  }
+  .aui-field-btn > svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  /* ================= 1 RadioGroup ================= */
+
+  .aui-radio-group {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-inline: -8px;
+  }
+  .aui-radio-group[data-orientation='horizontal'] {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+  }
+  .aui-radio {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--color-fg);
+    font: 13.5px/1.6 var(--font-aui);
+    text-align: left;
+    cursor: pointer;
+    user-select: none;
+    outline: none;
+    transition: background-color 0.15s;
+  }
+  .aui-radio:hover {
+    background: var(--color-hover);
+  }
+  .aui-radio[data-disabled] {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .aui-radio[data-disabled]:hover {
+    background: transparent;
+  }
+  .aui-radio-socket {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--color-field);
+    box-shadow:
+      0 0 0 1px var(--color-hair-bold),
+      var(--aui-inset);
+    transition: box-shadow 0.2s;
+  }
+  .aui-radio[data-state='checked'] .aui-radio-socket {
+    box-shadow:
+      0 0 0 1.5px #d9a23a,
+      var(--aui-inset);
+  }
+  .aui-radio:focus-visible .aui-radio-socket {
+    box-shadow: var(--shadow-field-focus);
+  }
+  .aui-radio-desc {
+    margin-left: auto;
+    padding-left: 12px;
+    color: var(--color-fg-muted);
+    font-size: 12px;
+  }
+  .aui-radio-group[data-orientation='horizontal'] .aui-radio-desc {
+    margin-left: 0;
+    padding-left: 0;
+  }
+  /* The one gold bead. JS places it once per change (--aui-bead-x/y); the move itself is
+     a transform transition, the landing a one-shot squash on the `scale` property. */
+  .aui-radio-bead {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff3c9, #e8bc55 45%, #b8862a);
+    box-shadow:
+      0 1px 2px rgba(100, 64, 0, 0.45),
+      inset 0 -1px 1px rgba(100, 64, 0, 0.3);
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(var(--aui-bead-x, 0), var(--aui-bead-y, 0));
+  }
+  .aui-radio-bead[data-placed] {
+    opacity: 1;
+  }
+  .aui-radio-bead[data-animate] {
+    transition: transform 0.45s var(--ease-spring);
+  }
+  .aui-radio-bead[data-squash='a'] {
+    animation: aui-squash-a 0.45s var(--ease-spring) 0.26s;
+  }
+  .aui-radio-bead[data-squash='b'] {
+    animation: aui-squash-b 0.45s var(--ease-spring) 0.26s;
+  }
+  .aui-radio-bead[data-disabled] {
+    opacity: 0.5;
+  }
+
+  /* card variant (plan cards) */
+  .aui-radio-group[data-variant='card'] {
+    display: grid;
+    grid-auto-flow: row;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    margin-inline: 0;
+  }
+  .aui-radio-group[data-variant='card'][data-orientation='horizontal'] {
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    grid-template-columns: none;
+  }
+  .aui-radio-card {
+    position: relative;
+    box-sizing: border-box;
+    display: block;
+    margin: 0;
+    padding: 10px 10px 9px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--color-field);
+    color: var(--color-fg);
+    font: 13px/1.5 var(--font-aui);
+    text-align: left;
+    cursor: pointer;
+    outline: none;
+    box-shadow: var(--shadow-field);
+    transition:
+      box-shadow 0.2s,
+      transform 0.25s var(--ease-spring);
+  }
+  .aui-radio-card:hover {
+    transform: translateY(-2px);
+  }
+  .aui-radio-card[data-state='checked'] {
+    background: linear-gradient(180deg, var(--color-field), var(--color-surface-tint));
+    box-shadow:
+      0 0 0 1.5px #d9a23a,
+      0 6px 16px -8px rgba(201, 148, 38, 0.55);
+  }
+  .aui-radio-card:focus-visible {
+    box-shadow: var(--shadow-field-focus);
+  }
+  .aui-radio-card[data-disabled] {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+  }
+  .aui-radio-card-title {
+    display: block;
+    padding-right: 18px;
+    font-weight: 650;
+  }
+  .aui-radio-card-desc {
+    display: block;
+    color: var(--color-fg-muted);
+    font-size: 11.5px;
+  }
+  .aui-radio-card-price {
+    display: block;
+    margin-top: 4px;
+    font: 650 15px/1.4 var(--font-aui);
+    font-variant-numeric: tabular-nums;
+  }
+  .aui-radio-card-check {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display: grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--aui-foil);
+    transform: scale(0);
+    transition: transform 0.35s var(--ease-spring);
+  }
+  .aui-radio-card-check > svg {
+    width: 10px;
+    height: 10px;
+    fill: none;
+    stroke: var(--color-on-gold);
+    stroke-width: 3.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .aui-radio-card[data-state='checked'] .aui-radio-card-check {
+    transform: scale(1);
+  }
+
+  /* ================= 2 Slider ================= */
+
+  .aui-slider {
+    position: relative;
+    display: block;
+    height: 34px;
+    touch-action: none;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    outline: none;
+  }
+  .aui-slider[data-marks] {
+    margin-bottom: 14px;
+  }
+  .aui-slider[data-disabled] {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .aui-slider-track {
+    position: absolute;
+    top: 15px;
+    right: 0;
+    left: 0;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--color-surface-2);
+    box-shadow:
+      inset 0 1px 2px rgba(70, 52, 12, 0.12),
+      0 0 0 1px var(--color-hair);
+    container-type: inline-size;
+  }
+  .dark .aui-slider-track,
+  [data-theme='dark'] .aui-slider-track {
+    box-shadow:
+      inset 0 1px 2px rgba(0, 0, 0, 0.6),
+      0 0 0 1px var(--color-hair);
+  }
+  :is(.light, [data-theme='light']) .aui-slider-track {
+    box-shadow:
+      inset 0 1px 2px rgba(70, 52, 12, 0.12),
+      0 0 0 1px var(--color-hair);
+  }
+  /* the whole-track gradient, clipped to [--aui-a, --aui-p] */
+  .aui-slider-fill {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: 3px;
+    background: var(--aui-slider-fill);
+    clip-path: inset(-6px calc(100% - var(--aui-p, 0%)) -6px var(--aui-a, 0%) round 3px);
+    filter: drop-shadow(0 0 4px rgba(226, 178, 76, 0.45));
+  }
+  .aui-slider-fill::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 3px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  }
+  .aui-slider-fill::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 40px;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.7), transparent);
+    transform: translateX(-60px);
+  }
+  .aui-slider[data-dragging] .aui-slider-fill::after {
+    animation: aui-slider-flow 1s linear infinite;
+  }
+  .aui-slider > span:has(> .aui-slider-thumb) {
+    top: 8px;
+  }
+  .aui-slider-thumb {
+    position: relative;
+    display: block;
+    box-sizing: border-box;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--aui-slider-thumb);
+    box-shadow:
+      0 0 0 1px rgba(130, 85, 0, 0.25),
+      0 2px 5px rgba(70, 52, 12, 0.25),
+      inset 0 -2px 0 rgba(70, 52, 12, 0.06);
+    outline: none;
+    transition:
+      transform 0.2s var(--ease-spring),
+      box-shadow 0.2s;
+  }
+  .aui-slider-thumb::after {
+    content: '';
+    position: absolute;
+    inset: 6px;
+    border-radius: 50%;
+    background: var(--aui-foil);
+  }
+  .aui-slider-thumb:hover,
+  .aui-slider[data-dragging] .aui-slider-thumb:focus {
+    transform: scale(1.15);
+  }
+  .aui-slider-thumb:focus-visible,
+  .aui-slider[data-dragging] .aui-slider-thumb:focus {
+    box-shadow:
+      0 0 0 1px rgba(130, 85, 0, 0.3),
+      0 0 0 5px var(--color-focus),
+      0 2px 5px rgba(70, 52, 12, 0.25);
+  }
+  .aui-slider[data-disabled] .aui-slider-thumb {
+    transform: none;
+  }
+  .aui-slider-bubble {
+    position: absolute;
+    bottom: calc(100% + 2px);
+    left: 50%;
+    z-index: 1;
+    padding: 3px 7px;
+    border-radius: 6px;
+    background: rgba(28, 25, 20, 0.92);
+    color: var(--color-toast-fg);
+    font: 600 11px/1.4 var(--font-aui-mono);
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(-50%, 4px) scale(0.7);
+    transition:
+      transform 0.25s var(--ease-spring),
+      opacity 0.15s;
+  }
+  .aui-slider-bubble::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    margin-left: -4px;
+    border: 4px solid transparent;
+    border-top-color: rgba(28, 25, 20, 0.92);
+  }
+  .aui-slider-thumb:hover .aui-slider-bubble,
+  .aui-slider-thumb:focus-visible .aui-slider-bubble,
+  .aui-slider[data-dragging] .aui-slider-thumb:focus .aui-slider-bubble {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+  .aui-slider-ticks {
+    position: absolute;
+    top: 30px;
+    right: 0;
+    left: 0;
+    height: 16px;
+  }
+  .aui-slider-tick {
+    position: absolute;
+    top: 0;
+    color: var(--color-fg-faint);
+    font: 10.5px/1.5 var(--font-aui-mono);
+    white-space: nowrap;
+    transform: translateX(-50%);
+    transition:
+      color 0.2s,
+      transform 0.2s var(--ease-spring);
+  }
+  .aui-slider-tick::before {
+    content: '';
+    position: absolute;
+    top: -8px;
+    left: 50%;
+    width: 1px;
+    height: 4px;
+    background: var(--color-hair-bold);
+  }
+  .aui-slider-tick[data-active] {
+    color: var(--color-ink);
+    transform: translateX(-50%) scale(1.1);
+  }
+
+  /* ================= shared: popover list (Select, Combobox, MultiSelect) ================= */
+
+  .aui-chev {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    color: var(--color-fg-faint);
+    transition:
+      transform 0.3s var(--ease-spring),
+      color 0.2s;
+  }
+  [data-state='open'] > .aui-chev,
+  [aria-expanded='true'] > .aui-chev,
+  .aui-field[data-state='open'] .aui-chev {
+    transform: rotate(180deg);
+    color: var(--color-ink);
+  }
+
+  .aui-pop {
+    box-sizing: border-box;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    max-height: min(248px, var(--aui-pop-available, 248px));
+    padding: 5px;
+    border-radius: 10px;
+    background: var(--color-surface);
+    color: var(--color-fg);
+    font: 13px/1.4 var(--font-aui);
+    box-shadow: var(--aui-elev-2);
+    outline: none;
+    transform-origin: var(--aui-pop-origin, top center);
+  }
+  .aui-pop[data-state='open'] {
+    animation: aui-pop-in 0.22s var(--ease-spring);
+  }
+  .aui-pop[data-state='closed'] {
+    animation: aui-pop-out 0.14s var(--ease-smooth) forwards;
+  }
+  .aui-pop-scroll {
+    position: relative;
+    min-height: 0;
+    flex: 1 1 auto;
+    overflow: hidden auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(226, 178, 76, 0.5) transparent;
+    overscroll-behavior: contain;
+  }
+  .aui-pop-search {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    margin: -1px 0 5px;
+    padding: 0 8px;
+    border-radius: 6px;
+    background: var(--color-surface-2);
+    box-shadow: var(--aui-inset);
+  }
+  .aui-pop-search > svg {
+    flex: none;
+    width: 15px;
+    height: 15px;
+    color: var(--color-fg-faint);
+  }
+  .aui-pop-foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+    margin: 5px -5px -5px;
+    padding: 6px 8px;
+    border-top: 1px solid var(--color-hair);
+    border-radius: 0 0 10px 10px;
+    background: var(--color-surface-tint);
+  }
+  .aui-pop-foot > button {
+    padding: 2px 6px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--color-ink);
+    font: 12px/1.5 var(--font-aui);
+    cursor: pointer;
+    outline: none;
+    transition: background-color 0.15s;
+  }
+  .aui-pop-foot > button:hover {
+    background: var(--color-soft);
+  }
+  .aui-pop-foot > button:focus-visible {
+    box-shadow: 0 0 0 2px var(--color-focus);
+  }
+
+  /* the pale gold block that slides between options */
+  .aui-list-hl {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    height: 32px;
+    border-radius: 6px;
+    background: var(--color-soft);
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(var(--aui-hl-y, 0));
+  }
+  .aui-list-hl[data-on] {
+    opacity: 1;
+  }
+  .aui-list-hl[data-animate] {
+    transition:
+      transform 0.18s var(--ease-smooth),
+      height 0.18s var(--ease-smooth),
+      opacity 0.15s;
+  }
+  .aui-option {
+    position: relative;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    padding: 6px 9px;
+    border-radius: 6px;
+    color: var(--color-fg);
+    font-size: 13px;
+    cursor: pointer;
+    user-select: none;
+    outline: none;
+  }
+  .aui-option[data-highlighted],
+  .aui-option[data-active] {
+    color: var(--color-soft-fg);
+  }
+  .aui-option[data-state='checked'],
+  .aui-option[aria-selected='true'] {
+    font-weight: 600;
+  }
+  .aui-option[data-disabled],
+  .aui-option[aria-disabled='true'] {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .aui-option-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .aui-option-desc {
+    margin-left: auto;
+    color: var(--color-fg-faint);
+    font-size: 11.5px;
+    font-weight: 400;
+    white-space: nowrap;
+  }
+  .aui-option mark {
+    background: none;
+    color: var(--color-ink);
+    font-weight: 700;
+  }
+  .aui-option-check {
+    flex: none;
+    width: 15px;
+    height: 15px;
+    margin-left: auto;
+    fill: none;
+    stroke: var(--color-gold-deep);
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .aui-option-desc + .aui-option-check {
+    margin-left: 8px;
+  }
+  .aui-option-check path {
+    stroke-dasharray: 1 2;
+    stroke-dashoffset: 1.1;
+    transition: stroke-dashoffset 0.3s var(--ease-smooth);
+  }
+  .aui-option[data-state='checked'] .aui-option-check path,
+  .aui-option[aria-selected='true'] .aui-option-check path {
+    stroke-dashoffset: 0;
+  }
+  /* MultiSelect's box */
+  .aui-option-box {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    border-radius: 5px;
+    background: var(--color-field);
+    box-shadow:
+      0 0 0 1px var(--color-hair-bold),
+      var(--aui-inset);
+    transition: background-color 0.18s;
+  }
+  .aui-option-box > svg {
+    width: 11px;
+    height: 11px;
+    fill: none;
+    stroke: var(--color-on-gold);
+    stroke-width: 3.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .aui-option-box path {
+    stroke-dasharray: 1 2;
+    stroke-dashoffset: 1.1;
+    transition: stroke-dashoffset 0.25s var(--ease-smooth);
+  }
+  .aui-option[aria-selected='true'] .aui-option-box {
+    background: var(--aui-foil);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.5),
+      0 1px 2px rgba(130, 85, 0, 0.25);
+  }
+  .aui-option[aria-selected='true'] .aui-option-box path {
+    stroke-dashoffset: 0;
+  }
+  .aui-list-group {
+    padding: 8px 9px 3px;
+    color: var(--color-fg-faint);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+  }
+  .aui-list-sep {
+    height: 1px;
+    margin: 5px 4px;
+    background: var(--color-hair-strong);
+  }
+  .aui-list-empty {
+    padding: 18px 8px;
+    color: var(--color-fg-faint);
+    font-size: 12.5px;
+    text-align: center;
+  }
+  .aui-list-empty > svg {
+    display: block;
+    width: 22px;
+    height: 22px;
+    margin: 0 auto 6px;
+  }
+
+  /* ================= 3 Select trigger ================= */
+
+  .aui-select-trigger {
+    margin: 0;
+    border: 0;
+    outline: none;
+    appearance: none;
+    gap: 8px;
+    padding: 0 10px 0 12px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .aui-select-trigger:focus-visible {
+    box-shadow: var(--shadow-field-focus);
+  }
+  .aui-select-trigger[data-size='sm'] {
+    height: 28px;
+    padding: 0 8px 0 10px;
+    font-size: 12px;
+  }
+  .aui-select-value {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .aui-select-trigger[data-placeholder] .aui-select-value {
+    color: var(--color-fg-faint);
+  }
+  /* bare: no well, for InputGroup addons */
+  .aui-select-trigger[data-variant='bare'] {
+    width: auto;
+    height: 100%;
+    padding: 0 8px 0 10px;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .aui-select-trigger[data-variant='bare']:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--color-focus);
+  }
+
+  /* ================= chips (MultiSelect, TagInput) ================= */
+
+  .aui-chip {
+    box-sizing: border-box;
+    display: inline-flex;
+    flex: 0 1 auto;
+    align-items: center;
+    gap: 3px;
+    min-width: 0;
+    height: 24px;
+    padding: 0 4px 0 9px;
+    border-radius: 6px;
+    background: var(--color-soft);
+    color: var(--color-soft-fg);
+    font-size: 12px;
+    font-weight: 550;
+    line-height: 1;
+    white-space: nowrap;
+    animation: aui-chip-in 0.3s var(--ease-spring);
+  }
+  .aui-chip[data-static] {
+    animation: none;
+  }
+  .aui-chip-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .aui-chip-x {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    outline: none;
+  }
+  .aui-chip-x:hover {
+    background: var(--color-soft-hover);
+  }
+  .aui-chip-x:focus-visible {
+    box-shadow: 0 0 0 2px var(--color-focus);
+  }
+  .aui-chip-x > svg {
+    width: 11px;
+    height: 11px;
+    stroke-width: 2.6;
+    transition: transform 0.3s var(--ease-spring);
+  }
+  .aui-chip-x:hover > svg {
+    transform: rotate(90deg);
+  }
+  .aui-chip[data-selected] {
+    box-shadow: 0 0 0 1.5px #d9a23a;
+  }
+  .aui-chip[data-aui-shake='a'] {
+    animation: aui-shake-a 0.4s ease-in-out;
+  }
+  .aui-chip[data-aui-shake='b'] {
+    animation: aui-shake-b 0.4s ease-in-out;
+  }
+  .aui-chip[data-leaving] {
+    animation: aui-chip-out 0.2s var(--ease-smooth) forwards;
+  }
+  .aui-chip[data-more] {
+    flex: none;
+    padding: 0 9px;
+    background: var(--color-surface-2);
+    color: var(--color-fg-muted);
+  }
+
+  /* ================= 5 MultiSelect ================= */
+
+  .aui-multi {
+    flex-wrap: nowrap;
+    gap: 4px;
+    min-height: 34px;
+    padding: 4px 30px 4px 5px;
+    overflow: hidden;
+    cursor: pointer;
+    outline: none;
+  }
+  .aui-multi[data-wrap] {
+    flex-wrap: wrap;
+    height: auto;
+  }
+  .aui-multi-placeholder {
+    padding-left: 7px;
+    overflow: hidden;
+    color: var(--color-fg-faint);
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .aui-multi > .aui-chev {
+    position: absolute;
+    top: 9px;
+    right: 10px;
+  }
+
+  /* ================= 6 TagInput ================= */
+
+  .aui-tags {
+    flex-wrap: wrap;
+    gap: 4px;
+    height: auto;
+    min-height: 34px;
+    padding: 4px 6px 4px 5px;
+    cursor: text;
+  }
+  .aui-tags > .aui-field-input {
+    flex: 1 0 90px;
+    height: 24px;
+    padding-left: 5px;
+  }
+
+  /* ================= 7 NumberInput ================= */
+
+  .aui-number {
+    gap: 0;
+    width: 170px;
+    padding: 0 3px;
+  }
+  .aui-number .aui-field-input {
+    font: 600 14px/1.4 var(--font-aui);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+  .aui-number[data-variant='stacked'] {
+    width: 140px;
+    padding: 0 2px 0 10px;
+  }
+  .aui-number[data-variant='stacked'] .aui-field-input {
+    text-align: left;
+  }
+  .aui-number-input[data-roll='up-a'] {
+    animation: aui-roll-up-a 0.22s var(--ease-smooth);
+  }
+  .aui-number-input[data-roll='up-b'] {
+    animation: aui-roll-up-b 0.22s var(--ease-smooth);
+  }
+  .aui-number-input[data-roll='down-a'] {
+    animation: aui-roll-down-a 0.22s var(--ease-smooth);
+  }
+  .aui-number-input[data-roll='down-b'] {
+    animation: aui-roll-down-b 0.22s var(--ease-smooth);
+  }
+  .aui-number-affix {
+    flex: none;
+    margin-right: 4px;
+    color: var(--color-fg-muted);
+    font-size: 12px;
+  }
+  .aui-number-step:hover {
+    background: var(--color-soft);
+    color: var(--color-soft-fg);
+  }
+  .aui-number-step:active {
+    transform: scale(0.9);
+  }
+  .aui-number-step[aria-disabled='true'] {
+    opacity: 0.35;
+    cursor: not-allowed;
+    background: transparent;
+    color: var(--color-fg-muted);
+    transform: none;
+  }
+  .aui-number-step > svg {
+    width: 14px;
+    height: 14px;
+    stroke-width: 2.4;
+  }
+  .aui-number-stack {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    height: 30px;
+    margin-left: auto;
+  }
+  .aui-number-stack > .aui-number-step {
+    width: 22px;
+    height: 15px;
+    border-radius: 4px;
+  }
+  .aui-number-stack > .aui-number-step > svg {
+    width: 11px;
+    height: 11px;
+  }
+
+  /* ================= 8 PasswordInput ================= */
+
+  .aui-eye > svg {
+    overflow: visible;
+  }
+  .aui-eye-slash {
+    stroke-dasharray: 1 2;
+    stroke-dashoffset: 1.1;
+    transition: stroke-dashoffset 0.3s var(--ease-smooth);
+  }
+  .aui-eye[aria-pressed='false'] .aui-eye-slash {
+    stroke-dashoffset: 0;
+  }
+  .aui-meter {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    margin-top: 8px;
+  }
+  .aui-meter > i {
+    position: relative;
+    height: 4px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: var(--color-surface-2);
+    box-shadow: inset 0 1px 1px rgba(70, 52, 12, 0.08);
+  }
+  .aui-meter > i::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--aui-meter-color, var(--color-gold));
+    transform: scaleX(0);
+    transform-origin: left;
+    transition:
+      transform 0.35s var(--ease-smooth),
+      background-color 0.3s;
+  }
+  .aui-meter > i[data-on]::after {
+    transform: scaleX(1);
+  }
+  .aui-pw-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    height: 20px;
+    margin-top: 4px;
+    color: var(--color-fg-muted);
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+  .aui-pw-line b {
+    font-weight: 650;
+    transition: color 0.3s;
+  }
+  .aui-caps {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--color-warning);
+    font-weight: 550;
+    opacity: 0;
+    transform: translateY(3px);
+    transition:
+      opacity 0.2s,
+      transform 0.25s var(--ease-spring);
+  }
+  .aui-caps[data-on] {
+    opacity: 1;
+    transform: none;
+  }
+  .aui-caps > svg {
+    width: 12px;
+    height: 12px;
+    stroke-width: 2.2;
+  }
+  /* without a meter the Caps Lock hint is an icon inside the field */
+  .aui-caps-icon {
+    flex: none;
+    width: 15px;
+    height: 15px;
+    color: var(--color-warning);
+    opacity: 0;
+    transform: scale(0.6);
+    transition:
+      opacity 0.2s,
+      transform 0.25s var(--ease-spring);
+  }
+  .aui-caps-icon[data-on] {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* ================= 9 SearchInput ================= */
+
+  .aui-search-icon {
+    position: relative;
+    flex: none;
+    width: 16px;
+    height: 16px;
+    color: var(--color-fg-faint);
+  }
+  .aui-search-icon > svg {
+    position: absolute;
+    inset: 0;
+    width: 16px;
+    height: 16px;
+    transition:
+      opacity 0.15s,
+      transform 0.3s var(--ease-spring);
+  }
+  .aui-search:focus-within .aui-search-glass {
+    color: var(--color-ink);
+  }
+  .aui-search-icon[data-loading] .aui-search-glass {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  .aui-search-spin {
+    color: var(--color-gold-deep);
+    animation:
+      aui-pop-in 0.3s var(--ease-spring),
+      aui-spin 0.7s linear infinite;
+  }
+  .aui-search-kbd {
+    display: inline-flex;
+    flex: none;
+    gap: 2px;
+    transition:
+      opacity 0.15s,
+      transform 0.2s var(--ease-spring);
+  }
+  .aui-search[data-has-value] .aui-search-kbd {
+    position: absolute;
+    right: 8px;
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.8);
+  }
+  .aui-search-clear {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    color: var(--color-fg-faint);
+    transform: scale(0);
+    transition:
+      transform 0.3s var(--ease-spring),
+      background-color 0.15s;
+  }
+  .aui-search-clear > svg {
+    width: 12px;
+    height: 12px;
+    stroke-width: 2.6;
+  }
+  .aui-search[data-has-value] .aui-search-clear {
+    transform: scale(1);
+  }
+  .aui-search:not([data-has-value]) .aui-search-clear {
+    visibility: hidden;
+    transition:
+      transform 0.3s var(--ease-spring),
+      visibility 0s 0.3s;
+  }
+  /* collapsible: a 34px round button that grows into a field */
+  .aui-search[data-collapsible] {
+    width: 220px;
+    padding: 0 8px 0 10px;
+    transition:
+      width 0.4s var(--ease-spring),
+      padding 0.3s,
+      border-radius 0.3s,
+      box-shadow 0.2s;
+  }
+  .aui-search[data-collapsible][data-state='closed'] {
+    justify-content: center;
+    gap: 0;
+    width: 34px;
+    padding: 0;
+    border-radius: 17px;
+    cursor: pointer;
+  }
+  .aui-search[data-collapsible][data-state='closed'] .aui-field-input {
+    flex: 0 0 0px;
+    width: 0;
+    opacity: 0;
+  }
+  .aui-search[data-collapsible] .aui-field-input {
+    transition: opacity 0.2s;
+  }
+  .aui-search[data-collapsible][data-state='closed'] :is(.aui-search-kbd, .aui-search-clear) {
+    display: none;
+  }
+  .aui-search[data-collapsible][data-state='closed'] .aui-search-glass {
+    color: var(--color-fg-muted);
+  }
+
+  /* ================= 10 OTPInput ================= */
+
+  .aui-otp {
+    display: flex;
+    gap: 8px;
+  }
+  .aui-otp-sep {
+    align-self: center;
+    flex: none;
+    width: 8px;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--color-hair-bold);
+  }
+  .aui-otp-cell {
+    position: relative;
+    flex: none;
+    width: 42px;
+    height: 50px;
+    border-radius: 9px;
+    background: var(--color-field);
+    box-shadow: var(--shadow-field);
+    transition:
+      box-shadow 0.18s,
+      transform 0.3s var(--ease-spring),
+      background-color 0.3s;
+  }
+  .aui-otp-cell > input {
+    position: absolute;
+    inset: 0;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--color-fg);
+    font: 650 22px/1 var(--font-aui);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    caret-color: transparent;
+  }
+  .aui-otp-cell:focus-within {
+    box-shadow: var(--shadow-field-focus);
+  }
+  .aui-otp-cell[data-empty]:focus-within::after {
+    content: '';
+    position: absolute;
+    top: 14px;
+    bottom: 14px;
+    left: 50%;
+    width: 2px;
+    margin-left: -1px;
+    border-radius: 1px;
+    background: #d9a23a;
+    animation: aui-blink 1s steps(1) infinite;
+    pointer-events: none;
+  }
+  .aui-otp-cell[data-pop='a'] {
+    animation: aui-otp-pop-a 0.25s var(--ease-spring);
+  }
+  .aui-otp-cell[data-pop='b'] {
+    animation: aui-otp-pop-b 0.25s var(--ease-spring);
+  }
+  .aui-otp[data-status='error'] .aui-otp-cell {
+    background: var(--color-danger-bg);
+    box-shadow: var(--shadow-field-invalid);
+  }
+  .aui-otp[data-status='error'] {
+    animation: aui-shake-a 0.4s ease-in-out;
+  }
+  .aui-otp[data-status='success'] .aui-otp-cell {
+    background: var(--aui-foil);
+    box-shadow: var(--aui-btn);
+    animation: aui-otp-wave 0.5s var(--ease-spring) calc(var(--aui-i, 0) * 0.05s) backwards;
+  }
+  .aui-otp[data-status='success'] .aui-otp-cell > input {
+    color: var(--color-on-gold);
+  }
+  .aui-otp[data-disabled] {
+    opacity: 0.5;
+  }
+
+  /* ================= 11 InputGroup ================= */
+
+  .aui-ig {
+    gap: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+  .aui-ig > .aui-field-input,
+  .aui-ig-input {
+    padding: 0 10px;
+  }
+  .aui-ig-addon {
+    box-sizing: border-box;
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 5px;
+    height: 100%;
+    padding: 0 10px;
+    background: var(--color-surface-2);
+    color: var(--color-fg-muted);
+    font-size: 12.5px;
+    white-space: nowrap;
+    transition:
+      color 0.2s,
+      background-color 0.2s;
+  }
+  .aui-ig-addon > svg {
+    width: 16px;
+    height: 16px;
+  }
+  .aui-ig-addon:first-child {
+    box-shadow: inset -1px 0 0 var(--color-hair);
+  }
+  .aui-ig-addon:last-child {
+    box-shadow: inset 1px 0 0 var(--color-hair);
+  }
+  .aui-ig:focus-within .aui-ig-addon {
+    background: var(--color-soft);
+    color: var(--color-ink);
+  }
+  .aui-ig-addon[data-variant='bare'],
+  .aui-ig:focus-within .aui-ig-addon[data-variant='bare'] {
+    padding-right: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .aui-ig-addon[data-variant='bare']:last-child {
+    padding-right: 10px;
+    padding-left: 0;
+  }
+  .aui-ig-addon[data-variant='strong'] {
+    font: 650 14px/1 var(--font-aui);
+  }
+  .aui-ig-addon:has(> .aui-select-trigger) {
+    padding: 0;
+  }
+  .aui-ig-btn {
+    box-sizing: border-box;
+    flex: none;
+    min-width: 86px;
+    height: 100%;
+    padding: 0 12px;
+    border: 0;
+    background: var(--aui-foil);
+    color: var(--color-on-gold);
+    font: 600 12.5px/1 var(--font-aui);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    white-space: nowrap;
+    cursor: pointer;
+    outline: none;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    transition: filter 0.15s;
+  }
+  .aui-ig-btn:hover {
+    filter: saturate(1.08) brightness(1.03);
+  }
+  .aui-ig-btn:focus-visible {
+    box-shadow:
+      inset 0 0 0 2px var(--color-ink),
+      inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  }
+  .aui-ig-btn:disabled {
+    background: var(--color-surface-2);
+    color: var(--color-fg-muted);
+    cursor: default;
+    filter: none;
+    box-shadow: inset 1px 0 0 var(--color-hair);
+  }
+
+  /* ================= 12 ToggleGroup ================= */
+
+  .aui-tg {
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 10px;
+    background: var(--color-surface-2);
+    box-shadow: var(--aui-inset);
+  }
+  .aui-tg[data-orientation='vertical'] {
+    flex-direction: column;
+  }
+  .aui-tg-item {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-width: 30px;
+    height: 30px;
+    margin: 0;
+    padding: 0 7px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--color-fg-muted);
+    font: 12.5px/1 var(--font-aui);
+    cursor: pointer;
+    outline: none;
+    transition:
+      background-color 0.18s,
+      color 0.18s,
+      box-shadow 0.18s,
+      transform 0.12s;
+  }
+  .aui-tg-item:hover {
+    background: var(--color-hover);
+    color: var(--color-fg);
+  }
+  .aui-tg-item:active {
+    transform: scale(0.92);
+  }
+  .aui-tg-item:focus-visible {
+    box-shadow: 0 0 0 2px var(--color-focus);
+  }
+  .aui-tg-item[data-state='on'] {
+    background: var(--color-soft);
+    color: var(--color-soft-fg);
+    box-shadow: inset 0 1px 2px rgba(130, 85, 0, 0.18);
+  }
+  .aui-tg-item[data-state='on']:focus-visible {
+    box-shadow:
+      inset 0 1px 2px rgba(130, 85, 0, 0.18),
+      0 0 0 2px var(--color-focus);
+  }
+  .aui-tg-item[data-state='on'] > svg {
+    animation: aui-tg-pop 0.3s var(--ease-spring);
+  }
+  .aui-tg-item[data-disabled] {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .aui-tg-item > svg {
+    width: 15px;
+    height: 15px;
+  }
+  .aui-tg[data-size='sm'] .aui-tg-item {
+    min-width: 24px;
+    height: 24px;
+    padding: 0 5px;
+    font-size: 12px;
+  }
+
+  /* ================= 13 FormField ================= */
+
+  .aui-ff {
+    min-width: 0;
+  }
+  .aui-ff-top {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .aui-ff-label {
+    color: var(--color-fg);
+    font-size: 12px;
+    font-weight: 550;
+    line-height: 1.5;
+  }
+  .aui-ff-req {
+    color: var(--color-gold-deep);
+    font-weight: 700;
+    line-height: 1;
+  }
+  .aui-ff-opt {
+    color: var(--color-fg-faint);
+    font-size: 11px;
+  }
+  .aui-ff-counter {
+    margin-left: auto;
+    color: var(--color-fg-faint);
+    font: 11px/1.5 var(--font-aui-mono);
+    font-variant-numeric: tabular-nums;
+    transition: color 0.2s;
+  }
+  .aui-ff-counter[data-tone='near'] {
+    color: var(--color-warning);
+  }
+  .aui-ff-counter[data-tone='over'] {
+    color: var(--color-danger);
+  }
+  /* the shared message line: its height is reserved, so an error never moves anything */
+  .aui-ff-msg {
+    position: relative;
+    height: 18px;
+    margin-top: 5px;
+    font-size: 11.5px;
+    line-height: 18px;
+  }
+  .aui-ff-help,
+  .aui-ff-err {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition:
+      opacity 0.2s,
+      transform 0.25s var(--ease-spring);
+  }
+  .aui-ff-help {
+    color: var(--color-fg-muted);
+  }
+  .aui-ff-err {
+    color: var(--color-danger);
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  .aui-ff-err > svg {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    stroke-width: 2.4;
+  }
+  .aui-ff[data-invalid] .aui-ff-help {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  .aui-ff[data-invalid] .aui-ff-err {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* ================= reduced motion: no motion, every state stays readable ================= */
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-aui-shake],
+    .aui-field,
+    .aui-field *,
+    .aui-field-check path,
+    .aui-radio,
+    .aui-radio *,
+    .aui-radio-bead,
+    .aui-radio-card,
+    .aui-radio-card *,
+    .aui-slider *,
+    .aui-slider *::before,
+    .aui-slider *::after,
+    .aui-pop,
+    .aui-pop *,
+    .aui-chev,
+    .aui-chip,
+    .aui-chip *,
+    .aui-meter *,
+    .aui-meter *::after,
+    .aui-pw-line *,
+    .aui-otp,
+    .aui-otp *,
+    .aui-otp-cell::after,
+    .aui-tg,
+    .aui-tg *,
+    .aui-ff * {
+      animation: none !important;
+      transition: none !important;
+    }
+    .aui-radio-card:hover {
+      transform: none;
+    }
+    /* the loading state still needs to read as loading: keep the spinner, unspun */
+    .aui-search-spin {
+      opacity: 1;
+    }
+  }
+}
+
+/* ---------- keyframes ---------- */
+
+@keyframes aui-shake-a {
+  20% {
+    transform: translateX(-4px);
+  }
+  40% {
+    transform: translateX(4px);
+  }
+  60% {
+    transform: translateX(-3px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+@keyframes aui-shake-b {
+  20% {
+    transform: translateX(-4px);
+  }
+  40% {
+    transform: translateX(4px);
+  }
+  60% {
+    transform: translateX(-3px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+@keyframes aui-squash-a {
+  0% {
+    scale: 1;
+  }
+  30% {
+    scale: 1.25 0.75;
+  }
+  60% {
+    scale: 0.9 1.1;
+  }
+  100% {
+    scale: 1;
+  }
+}
+@keyframes aui-squash-b {
+  0% {
+    scale: 1;
+  }
+  30% {
+    scale: 1.25 0.75;
+  }
+  60% {
+    scale: 0.9 1.1;
+  }
+  100% {
+    scale: 1;
+  }
+}
+@keyframes aui-slider-flow {
+  from {
+    transform: translateX(-60px);
+  }
+  to {
+    transform: translateX(calc(100cqw + 20px));
+  }
+}
+@keyframes aui-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+}
+@keyframes aui-pop-out {
+  to {
+    opacity: 0;
+    transform: translateY(-2px) scale(0.98);
+  }
+}
+@keyframes aui-chip-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@keyframes aui-chip-out {
+  to {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@keyframes aui-roll-up-a {
+  from {
+    opacity: 0.2;
+    transform: translateY(7px);
+  }
+}
+@keyframes aui-roll-up-b {
+  from {
+    opacity: 0.2;
+    transform: translateY(7px);
+  }
+}
+@keyframes aui-roll-down-a {
+  from {
+    opacity: 0.2;
+    transform: translateY(-7px);
+  }
+}
+@keyframes aui-roll-down-b {
+  from {
+    opacity: 0.2;
+    transform: translateY(-7px);
+  }
+}
+@keyframes aui-blink {
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes aui-otp-pop-a {
+  40% {
+    transform: scale(1.08);
+  }
+}
+@keyframes aui-otp-pop-b {
+  40% {
+    transform: scale(1.08);
+  }
+}
+@keyframes aui-otp-wave {
+  40% {
+    transform: translateY(-6px);
+  }
+}
+@keyframes aui-tg-pop {
+  50% {
+    transform: scale(1.2);
+  }
+}
+@keyframes aui-spin {
+  to {
+    rotate: 360deg;
+  }
+}

@@ -1,6 +1,7 @@
 import * as SwitchPrimitive from '@radix-ui/react-switch';
 import * as React from 'react';
 import { cn } from '../../lib/cn';
+import { useFieldControlProps } from '../form-field/form-field-context';
 
 export type SwitchProps = React.ComponentPropsWithoutRef<typeof SwitchPrimitive.Root>;
 
@@ -19,6 +20,7 @@ export const Switch = React.forwardRef<
       className,
     )}
     {...props}
+    {...useFieldControlProps(props)}
   >
     <SwitchPrimitive.Thumb
       className={cn(

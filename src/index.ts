@@ -163,3 +163,72 @@ export {
 } from './components/theme-toggle/theme-toggle';
 export { Medal, type MedalProps } from './components/medal/medal';
 export { Ribbon, type RibbonProps } from './components/ribbon/ribbon';
+
+/* ---------- phase 3 · batch 2: forms ---------- */
+export {
+  RadioGroup,
+  RadioGroupItem,
+  type RadioGroupProps,
+  type RadioGroupItemProps,
+} from './components/radio-group/radio-group';
+export { Slider, type SliderProps, type SliderMark } from './components/slider/slider';
+export {
+  Select,
+  SelectItem,
+  SelectGroup,
+  SelectSeparator,
+  type SelectProps,
+  type SelectItemProps,
+  type SelectGroupProps,
+} from './components/select/select';
+export {
+  defaultListFilter,
+  type ListOption,
+  type ListFilter,
+  type ListMatch,
+} from './components/listbox/listbox';
+export { Combobox, type ComboboxProps } from './components/combobox/combobox';
+export { MultiSelect, type MultiSelectProps } from './components/multi-select/multi-select';
+export {
+  TagInput,
+  type TagInputProps,
+  type TagRejectReason,
+} from './components/tag-input/tag-input';
+export { NumberInput, type NumberInputProps } from './components/number-input/number-input';
+export {
+  PasswordInput,
+  defaultPasswordStrength,
+  type PasswordInputProps,
+  type PasswordStrength,
+} from './components/password-input/password-input';
+export { SearchInput, type SearchInputProps } from './components/search-input/search-input';
+export { OTPInput, type OTPInputProps } from './components/otp-input/otp-input';
+export {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupButton,
+  CountdownButton,
+  type InputGroupProps,
+  type InputGroupAddonProps,
+  type InputGroupInputProps,
+  type InputGroupButtonProps,
+  type CountdownButtonProps,
+} from './components/input-group/input-group';
+export {
+  ToggleGroup,
+  ToggleGroupItem,
+  type ToggleGroupProps,
+  type ToggleGroupItemProps,
+} from './components/toggle-group/toggle-group';
+export {
+  FormField,
+  FormFieldCounter,
+  type FormFieldProps,
+  type FormFieldCounterProps,
+} from './components/form-field/form-field';
+export {
+  useFormField,
+  useFieldControlProps,
+  type FormFieldContextValue,
+} from './components/form-field/form-field-context';

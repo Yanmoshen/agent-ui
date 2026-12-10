@@ -8,6 +8,7 @@
 @import 'tailwindcss/utilities.css' layer(utilities) source(none);
 @import './theme.css';
 @import './basics.css';
+@import './forms.css';
 
 @source '../components';
 @source not '../components/**/*.stories.tsx';

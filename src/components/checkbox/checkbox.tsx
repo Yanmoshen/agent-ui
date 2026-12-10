@@ -1,6 +1,7 @@
 import * as CheckboxPrimitive from '@radix-ui/react-checkbox';
 import * as React from 'react';
 import { cn } from '../../lib/cn';
+import { useFieldControlProps } from '../form-field/form-field-context';
 
 export type CheckboxProps = React.ComponentPropsWithoutRef<typeof CheckboxPrimitive.Root>;
 
@@ -22,6 +23,7 @@ export const Checkbox = React.forwardRef<
       className,
     )}
     {...props}
+    {...useFieldControlProps(props)}
   >
     <CheckboxPrimitive.Indicator forceMount className="pointer-events-none grid place-items-center">
       <svg

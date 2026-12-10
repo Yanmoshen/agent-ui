@@ -39,6 +39,8 @@
   --color-fg-faint: #a39c8e;
   --color-hair: rgba(70, 52, 12, 0.075);
   --color-hair-strong: rgba(70, 52, 12, 0.13);
+  /* the darkest hairline: radio sockets, checkbox boxes in lists, tick marks */
+  --color-hair-bold: rgba(70, 52, 12, 0.22);
   --color-hover: rgba(70, 52, 12, 0.045);
   --color-highlight: rgba(255, 255, 255, 0.95);
   --color-highlight-soft: rgba(255, 255, 255, 0.7);
@@ -214,6 +216,17 @@
   --aui-icon-foil-2: #a8780f;
   --aui-icon-foil-3: #c99426;
   --aui-icon-foil-4: #85570a;
+  /* Slider: one gradient across the whole track, clipped to the selected part, so each
+     spot keeps its own shade (pale on the left, deep on the right) */
+  --aui-slider-fill: linear-gradient(
+    90deg,
+    #f9e6ae 0%,
+    #edc765 30%,
+    #d9a23a 60%,
+    #b9861e 82%,
+    #8f6410 100%
+  );
+  --aui-slider-thumb: #ffffff;
   /* Toast card ("gold-dust writing") */
   --aui-toast-bg: linear-gradient(180deg, var(--color-surface), var(--color-surface-tint));
   --aui-toast-shadow:
@@ -243,6 +256,7 @@
   --color-fg-faint: #77726a;
   --color-hair: rgba(255, 255, 255, 0.07);
   --color-hair-strong: rgba(255, 255, 255, 0.11);
+  --color-hair-bold: rgba(255, 255, 255, 0.2);
   --color-hover: rgba(255, 255, 255, 0.04);
   --color-highlight: rgba(255, 255, 255, 0.06);
   --color-highlight-soft: rgba(255, 255, 255, 0.05);
@@ -292,6 +306,17 @@
     0 0 0 1px rgba(255, 255, 255, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.05),
     0 14px 30px -10px rgba(0, 0, 0, 0.85);
   --aui-toast-glow: var(--aui-foil);
+  /* dark: the same left-to-right deepening, stopped at a mid amber so the deep end
+     still stands off the dark track */
+  --aui-slider-fill: linear-gradient(
+    90deg,
+    #f7e3a6 0%,
+    #ecc561 30%,
+    #d9a23a 60%,
+    #c08a24 82%,
+    #a2731a 100%
+  );
+  --aui-slider-thumb: #f3f0e8;
   --aui-toast-warn-a: #f8a66b;
   --aui-toast-warn-b: #ffc48a;
   --aui-toast-warn-c: #f3d58a;
@@ -332,6 +357,7 @@
   --color-fg-faint: #a39c8e;
   --color-hair: rgba(70, 52, 12, 0.075);
   --color-hair-strong: rgba(70, 52, 12, 0.13);
+  --color-hair-bold: rgba(70, 52, 12, 0.22);
   --color-hover: rgba(70, 52, 12, 0.045);
   --color-highlight: rgba(255, 255, 255, 0.95);
   --color-highlight-soft: rgba(255, 255, 255, 0.7);
@@ -387,6 +413,17 @@
   --aui-toast-glow: linear-gradient(115deg, #e2b24c 0%, #c99426 40%, #a8780f 60%, #d9a23a 100%);
   --aui-toast-warn-a: #ea7a2e;
   --aui-toast-warn-b: #d9782a;
+  /* Slider: one gradient across the whole track, clipped to the selected part, so each
+     spot keeps its own shade (pale on the left, deep on the right) */
+  --aui-slider-fill: linear-gradient(
+    90deg,
+    #f9e6ae 0%,
+    #edc765 30%,
+    #d9a23a 60%,
+    #b9861e 82%,
+    #8f6410 100%
+  );
+  --aui-slider-thumb: #ffffff;
   --aui-toast-warn-c: #c99426;
   --aui-foil-text: linear-gradient(
     110deg,

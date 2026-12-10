@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { cn } from '../../lib/cn';
+import { useFieldControlProps } from '../form-field/form-field-context';
 import { fieldBase } from '../input/field-styles';
 
 export interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
@@ -182,6 +183,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     { className, rows, minRows: minRowsProp, maxRows = 8, spellCheck = false, onInput, ...props },
     forwardedRef,
   ) => {
+    const field = useFieldControlProps(props);
     const minRows = Math.max(1, minRowsProp ?? rows ?? 3);
     const max = Math.max(minRows, maxRows);
     const innerRef = React.useRef<HTMLTextAreaElement | null>(null);
@@ -262,6 +264,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
             className,
           )}
           {...props}
+          {...field}
         />
         {ret ? <ReturnGlyph key={ret.key} top={ret.top} onDone={clearRet} /> : null}
       </div>

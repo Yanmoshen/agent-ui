@@ -1,6 +1,7 @@
 import { cva, type VariantProps } from 'class-variance-authority';
 import * as React from 'react';
 import { cn } from '../../lib/cn';
+import { FieldCheck, useFieldControlProps, useFormField } from '../form-field/form-field-context';
 import { Kbd } from '../kbd/kbd';
 import { fieldBase } from './field-styles';
 
@@ -31,16 +32,30 @@ export interface InputProps
 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
   (
-    { className, containerClassName, size, startIcon, endIcon, shortcut, type = 'text', ...props },
+    {
+      className,
+      containerClassName,
+      size,
+      startIcon,
+      endIcon,
+      shortcut,
+      type = 'text',
+      spellCheck = false,
+      ...props
+    },
     ref,
   ) => {
+    const field = useFieldControlProps(props);
+    // inside a FormField with no end adornment, leave room for its valid check
+    const fieldCheck = useFormField() != null && endIcon == null && shortcut == null;
     const hasStart = startIcon != null;
-    const hasEnd = endIcon != null || shortcut != null;
+    const hasEnd = endIcon != null || shortcut != null || fieldCheck;
 
     const input = (
       <input
         ref={ref}
         type={type}
+        spellCheck={spellCheck}
         className={cn(
           inputVariants({ size }),
           hasStart && 'pl-8',
@@ -48,6 +63,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           className,
         )}
         {...props}
+        {...field}
       />
     );
 
@@ -68,7 +84,8 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           </span>
         ) : null}
         {input}
-        {hasEnd ? (
+        {fieldCheck ? <FieldCheck className="aui-input-check" /> : null}
+        {hasEnd && !fieldCheck ? (
           <span
             data-slot="input-end"
             className="pointer-events-none absolute right-2 flex items-center gap-1 text-fg-faint [&_svg]:size-4"

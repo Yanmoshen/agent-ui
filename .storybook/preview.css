@@ -2,6 +2,7 @@
 @import 'tailwindcss';
 @import '../src/styles/theme.css';
 @import '../src/styles/basics.css';
+@import '../src/styles/forms.css';
 
 @source '../src';
 
