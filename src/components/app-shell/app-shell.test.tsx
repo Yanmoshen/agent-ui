@@ -12,9 +12,9 @@ import {
   type AppShellMode,
 } from './app-shell';
 
-function Demo({ mode }: { mode: AppShellMode }) {
+function Demo({ mode, defaultDrawerOpen }: { mode?: AppShellMode; defaultDrawerOpen?: boolean }) {
   return (
-    <AppShell data-testid="shell" mode={mode} height={400}>
+    <AppShell data-testid="shell" mode={mode} defaultDrawerOpen={defaultDrawerOpen} height={400}>
       <AppShellHeader>
         <AppShellBurger />
         <b>Workspace</b>
@@ -68,5 +68,11 @@ describe('AppShell', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(burger).toHaveAttribute('aria-expanded', 'false');
     expect(burger).toHaveFocus();
+  });
+
+  it('keeps a drawer that is open on mount when the measured width is a phone', () => {
+    // jsdom lays everything out at 0px wide, so the measured mode is phone
+    render(<Demo defaultDrawerOpen />);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 });

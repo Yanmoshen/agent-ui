@@ -108,8 +108,10 @@ export const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
     );
     const tablet = breakpoints?.tablet ?? 1024;
     const phone = breakpoints?.phone ?? 640;
-    const [measured, setMeasured] = React.useState<AppShellMode>('desktop');
-    const mode = modeProp ?? measured;
+    // null until the shell has been measured once (the first paint lays out as desktop)
+    const [measured, setMeasured] = React.useState<AppShellMode | null>(null);
+    const mode = modeProp ?? measured ?? 'desktop';
+    const known = modeProp !== undefined || measured !== null;
     const onModeRef = React.useRef(onModeChange);
     React.useLayoutEffect(() => {
       onModeRef.current = onModeChange;
@@ -156,9 +158,11 @@ export const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
       setPrevMode(mode);
       setTabletOpen(false);
     }
+    // the drawer only exists on phones; wait for the first measurement so a drawer that is
+    // open on mount (on a phone) is not closed by the provisional desktop mode
     React.useEffect(() => {
-      if (mode !== 'phone' && drawerOpen) setDrawerOpen(false);
-    }, [mode, drawerOpen, setDrawerOpen]);
+      if (known && mode !== 'phone' && drawerOpen) setDrawerOpen(false);
+    }, [known, mode, drawerOpen, setDrawerOpen]);
 
     const collapsed = mode === 'tablet' ? !tabletOpen : mode === 'desktop' ? deskCollapsed : false;
     const setCollapsed = React.useCallback(

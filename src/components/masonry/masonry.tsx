@@ -61,6 +61,8 @@ export const Masonry = React.forwardRef<HTMLDivElement, MasonryProps>(
     const gapR = resolveResponsive(gap, 10);
 
     const opts = React.useRef({ colsR, gapR, bps, animate, stagger, rise, onLayout });
+    /** The width the current layout was computed for. */
+    const laidW = React.useRef(-1);
     React.useLayoutEffect(() => {
       opts.current = { colsR, gapR, bps, animate, stagger, rise, onLayout };
     });
@@ -70,6 +72,7 @@ export const Masonry = React.forwardRef<HTMLDivElement, MasonryProps>(
       if (!c) return;
       const o = opts.current;
       const W = c.clientWidth;
+      laidW.current = W;
       const bp = breakpointFor(W, o.bps);
       const cols = Math.max(1, Math.round(o.colsR[bp]));
       const g = Math.max(0, o.gapR[bp]);
@@ -134,16 +137,14 @@ export const Masonry = React.forwardRef<HTMLDivElement, MasonryProps>(
       layout();
     });
 
-    // …when the masonry's width changes (height changes are ours: ignored, no loop)…
+    // …when the masonry's width changes (height changes are ours: ignored, no loop). Compared
+    // with the width of the last layout, so a page scrollbar that appears because of our own
+    // new height (between the layout effect and this effect) still triggers a relayout.
     React.useEffect(() => {
       const c = box.current;
       if (!c || typeof ResizeObserver === 'undefined') return;
-      let lastW = c.clientWidth;
       const ro = new ResizeObserver(() => {
-        if (c.clientWidth !== lastW) {
-          lastW = c.clientWidth;
-          layout();
-        }
+        if (c.clientWidth !== laidW.current) layout();
       });
       ro.observe(c);
       return () => ro.disconnect();

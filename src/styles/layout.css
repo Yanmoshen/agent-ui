@@ -248,9 +248,12 @@
   .aui-sa-content {
     position: relative;
   }
-  .aui-sa-content[data-orientation='vertical'] {
-    /* Radix makes the content a table so it can grow sideways; a vertical area must not */
+  /* Radix wraps the content in a table so it can grow sideways; a vertical area must not, or
+     nowrap children (clipped labels, long lines) widen it past the viewport */
+  .aui-sa[data-orientation='vertical'] > .aui-sa-viewport > div {
     display: block !important;
+  }
+  .aui-sa-content[data-orientation='vertical'] {
     width: 100%;
   }
   .aui-sa-sentinel {

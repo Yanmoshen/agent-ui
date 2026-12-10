@@ -831,7 +831,10 @@
     background: var(--aui-glyph-tip);
     color: var(--color-toast-fg);
     font: 400 11.5px/1.5 var(--font-aui-mono);
-    white-space: nowrap;
+    /* wraps inside the path's own width: a nowrap tip wider than a phone screen scrolled the page */
+    box-sizing: border-box;
+    max-width: 100%;
+    overflow-wrap: anywhere;
     opacity: 0;
     pointer-events: none;
     transform: translateY(3px);
