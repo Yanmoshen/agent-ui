@@ -59,7 +59,25 @@ import {
   ToastTitle,
   ToastViewport,
 } from '../components/toast/toast';
-import { AppHeader, AppHeaderNav, AppHeaderNavLink } from '../components/app-header/app-header';
+import { AppHeaderNav, AppHeaderNavLink } from '../components/app-header/app-header';
+import {
+  AppShell,
+  AppShellBurger,
+  AppShellHeader,
+  AppShellMain,
+  AppShellNavbar,
+  useAppShell,
+} from '../components/app-shell/app-shell';
+import { Grid } from '../components/grid/grid';
+import { Masonry } from '../components/masonry/masonry';
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarHeader,
+  SidebarItem,
+} from '../components/sidebar/sidebar';
 import { CommandPalette } from '../components/command-palette/command-palette';
 import {
   DropdownMenu,
@@ -75,6 +93,7 @@ import { Collapse } from '../lib/collapse';
 import { CMD_LABELS, commandGroups, commandPages } from './command-data';
 import { LogoutIcon } from './nav-icons';
 import { cn } from '../lib/cn';
+import { GalleryCard } from './gallery';
 
 const meta = {
   title: 'Showcase/Dashboard',
@@ -653,82 +672,175 @@ function Notifications() {
   );
 }
 
-function Sidebar() {
+const SB_LABELS = { collapse: '收起', expand: '展开', nav: '主导航', drawer: '导航' };
+const SHELL_LABELS = { openNav: '打开菜单', closeNav: '关闭菜单', drawer: '导航' };
+
+function DashSidebar() {
   const nav = [
-    { label: '概览', icon: <LayoutGrid />, active: true },
-    { label: '智能体', icon: <Bot />, count: 6 },
-    { label: '任务', icon: <List />, count: 24 },
-    { label: '知识库', icon: <BookOpen /> },
-    { label: '设置', icon: <SlidersHorizontal /> },
+    { value: 'overview', label: '概览', icon: <LayoutGrid /> },
+    { value: 'agents', label: '智能体', icon: <Bot />, count: 6 },
+    { value: 'tasks', label: '任务', icon: <List />, count: 24 },
+    { value: 'knowledge', label: '知识库', icon: <BookOpen /> },
+    { value: 'settings', label: '设置', icon: <SlidersHorizontal /> },
   ];
   return (
-    <aside className="flex flex-col gap-5 px-3 py-5 shadow-[inset_-1px_0_0_var(--color-hair)]">
-      <div className="flex items-center gap-2.5 px-2 text-[15px] font-[650] tracking-[-0.01em]">
-        <span className="grid size-7 place-items-center rounded-control bg-foil text-sm font-bold text-on-gold shadow-btn">
+    <Sidebar defaultValue="overview" width={200} labels={SB_LABELS} className="group/sb">
+      <SidebarHeader
+        icon={
+          <span className="grid size-7 flex-none place-items-center rounded-control bg-foil text-sm font-bold text-on-gold shadow-btn">
+            A
+          </span>
+        }
+      >
+        <span className="animate-foil text-foil text-[15px] font-[650] tracking-[-0.01em]">
+          agent-ui
+        </span>
+      </SidebarHeader>
+      <SidebarContent label="主导航">
+        <SidebarGroup label="工作台" collapsible={false}>
+          {nav.map((n) => (
+            <SidebarItem
+              key={n.value}
+              value={n.value}
+              href={`#${n.value}`}
+              icon={n.icon}
+              badge={n.count}
+              onClick={(e) => e.preventDefault()}
+            >
+              {n.label}
+            </SidebarItem>
+          ))}
+        </SidebarGroup>
+      </SidebarContent>
+      <SidebarFooter>
+        <div className="relative mb-2 flex flex-col gap-1.5 overflow-hidden rounded-card bg-linear-160 from-gold/38 to-gold/12 p-3.5 shadow-[inset_0_0_0_1px_rgba(226,178,76,.35),inset_0_1px_0_var(--color-highlight-soft)] group-data-collapsed/sb:hidden">
+          <b className="text-foil text-[13px]">升级到团队版</b>
+          <p className="m-0 mb-1 text-xs text-fg-muted">
+            多人协作、共享知识库，每月 500 万 Token。
+          </p>
+          <Button size="sm" className="self-start">
+            了解更多
+          </Button>
+        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              aria-label="我的工作区"
+              className="flex w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-control border-0 bg-transparent px-1 py-1.5 text-left font-aui text-fg outline-none hover:bg-hover focus-visible:shadow-[0_0_0_2px_var(--color-focus)]"
+            >
+              <span className="grid size-7 shrink-0 place-items-center rounded-full bg-foil text-xs font-semibold text-on-gold inset-shadow-foil">
+                我
+              </span>
+              <span className="aui-sb-label text-[13px] leading-[1.3] font-[550]">
+                我的工作区
+                <span className="block text-xs font-normal text-fg-muted">个人版</span>
+              </span>
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent side="top" align="start">
+            <DropdownMenuUserHeader avatar="我" name="我的工作区" detail="个人版 · 3 个智能体" />
+            <DropdownMenuSeparator />
+            <DropdownMenuItem icon={<UserIcon />}>个人资料</DropdownMenuItem>
+            <DropdownMenuItem icon={<SettingsIcon />} shortcut={['Ctrl', ',']}>
+              设置
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem icon={<LogoutIcon />} danger>
+              退出登录
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </SidebarFooter>
+    </Sidebar>
+  );
+}
+
+function DashHeader({ onSearch }: { onSearch: () => void }) {
+  const mode = useAppShell()?.mode;
+  return (
+    <AppShellHeader className="gap-2 px-3 sm:px-5">
+      <AppShellBurger />
+      {mode === 'phone' ? (
+        <span className="grid size-7 flex-none place-items-center rounded-control bg-foil text-sm font-bold text-on-gold shadow-btn">
           A
         </span>
-        <span className="animate-foil text-foil">agent-ui</span>
-      </div>
-      <span className="-mb-3 px-2.5 text-[11px] font-semibold tracking-[0.04em] text-fg-faint">
-        工作台
-      </span>
-      <nav className="flex flex-col gap-0.5">
-        {nav.map((n) => (
-          <a
-            key={n.label}
-            href={`#${n.label}`}
-            aria-current={n.active ? 'page' : undefined}
-            className={cn(
-              'flex items-center gap-2.5 rounded-control px-2.5 py-[7px] text-[13px] font-medium no-underline transition-colors duration-200 [&>svg]:size-4',
-              n.active
-                ? 'bg-surface text-fg shadow-elev-1 inset-shadow-highlight [&>svg]:text-ink'
-                : 'text-fg-muted hover:bg-hover hover:text-fg',
-            )}
-          >
-            {n.icon}
-            {n.label}
-            {n.count != null ? (
-              <span className="ml-auto text-[11px] text-fg-faint nums">{n.count}</span>
-            ) : null}
-          </a>
+      ) : null}
+      <AppHeaderNav defaultValue="overview" label="页面" className="hidden md:flex">
+        {(
+          [
+            ['overview', '概览'],
+            ['agents', '智能体'],
+            ['tasks', '任务'],
+            ['knowledge', '知识库'],
+          ] as const
+        ).map(([v, l]) => (
+          <AppHeaderNavLink key={v} value={v} href={`#${v}`} onClick={(e) => e.preventDefault()}>
+            {l}
+          </AppHeaderNavLink>
         ))}
-      </nav>
-      <div className="relative mt-auto flex flex-col gap-1.5 overflow-hidden rounded-card bg-linear-160 from-gold/38 to-gold/12 p-3.5 shadow-[inset_0_0_0_1px_rgba(226,178,76,.35),inset_0_1px_0_var(--color-highlight-soft)]">
-        <b className="text-foil text-[13px]">升级到团队版</b>
-        <p className="m-0 mb-1 text-xs text-fg-muted">多人协作、共享知识库，每月 500 万 Token。</p>
-        <Button size="sm" className="self-start">
-          了解更多
-        </Button>
-      </div>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <button
-            type="button"
-            className="flex cursor-pointer items-center gap-2.5 rounded-control border-0 bg-transparent px-2 py-1.5 text-left font-aui text-fg outline-none hover:bg-hover focus-visible:shadow-[0_0_0_2px_var(--color-focus)]"
-          >
-            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-foil text-xs font-semibold text-on-gold inset-shadow-foil">
-              我
-            </span>
-            <span className="text-[13px] leading-[1.3] font-[550]">
-              我的工作区
-              <span className="block text-xs font-normal text-fg-muted">个人版</span>
-            </span>
-          </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent side="top" align="start">
-          <DropdownMenuUserHeader avatar="我" name="我的工作区" detail="个人版 · 3 个智能体" />
-          <DropdownMenuSeparator />
-          <DropdownMenuItem icon={<UserIcon />}>个人资料</DropdownMenuItem>
-          <DropdownMenuItem icon={<SettingsIcon />} shortcut={['Ctrl', ',']}>
-            设置
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem icon={<LogoutIcon />} danger>
-            退出登录
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </aside>
+      </AppHeaderNav>
+      <TooltipProvider>
+        <div className="ml-auto flex items-center gap-2">
+          {mode === 'phone' ? (
+            <Tooltip content="搜索" shortcut="Ctrl K">
+              <IconButton
+                aria-label="搜索（打开命令面板）"
+                aria-haspopup="dialog"
+                onClick={onSearch}
+              >
+                <Search />
+              </IconButton>
+            </Tooltip>
+          ) : (
+            <Input
+              readOnly
+              startIcon={<Search />}
+              shortcut="Ctrl K"
+              placeholder="搜索…"
+              aria-label="搜索（打开命令面板）"
+              aria-haspopup="dialog"
+              className="w-[210px] cursor-pointer"
+              onClick={onSearch}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  onSearch();
+                }
+              }}
+            />
+          )}
+          <Tooltip content="通知" shortcut="3 条未读">
+            <Badge count={3} label="3 条未读通知">
+              <IconButton aria-label="通知">
+                <BellIcon />
+              </IconButton>
+            </Badge>
+          </Tooltip>
+          <Tooltip content="切换主题">
+            <ThemeToggle attribute="class" label="暗色主题" />
+          </Tooltip>
+        </div>
+      </TooltipProvider>
+    </AppShellHeader>
+  );
+}
+
+function Gallery() {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>最近生成</CardTitle>
+        <span className="text-xs text-fg-muted">瀑布流 · 按宽度自动分列</span>
+      </CardHeader>
+      <CardContent>
+        <Masonry columns={{ base: 2, sm: 3, lg: 4 }} gap={{ base: 8, lg: 12 }}>
+          {Array.from({ length: 10 }, (_, i) => (
+            <GalleryCard key={i} n={i} />
+          ))}
+        </Masonry>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -736,62 +848,24 @@ function DashboardPage() {
   const [palette, setPalette] = useState(false);
   return (
     <ToastProvider duration={Infinity}>
-      <div className="grid min-h-screen grid-cols-[200px_minmax(0,1fr)] font-aui text-[14px] text-fg bg-ambient">
-        <Sidebar />
-        <main className="flex min-w-0 flex-col gap-[18px] px-6 pb-6">
-          <div className="flex flex-col">
-            <AppHeader hideOnScroll className="-mx-6 px-6">
-              <AppHeaderNav defaultValue="overview" label="主导航">
-                {(
-                  [
-                    ['overview', '概览'],
-                    ['agents', '智能体'],
-                    ['tasks', '任务'],
-                    ['knowledge', '知识库'],
-                  ] as const
-                ).map(([v, l]) => (
-                  <AppHeaderNavLink
-                    key={v}
-                    value={v}
-                    href={`#${v}`}
-                    onClick={(e) => e.preventDefault()}
-                  >
-                    {l}
-                  </AppHeaderNavLink>
-                ))}
-              </AppHeaderNav>
-              <TooltipProvider>
-                <div className="ml-auto flex items-center gap-2">
-                  <Input
-                    readOnly
-                    startIcon={<Search />}
-                    shortcut="Ctrl K"
-                    placeholder="搜索…"
-                    aria-label="搜索（打开命令面板）"
-                    aria-haspopup="dialog"
-                    className="w-[210px] cursor-pointer"
-                    onClick={() => setPalette(true)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        setPalette(true);
-                      }
-                    }}
-                  />
-                  <Tooltip content="通知" shortcut="3 条未读">
-                    <Badge count={3} label="3 条未读通知">
-                      <IconButton aria-label="通知">
-                        <BellIcon />
-                      </IconButton>
-                    </Badge>
-                  </Tooltip>
-                  <Tooltip content="切换主题">
-                    <ThemeToggle attribute="class" label="暗色主题" />
-                  </Tooltip>
-                </div>
-              </TooltipProvider>
-            </AppHeader>
-            <header className="flex flex-wrap items-end justify-between gap-3 pt-[64px]">
+      <AppShell
+        navbarWidth={200}
+        asideVisible={false}
+        headerHeight={56}
+        drawerWidth={240}
+        labels={SHELL_LABELS}
+        className="font-aui text-[14px] text-fg bg-ambient"
+      >
+        <DashHeader onSearch={() => setPalette(true)} />
+        <AppShellNavbar>
+          <DashSidebar />
+        </AppShellNavbar>
+        <AppShellMain
+          viewportClassName="px-4 pb-6 sm:px-6"
+          scrollAreaProps={{ viewportProps: { 'aria-label': '工作台内容' } }}
+        >
+          <div className="flex min-w-0 flex-col gap-[18px]">
+            <header className="flex flex-wrap items-end justify-between gap-3 pt-6">
               <div>
                 <h1 className="m-0 text-2xl leading-[1.2] font-[650] tracking-[-0.03em]">下午好</h1>
                 <p className="m-0 mt-1 flex items-center gap-2 text-[13px] text-fg-muted">
@@ -807,49 +881,45 @@ function DashboardPage() {
                 </Button>
               </div>
             </header>
+
+            <StatCards />
+
+            <Grid columns={{ base: 1, lg: 2 }} gap={12}>
+              <TaskList />
+              <NewAgentForm />
+              <RunSettings />
+              <SecuritySettings />
+              <ChatPreview />
+              <Notifications />
+            </Grid>
+
+            <Gallery />
+
+            <CommandPalette
+              open={palette}
+              onOpenChange={setPalette}
+              hotkey
+              groups={commandGroups()}
+              pages={commandPages((t) => {
+                const dark =
+                  t === 'dark' ||
+                  (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+                document.documentElement.classList.toggle('dark', dark);
+              })}
+              labels={CMD_LABELS}
+            />
+            <ToastViewport className="static max-w-none items-end p-0" label="通知 ({hotkey})" />
+            <Toast open variant="success">
+              <ToastIcon />
+              <div className="min-w-0 flex-1">
+                <ToastTitle>智能体「周报助手」已保存</ToastTitle>
+                <ToastDescription>改动已同步到团队空间</ToastDescription>
+              </div>
+              <ToastAction altText="撤销保存">撤销</ToastAction>
+            </Toast>
           </div>
-
-          <StatCards />
-
-          <section className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-3">
-            <TaskList />
-            <NewAgentForm />
-          </section>
-
-          <section className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-3">
-            <RunSettings />
-            <SecuritySettings />
-          </section>
-
-          <section className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-3">
-            <ChatPreview />
-            <Notifications />
-          </section>
-
-          <CommandPalette
-            open={palette}
-            onOpenChange={setPalette}
-            hotkey
-            groups={commandGroups()}
-            pages={commandPages((t) => {
-              const dark =
-                t === 'dark' ||
-                (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
-              document.documentElement.classList.toggle('dark', dark);
-            })}
-            labels={CMD_LABELS}
-          />
-          <ToastViewport className="static max-w-none items-end p-0" label="通知 ({hotkey})" />
-          <Toast open variant="success">
-            <ToastIcon />
-            <div className="min-w-0 flex-1">
-              <ToastTitle>智能体「周报助手」已保存</ToastTitle>
-              <ToastDescription>改动已同步到团队空间</ToastDescription>
-            </div>
-            <ToastAction altText="撤销保存">撤销</ToastAction>
-          </Toast>
-        </main>
-      </div>
+        </AppShellMain>
+      </AppShell>
     </ToastProvider>
   );
 }

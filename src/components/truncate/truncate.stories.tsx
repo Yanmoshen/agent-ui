@@ -27,7 +27,7 @@ function Demo({ expanded }: { expanded?: boolean }) {
       title="文字截断和展开"
       en="Truncate"
       hint="多行截断，点“展开”平滑展开；长路径从中间省略，悬停看全名。没有渐隐条挡字。"
-      className="w-[380px]"
+      className="w-[380px] max-w-full"
     >
       <Truncate
         lines={2}

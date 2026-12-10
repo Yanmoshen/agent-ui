@@ -81,7 +81,7 @@ export function Stage({
 /** The same demo on a light and a dark stage. */
 export function Themes({ children }: { children: () => React.ReactNode }) {
   return (
-    <div className="grid grid-cols-[repeat(auto-fit,minmax(380px,1fr))] gap-[16px]">
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(380px,100%),1fr))] gap-[16px]">
       <Stage theme="light">{children()}</Stage>
       <Stage theme="dark">{children()}</Stage>
     </div>

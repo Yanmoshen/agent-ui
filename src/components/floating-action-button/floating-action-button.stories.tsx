@@ -37,7 +37,7 @@ function Demo({ open }: { open?: boolean }) {
       title="浮动按钮"
       en="FloatingActionButton"
       hint="悬停时展开文字；点一下，加号转成叉，三个小按钮弹出。"
-      className="w-[380px]"
+      className="w-[380px] max-w-full"
     >
       <Zone>
         <FloatingActionButton
@@ -73,7 +73,7 @@ export const SingleAction: Story = {
 /** Four actions: the radius grows so neighbours keep their gap. */
 export const FourActions: Story = {
   render: () => (
-    <div className="w-[380px]">
+    <div className="w-[380px] max-w-full">
       <Zone tall>
         <FloatingActionButton
           label="新建"
