@@ -4,6 +4,7 @@
 @import '../src/styles/basics.css';
 @import '../src/styles/forms.css';
 @import '../src/styles/feedback.css';
+@import '../src/styles/navigation.css';
 
 @source '../src';
 

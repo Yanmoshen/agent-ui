@@ -69,6 +69,8 @@
 
   /* ---------- modal scrim (behind dialogs and drawers, blurred) ---------- */
   --color-scrim: rgba(36, 28, 12, 0.3);
+  /* stronger scrim around the Tour spotlight */
+  --color-scrim-strong: rgba(28, 22, 10, 0.52);
 
   /* ---------- glassware (StatusGlyph) ---------- */
   --color-glass: rgba(60, 48, 28, 0.55);
@@ -263,6 +265,19 @@
   --aui-toast-warn-a: #ea7a2e;
   --aui-toast-warn-b: #d9782a;
   --aui-toast-warn-c: #c99426;
+  /* Navigation and overlays (batch 4) */
+  --aui-raised:
+    0 1px 2px rgba(70, 52, 12, 0.12), 0 2px 6px -2px rgba(70, 52, 12, 0.12),
+    0 0 0 1px rgba(70, 52, 12, 0.075);
+  --aui-raised-bg: var(--color-surface);
+  --aui-tip-bg: #1e1b15;
+  --aui-tip-fg: #f6f1e6;
+  --aui-tip-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --aui-drop: rgba(70, 52, 12, 0.28);
+  /* vertical foil for thin scrollbar thumbs */
+  --aui-foil-v: linear-gradient(180deg, #f9e3a3 0%, #e8bc55 35%, #c99426 70%, #b9861e 100%);
+  --aui-header-glass: color-mix(in srgb, var(--color-surface) 74%, transparent);
+  --aui-header-shadow: 0 1px 0 var(--color-hair-strong), 0 8px 18px -12px rgba(70, 52, 12, 0.3);
 }
 
 /* ---------- dark ---------- */
@@ -304,6 +319,7 @@
 
   --color-toast: rgba(48, 45, 38, 0.82);
   --color-scrim: rgba(0, 0, 0, 0.55);
+  --color-scrim-strong: rgba(0, 0, 0, 0.68);
 
   --color-glass: rgba(255, 255, 255, 0.6);
   --color-glass-fill: rgba(255, 255, 255, 0.05);
@@ -367,6 +383,14 @@
   --aui-toast-warn-a: #f8a66b;
   --aui-toast-warn-b: #ffc48a;
   --aui-toast-warn-c: #f3d58a;
+  --aui-raised: 0 1px 2px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --aui-raised-bg: #36332b;
+  --aui-tip-bg: #3b382f;
+  --aui-tip-fg: #f3f0e8;
+  --aui-tip-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 8px 20px -6px rgba(0, 0, 0, 0.7);
+  --aui-drop: rgba(0, 0, 0, 0.6);
+  --aui-header-glass: color-mix(in srgb, var(--color-surface) 74%, transparent);
+  --aui-header-shadow: 0 1px 0 var(--color-hair-strong), 0 8px 18px -12px rgba(0, 0, 0, 0.6);
 
   --aui-foil-text: var(--aui-foil);
   --aui-elev-1: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 1px 2px rgba(0, 0, 0, 0.4);
@@ -423,6 +447,7 @@
   --color-info-bg: rgba(40, 100, 220, 0.09);
   --color-toast: rgba(28, 25, 20, 0.86);
   --color-scrim: rgba(36, 28, 12, 0.3);
+  --color-scrim-strong: rgba(28, 22, 10, 0.52);
   --color-glass: rgba(60, 48, 28, 0.55);
   --color-glass-fill: rgba(255, 255, 255, 0.6);
   --color-silver: #9c978e;
@@ -495,6 +520,19 @@
   --aui-bubble-top: var(--color-surface);
   --aui-bubble-bottom: var(--color-surface-tint);
   --aui-toast-warn-c: #c99426;
+  /* Navigation and overlays (batch 4) */
+  --aui-raised:
+    0 1px 2px rgba(70, 52, 12, 0.12), 0 2px 6px -2px rgba(70, 52, 12, 0.12),
+    0 0 0 1px rgba(70, 52, 12, 0.075);
+  --aui-raised-bg: var(--color-surface);
+  --aui-tip-bg: #1e1b15;
+  --aui-tip-fg: #f6f1e6;
+  --aui-tip-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --aui-drop: rgba(70, 52, 12, 0.28);
+  /* vertical foil for thin scrollbar thumbs */
+  --aui-foil-v: linear-gradient(180deg, #f9e3a3 0%, #e8bc55 35%, #c99426 70%, #b9861e 100%);
+  --aui-header-glass: color-mix(in srgb, var(--color-surface) 74%, transparent);
+  --aui-header-shadow: 0 1px 0 var(--color-hair-strong), 0 8px 18px -12px rgba(70, 52, 12, 0.3);
   --aui-foil-text: linear-gradient(
     110deg,
     #85570a 0%,

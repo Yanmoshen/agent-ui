@@ -108,24 +108,29 @@ export const ListEmpty = ({ children }: { children: React.ReactNode }) => (
 );
 
 /**
- * The pale gold block that slides between options. `place(row)` measures the row once
+ * The pale gold block that slides between options. `place(row, instant?)` measures the row once
  * (offsetTop / offsetHeight) and moves the block with a transform transition; nothing is
  * read per frame. The very first placement after mount is instant, so the block does
  * not slide in from the top.
  */
 export function useSlidingHighlight() {
   const ref = React.useRef<HTMLDivElement | null>(null);
-  const place = React.useCallback((row: HTMLElement | null) => {
+  const place = React.useCallback((row: HTMLElement | null, instant = false) => {
     const hl = ref.current;
     if (!hl) return;
     if (!row) {
       hl.removeAttribute('data-on');
       return;
     }
+    // `instant`: jump without sliding (e.g. the list was just re-filtered)
+    if (instant) hl.removeAttribute('data-animate');
     hl.style.setProperty('--aui-hl-y', `${row.offsetTop}px`);
     hl.style.height = `${row.offsetHeight}px`;
     hl.setAttribute('data-on', '');
-    if (!hl.hasAttribute('data-animate')) {
+    if (instant) {
+      void hl.offsetWidth;
+      hl.setAttribute('data-animate', '');
+    } else if (!hl.hasAttribute('data-animate')) {
       requestAnimationFrame(() => hl.setAttribute('data-animate', ''));
     }
   }, []);
