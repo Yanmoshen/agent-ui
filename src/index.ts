@@ -491,3 +491,100 @@ export {
   type DialogBodyProps,
 } from './components/dialog/dialog';
 export { Tour, type TourProps, type TourStep, type TourLabels } from './components/tour/tour';
+
+/* ---------- phase 3 · batch 5: layout ---------- */
+export {
+  useFlip,
+  animateLayout,
+  createFlip,
+  readLayout,
+  FLIP_DURATION,
+  FLIP_EASING,
+  type UseFlipOptions,
+  type AnimateLayoutOptions,
+  type FlipController,
+  type LayoutBox,
+} from './lib/flip';
+export {
+  defaultBreakpoints,
+  resolveResponsive,
+  breakpointFor,
+  type Breakpoints,
+  type BreakpointKey,
+  type Responsive,
+} from './lib/responsive';
+export {
+  Stack,
+  HStack,
+  VStack,
+  type StackProps,
+  type StackDirection,
+  type StackAlign,
+  type StackJustify,
+  type StackGap,
+  type SpaceToken,
+} from './components/stack/stack';
+export {
+  Grid,
+  GridItem,
+  type GridProps,
+  type GridItemProps,
+  type GridSpan,
+} from './components/grid/grid';
+export {
+  Container,
+  type ContainerProps,
+  type ContainerSize,
+} from './components/container/container';
+export {
+  AspectRatio,
+  type AspectRatioProps,
+  type AspectRatioFit,
+} from './components/aspect-ratio/aspect-ratio';
+export {
+  ScrollArea,
+  type ScrollAreaProps,
+  type ScrollAreaType,
+  type ScrollAreaOrientation,
+} from './components/scroll-area/scroll-area';
+export {
+  ResizablePanelGroup,
+  ResizablePanel,
+  ResizableHandle,
+  type ResizablePanelGroupProps,
+  type ResizablePanelProps,
+  type ResizableHandleProps,
+  type ResizableDirection,
+} from './components/resizable/resizable';
+export {
+  Sidebar,
+  SidebarHeader,
+  SidebarContent,
+  SidebarGroup,
+  SidebarItem,
+  SidebarFooter,
+  SidebarTrigger,
+  type SidebarProps,
+  type SidebarHeaderProps,
+  type SidebarContentProps,
+  type SidebarGroupProps,
+  type SidebarItemProps,
+  type SidebarTriggerProps,
+  type SidebarLabels,
+} from './components/sidebar/sidebar';
+export {
+  AppShell,
+  AppShellHeader,
+  AppShellBurger,
+  AppShellNavbar,
+  AppShellMain,
+  AppShellAside,
+  useAppShell,
+  type AppShellProps,
+  type AppShellMainProps,
+  type AppShellBreakpoints,
+  type AppShellMode,
+  type AppShellLabels,
+} from './components/app-shell/app-shell';
+export { Masonry, type MasonryProps } from './components/masonry/masonry';
+export { Sticky, type StickyProps, type StickySide } from './components/sticky/sticky';

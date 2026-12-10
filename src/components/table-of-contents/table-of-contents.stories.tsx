@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useId, useRef } from 'react';
-import { ThinScroll } from '../../lib/thin-scroll';
+import { ScrollArea } from '../scroll-area/scroll-area';
 import { Cell, Themes } from '../../showcase/story-kit';
 import { ReadingProgress, TableOfContents, type TocItem } from './table-of-contents';
 
@@ -76,7 +76,7 @@ function Article() {
   }));
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_112px] gap-[12px]">
-      <ThinScroll
+      <ScrollArea
         className="h-[270px] rounded-[10px] bg-surface-2 shadow-inset"
         viewportRef={box}
         viewportClassName="px-[14px] pb-[14px]"
@@ -105,7 +105,7 @@ function Article() {
             </section>
           );
         })}
-      </ThinScroll>
+      </ScrollArea>
       <TableOfContents
         items={items}
         target={box}

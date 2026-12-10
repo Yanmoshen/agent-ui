@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useRef, useState } from 'react';
 import { Switch } from '../switch/switch';
-import { ThinScroll } from '../../lib/thin-scroll';
+import { ScrollArea } from '../scroll-area/scroll-area';
 import { Cell, Themes } from '../../showcase/story-kit';
 import { AppHeader, AppHeaderBrand, AppHeaderNav, AppHeaderNavLink } from './app-header';
 
@@ -28,7 +28,7 @@ const stop = (e: React.MouseEvent) => e.preventDefault();
 function Page({ hideOnScroll = true }: { hideOnScroll?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   return (
-    <ThinScroll
+    <ScrollArea
       className="h-[280px] rounded-[10px] bg-page shadow-[0_0_0_1px_var(--color-hair-strong)]"
       viewportRef={box}
       viewportProps={{ tabIndex: 0, 'aria-label': '示例页面' }}
@@ -71,7 +71,7 @@ function Page({ hideOnScroll = true }: { hideOnScroll?: boolean }) {
           </div>
         ))}
       </div>
-    </ThinScroll>
+    </ScrollArea>
   );
 }
 

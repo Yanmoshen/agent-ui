@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useRef, useState } from 'react';
-import { ThinScroll } from '../../lib/thin-scroll';
+import { ScrollArea } from '../scroll-area/scroll-area';
 import { Cell, Themes } from '../../showcase/story-kit';
 import { BackToTop } from './back-to-top';
 
@@ -33,7 +33,7 @@ function Balloon(props: Partial<React.ComponentProps<typeof BackToTop>>) {
   const [state, setState] = useState('往下滚试试');
   return (
     <>
-      <ThinScroll
+      <ScrollArea
         className="h-[340px] rounded-[10px] bg-surface-2 shadow-inset"
         viewportRef={box}
         viewportClassName="px-[16px] pt-[14px] pb-[90px] pr-[30px]"
@@ -74,7 +74,7 @@ function Balloon(props: Partial<React.ComponentProps<typeof BackToTop>>) {
         <p className="m-0 text-[12.5px] text-fg-muted">
           <b className="text-fg">到底了。</b>现在点右下角的按钮试试。
         </p>
-      </ThinScroll>
+      </ScrollArea>
       <div className="mt-[10px] flex justify-between text-[12px] text-fg-muted tabular-nums">
         <span>
           已读 <b className="font-semibold text-ink">{p}%</b>
