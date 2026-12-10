@@ -32,6 +32,8 @@
   --color-surface: #ffffff;
   --color-surface-tint: #fffdf8;
   --color-surface-2: #f3f0e9;
+  /* deeper well: slider tracks, placeholder bars (batch 5) */
+  --color-surface-3: #eae5da;
   --color-field: #ffffff;
   --color-thumb: #ffffff;
   --color-fg: #1c1914;
@@ -278,6 +280,27 @@
   --aui-foil-v: linear-gradient(180deg, #f9e3a3 0%, #e8bc55 35%, #c99426 70%, #b9861e 100%);
   --aui-header-glass: color-mix(in srgb, var(--color-surface) 74%, transparent);
   --aui-header-shadow: 0 1px 0 var(--color-hair-strong), 0 8px 18px -12px rgba(70, 52, 12, 0.3);
+  /* Layout (batch 5): spacing scale for Stack / Grid gaps, Container widths */
+  --aui-space-xs: 4px;
+  --aui-space-sm: 8px;
+  --aui-space-md: 12px;
+  --aui-space-lg: 16px;
+  --aui-space-xl: 24px;
+  --aui-space-2xl: 32px;
+  --aui-container-sm: 480px;
+  --aui-container-md: 640px;
+  --aui-container-lg: 860px;
+  --aui-container-xl: 1120px;
+  /* Layout (batch 5) */
+  --aui-pop: #ffffff;
+  --aui-pop-2: #fffdf8;
+  --aui-frost: rgba(255, 253, 248, 0.78);
+  --aui-soft-2: rgba(226, 178, 76, 0.12);
+  --aui-hatch: rgba(201, 148, 38, 0.22);
+  --aui-gold-line: rgba(201, 148, 38, 0.45);
+  --aui-grip-line: #d9a23a;
+  --aui-grip-glow: rgba(226, 178, 76, 0.6);
+  --aui-sticky-drop: rgba(70, 52, 12, 0.3);
 }
 
 /* ---------- dark ---------- */
@@ -391,6 +414,17 @@
   --aui-drop: rgba(0, 0, 0, 0.6);
   --aui-header-glass: color-mix(in srgb, var(--color-surface) 74%, transparent);
   --aui-header-shadow: 0 1px 0 var(--color-hair-strong), 0 8px 18px -12px rgba(0, 0, 0, 0.6);
+  /* Layout (batch 5) */
+  --color-surface-3: #302d27;
+  --aui-pop: #25231e;
+  --aui-pop-2: #201e19;
+  --aui-frost: rgba(32, 30, 25, 0.78);
+  --aui-soft-2: rgba(226, 178, 76, 0.08);
+  --aui-hatch: rgba(226, 178, 76, 0.16);
+  --aui-gold-line: rgba(226, 178, 76, 0.42);
+  --aui-grip-line: #d9a23a;
+  --aui-grip-glow: rgba(226, 178, 76, 0.5);
+  --aui-sticky-drop: rgba(0, 0, 0, 0.55);
 
   --aui-foil-text: var(--aui-foil);
   --aui-elev-1: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 1px 2px rgba(0, 0, 0, 0.4);
@@ -557,6 +591,17 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.6), inset 0 -1px 0 rgba(130, 85, 0, 0.14),
     0 2px 4px rgba(130, 85, 0, 0.18), 0 10px 22px -6px rgba(201, 148, 38, 0.55);
   --aui-inset: inset 0 1px 2px rgba(70, 52, 12, 0.07);
+  --color-surface-3: #eae5da;
+  /* Layout (batch 5) */
+  --aui-pop: #ffffff;
+  --aui-pop-2: #fffdf8;
+  --aui-frost: rgba(255, 253, 248, 0.78);
+  --aui-soft-2: rgba(226, 178, 76, 0.12);
+  --aui-hatch: rgba(201, 148, 38, 0.22);
+  --aui-gold-line: rgba(201, 148, 38, 0.45);
+  --aui-grip-line: #d9a23a;
+  --aui-grip-glow: rgba(226, 178, 76, 0.6);
+  --aui-sticky-drop: rgba(70, 52, 12, 0.3);
 
   color-scheme: light;
 }

@@ -62,6 +62,8 @@ export interface DrawerContentProps extends React.ComponentPropsWithoutRef<
   overlayClassName?: string;
   /** Share of the sheet's height a drag must pass to dismiss it. Defaults to 0.3. */
   dragThreshold?: number;
+  /** Portal the scrim and panel into this element instead of `document.body`. */
+  container?: HTMLElement | null;
 }
 
 const Gutter = () => {
@@ -80,6 +82,7 @@ export const DrawerContent = React.forwardRef<HTMLDivElement, DrawerContentProps
       side = 'right',
       overlayClassName,
       dragThreshold = 0.3,
+      container,
       className,
       children,
       onOpenAutoFocus,
@@ -129,7 +132,7 @@ export const DrawerContent = React.forwardRef<HTMLDivElement, DrawerContentProps
     };
 
     return (
-      <DialogPrimitive.Portal>
+      <DialogPrimitive.Portal container={container}>
         <DialogPrimitive.Overlay
           ref={overlayRef}
           data-drawer=""

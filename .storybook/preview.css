@@ -5,6 +5,7 @@
 @import '../src/styles/forms.css';
 @import '../src/styles/feedback.css';
 @import '../src/styles/navigation.css';
+@import '../src/styles/layout.css';
 
 @source '../src';
 

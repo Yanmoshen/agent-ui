@@ -3,11 +3,13 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const read = (f) => readFileSync(new URL(`../src/styles/${f}`, import.meta.url), 'utf8');
-// theme.css holds the tokens and utilities; basics, forms and feedback the component CSS.
+// theme.css holds the tokens and utilities; the other files the component CSS.
 const src = `${read('theme.css')}
 ${read('basics.css')}
 ${read('forms.css')}
-${read('feedback.css')}`;
+${read('feedback.css')}
+${read('navigation.css')}
+${read('layout.css')}`;
 const header = `/*
  * agent-ui/theme.css — for projects that already use Tailwind CSS v4:
  *
