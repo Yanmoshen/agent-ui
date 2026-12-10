@@ -315,3 +315,179 @@ export {
   type ErrorBoundaryProps,
   type ErrorBoundaryFallbackProps,
 } from './components/error-fallback/error-fallback';
+
+/* ---------- phase 3 · batch 4: navigation ---------- */
+export {
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  TabsPanels,
+  TabsContent,
+  type TabsProps,
+  type TabsListProps,
+  type TabsTriggerProps,
+  type TabsContentProps,
+} from './components/tabs/tabs';
+export {
+  Breadcrumb,
+  type BreadcrumbProps,
+  type BreadcrumbItemData,
+  type BreadcrumbSibling,
+} from './components/breadcrumb/breadcrumb';
+export {
+  Pagination,
+  type PaginationProps,
+  type PaginationLabels,
+} from './components/pagination/pagination';
+export {
+  NavigationMenu,
+  NavigationMenuList,
+  NavigationMenuItem,
+  NavigationMenuTrigger,
+  NavigationMenuContent,
+  NavigationMenuLink,
+  NavigationMenuFeatured,
+  NavigationMenuGrid,
+  type NavigationMenuProps,
+  type NavigationMenuLinkProps,
+  type NavigationMenuFeaturedProps,
+  type NavigationMenuGridProps,
+} from './components/navigation-menu/navigation-menu';
+export {
+  type MenuShortcut,
+  type MenuItemProps,
+  type MenuCheckboxItemProps,
+  type MenuRadioItemProps,
+  type MenuSubTriggerProps,
+  type MenuSubContentProps,
+  type MenuUserHeaderProps,
+} from './components/menu/menu-parts';
+export {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuCheckboxItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSub,
+  DropdownMenuSubTrigger,
+  DropdownMenuSubContent,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuGroup,
+  DropdownMenuUserHeader,
+  type DropdownMenuProps,
+  type DropdownMenuContentProps,
+} from './components/dropdown-menu/dropdown-menu';
+export {
+  ContextMenu,
+  ContextMenuTrigger,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuCheckboxItem,
+  ContextMenuRadioGroup,
+  ContextMenuRadioItem,
+  ContextMenuSub,
+  ContextMenuSubTrigger,
+  ContextMenuSubContent,
+  ContextMenuLabel,
+  ContextMenuSeparator,
+  ContextMenuGroup,
+  type ContextMenuProps,
+  type ContextMenuTriggerProps,
+  type ContextMenuContentProps,
+} from './components/context-menu/context-menu';
+export {
+  Menubar,
+  MenubarMenu,
+  MenubarTrigger,
+  MenubarContent,
+  MenubarItem,
+  MenubarCheckboxItem,
+  MenubarRadioGroup,
+  MenubarRadioItem,
+  MenubarSub,
+  MenubarSubTrigger,
+  MenubarSubContent,
+  MenubarLabel,
+  MenubarSeparator,
+  MenubarGroup,
+  type MenubarProps,
+  type MenubarContentProps,
+} from './components/menubar/menubar';
+export {
+  CommandPalette,
+  useCommandPaletteHotkey,
+  type CommandPaletteProps,
+  type CommandPaletteLabels,
+  type CommandItem,
+  type CommandGroup,
+  type CommandPage,
+} from './components/command-palette/command-palette';
+export {
+  fuzzyMatch,
+  matchCommand,
+  type FuzzyResult,
+  type CommandMatch,
+} from './components/command-palette/fuzzy';
+export {
+  Steps,
+  type StepsProps,
+  type StepItem,
+  type StepStatus,
+  type StepsLabels,
+} from './components/steps/steps';
+export {
+  TableOfContents,
+  ReadingProgress,
+  type TableOfContentsProps,
+  type TocItem,
+  type ReadingProgressProps,
+} from './components/table-of-contents/table-of-contents';
+export { BackToTop, type BackToTopProps } from './components/back-to-top/back-to-top';
+export {
+  AppHeader,
+  AppHeaderBrand,
+  AppHeaderNav,
+  AppHeaderNavLink,
+  type AppHeaderProps,
+  type AppHeaderBrandProps,
+  type AppHeaderNavProps,
+  type AppHeaderNavLinkProps,
+} from './components/app-header/app-header';
+export {
+  Tooltip,
+  TooltipProvider,
+  type TooltipProps,
+  type TooltipProviderProps,
+} from './components/tooltip/tooltip';
+export {
+  HoverCard,
+  HoverCardTrigger,
+  HoverCardContent,
+  HoverCardCover,
+  HoverCardAvatar,
+  HoverCardBody,
+  type HoverCardProps,
+  type HoverCardTriggerProps,
+  type HoverCardContentProps,
+  type HoverCardAvatarProps,
+} from './components/hover-card/hover-card';
+export {
+  Dialog,
+  DialogTrigger,
+  DialogClose,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogBody,
+  DialogProgress,
+  DialogFooter,
+  type DialogProps,
+  type DialogContentProps,
+  type DialogHeaderProps,
+  type DialogBodyProps,
+} from './components/dialog/dialog';
+export { Tour, type TourProps, type TourStep, type TourLabels } from './components/tour/tour';
