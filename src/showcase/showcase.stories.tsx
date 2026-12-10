@@ -3,11 +3,9 @@ import {
   ArrowRight,
   BookOpen,
   Bot,
-  Check,
   Clock,
   FileText,
   Globe,
-  Info,
   LayoutGrid,
   LineChart,
   List,
@@ -17,13 +15,14 @@ import {
   Send,
   SlidersHorizontal,
   Target,
-  X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Alert } from '../components/alert/alert';
 import { Badge } from '../components/badge/badge';
 import { Button } from '../components/button/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/card/card';
 import { Checkbox } from '../components/checkbox/checkbox';
+import { EmptyState } from '../components/empty-state/empty-state';
 import { FormField } from '../components/form-field/form-field';
 import {
   CountdownButton,
@@ -34,7 +33,9 @@ import {
 import { MultiSelect } from '../components/multi-select/multi-select';
 import { NumberInput } from '../components/number-input/number-input';
 import { PasswordInput } from '../components/password-input/password-input';
+import { Progress } from '../components/progress/progress';
 import { Select, SelectItem } from '../components/select/select';
+import { Skeleton } from '../components/skeleton/skeleton';
 import { Slider } from '../components/slider/slider';
 import { TagInput } from '../components/tag-input/tag-input';
 import { ToggleGroup, ToggleGroupItem } from '../components/toggle-group/toggle-group';
@@ -58,6 +59,7 @@ import {
   ToastTitle,
   ToastViewport,
 } from '../components/toast/toast';
+import { Collapse } from '../lib/collapse';
 import { cn } from '../lib/cn';
 
 const meta = {
@@ -72,34 +74,6 @@ type Story = StoryObj<typeof meta>;
 /* ------------------------------------------------------------------ */
 /* small pieces that are page content, not library components          */
 /* ------------------------------------------------------------------ */
-
-function Bar({
-  value,
-  flow = false,
-  className,
-}: {
-  value: number;
-  flow?: boolean;
-  className?: string;
-}) {
-  return (
-    <div
-      role="progressbar"
-      aria-valuenow={value}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      className={cn('h-1.5 overflow-hidden rounded-full bg-surface-2 shadow-inset', className)}
-    >
-      <i
-        className={cn(
-          'block h-full rounded-[inherit] bg-foil inset-shadow-foil',
-          flow && 'sheen-loop',
-        )}
-        style={{ width: `${value}%` }}
-      />
-    </div>
-  );
-}
 
 function Sparkline({ d, end }: { d: string; end: [number, number] }) {
   return (
@@ -198,7 +172,7 @@ function StatCards() {
         </div>
         <div className="flex flex-col gap-1.5">
           <span className="text-xs text-fg-muted nums">额度 2M · 已用 60%</span>
-          <Bar value={60} />
+          <Progress value={60} aria-label="本月 Token 用量" />
         </div>
       </Card>
     </section>
@@ -268,53 +242,87 @@ const statusGlyph: Record<Status, { status: StatusGlyphStatus; label: string }> 
 
 function TaskList() {
   const [filter, setFilter] = useState('all');
+  const [loading, setLoading] = useState(false);
+  const timer = useRef<number>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  // switching the filter "fetches" for a moment: the skeleton holds the list's shape meanwhile
+  const pick = (value: string) => {
+    setFilter(value);
+    setLoading(true);
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setLoading(false), 700);
+  };
   const shown = tasks.filter((t) => filter === 'all' || t.status === filter);
+  const skeleton = (
+    <div className="flex flex-col">
+      {shown.map((t, i) => (
+        <div key={t.title} className="flex items-center gap-3 py-[9px]">
+          <Skeleton width={34} height={34} radius={9} delay={i * 60} />
+          <Skeleton.Text
+            lines={2}
+            width="58%"
+            lastLineWidth="36%"
+            delay={i * 60}
+            className="min-w-0 flex-1"
+          />
+        </div>
+      ))}
+    </div>
+  );
   return (
     <Card>
       <CardHeader>
         <CardTitle>最近任务</CardTitle>
-        <SegmentedControl aria-label="任务筛选" value={filter} onValueChange={setFilter}>
+        <SegmentedControl aria-label="任务筛选" value={filter} onValueChange={pick}>
           <SegmentedControlItem value="all">全部</SegmentedControlItem>
           <SegmentedControlItem value="run">运行中</SegmentedControlItem>
           <SegmentedControlItem value="ok">已完成</SegmentedControlItem>
           <SegmentedControlItem value="fail">失败</SegmentedControlItem>
         </SegmentedControl>
       </CardHeader>
-      <CardContent className="-mx-2 flex flex-col">
-        {shown.map((t, i) => (
-          <div
-            key={t.title}
-            className={cn(
-              'group/row relative flex items-center gap-3 rounded-[10px] px-2 py-[9px] transition-colors duration-180 hover:bg-hover',
-              i > 0 &&
-                'before:absolute before:top-0 before:right-2 before:left-[52px] before:h-px before:bg-hair hover:before:opacity-0',
-            )}
-          >
-            <span
+      <Skeleton.Swap loaded={!loading} skeleton={skeleton}>
+        <CardContent className="-mx-2 flex flex-col">
+          {shown.map((t, i) => (
+            <div
+              key={t.title}
               className={cn(
-                'grid size-[34px] shrink-0 place-items-center rounded-[9px] [&_svg]:size-4',
-                t.status === 'run'
-                  ? 'bg-linear-160 from-gold/55 to-gold/20 text-soft-fg'
-                  : 'bg-surface-2 text-fg-muted',
-                'shadow-[inset_0_0_0_1px_var(--color-hair),inset_0_1px_0_var(--color-highlight-soft)]',
+                'group/row relative flex items-center gap-3 rounded-[10px] px-2 py-[9px] transition-colors duration-180 hover:bg-hover',
+                i > 0 &&
+                  'before:absolute before:top-0 before:right-2 before:left-[52px] before:h-px before:bg-hair hover:before:opacity-0',
               )}
             >
-              {t.icon}
-            </span>
-            <div className="min-w-0 flex-1">
-              <b className="block truncate text-[13px] font-[550]">{t.title}</b>
-              <small className="block truncate text-xs text-fg-muted">{t.sub}</small>
-              {t.progress != null ? (
-                <Bar value={t.progress} flow className="mt-1.5 h-1 max-w-[220px]" />
-              ) : null}
+              <span
+                className={cn(
+                  'grid size-[34px] shrink-0 place-items-center rounded-[9px] [&_svg]:size-4',
+                  t.status === 'run'
+                    ? 'bg-linear-160 from-gold/55 to-gold/20 text-soft-fg'
+                    : 'bg-surface-2 text-fg-muted',
+                  'shadow-[inset_0_0_0_1px_var(--color-hair),inset_0_1px_0_var(--color-highlight-soft)]',
+                )}
+              >
+                {t.icon}
+              </span>
+              <div className="min-w-0 flex-1">
+                <b className="block truncate text-[13px] font-[550]">{t.title}</b>
+                <small className="block truncate text-xs text-fg-muted">{t.sub}</small>
+                {t.progress != null ? (
+                  <Progress
+                    value={t.progress}
+                    size="sm"
+                    active
+                    aria-label={`${t.title}进度`}
+                    className="mt-1.5 max-w-[220px]"
+                  />
+                ) : null}
+              </div>
+              <StatusGlyph {...statusGlyph[t.status]} />
+              <time className="min-w-[52px] text-right text-xs whitespace-nowrap text-fg-faint nums">
+                {t.time}
+              </time>
             </div>
-            <StatusGlyph {...statusGlyph[t.status]} />
-            <time className="min-w-[52px] text-right text-xs whitespace-nowrap text-fg-faint nums">
-              {t.time}
-            </time>
-          </div>
-        ))}
-      </CardContent>
+          ))}
+        </CardContent>
+      </Skeleton.Swap>
       <a
         href="#tasks"
         className="group/link mt-2.5 inline-flex items-center gap-1 text-xs font-[550] text-ink no-underline"
@@ -548,60 +556,64 @@ function ChatPreview() {
 }
 
 const alerts = [
-  { tone: 'info', icon: <Info />, title: '新模型可用', text: '“深度”模式现在支持更长的上下文。' },
-  { tone: 'success', icon: <Check />, title: '同步完成', text: '知识库新增 32 篇文档。' },
-  {
-    tone: 'warning',
-    icon: <span className="text-[13px] leading-none font-bold">!</span>,
-    title: '额度提醒',
-    text: '本月 Token 已用 60%。',
-  },
-  { tone: 'danger', icon: <X />, title: '同步失败', text: '向量库连接超时，请稍后重试。' },
+  { tone: 'info', title: '新模型可用', text: '“深度”模式现在支持更长的上下文。' },
+  { tone: 'success', title: '同步完成', text: '知识库新增 32 篇文档。' },
+  { tone: 'warning', title: '额度提醒', text: '本月 Token 已用 60%。' },
+  { tone: 'danger', title: '同步失败', text: '向量库连接超时，请稍后重试。' },
 ] as const;
-const toneClass = {
-  info: 'bg-info-bg text-info',
-  success: 'bg-success-bg text-success',
-  warning: 'bg-warning-bg text-warning',
-  danger: 'bg-danger-bg text-danger',
-};
 
 function Notifications() {
+  const [read, setRead] = useState<ReadonlySet<string>>(() => new Set());
+  const allRead = alerts.every((a) => read.has(a.title));
   return (
     <Card>
       <CardHeader>
         <CardTitle>通知</CardTitle>
-        <Button variant="ghost" size="sm">
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={allRead}
+          onClick={() => setRead(new Set(alerts.map((a) => a.title)))}
+        >
           全部已读
         </Button>
       </CardHeader>
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col">
         {alerts.map((a) => (
-          <div
+          <Alert
             key={a.title}
-            role="note"
-            className={cn(
-              'flex items-start gap-2.5 rounded-[10px] px-3 py-2.5 text-[13px]',
-              toneClass[a.tone],
-            )}
-          >
-            <span className="grid size-6 shrink-0 place-items-center rounded-full bg-current">
-              <span className="grid text-surface [&_svg]:size-3.5 [&_svg]:stroke-[2.6]">
-                {a.icon}
-              </span>
-            </span>
-            <div>
-              <b className="block text-[13px] font-semibold">{a.title}</b>
-              <span className="text-xs text-fg-muted">{a.text}</span>
-            </div>
-          </div>
+            tone={a.tone}
+            title={a.title}
+            description={a.text}
+            dismissible
+            dismissLabel={`关闭「${a.title}」`}
+            animateIn={false}
+            open={!read.has(a.title)}
+            onOpenChange={(open) => {
+              if (!open) setRead((r) => new Set(r).add(a.title));
+            }}
+            className="mb-2"
+          />
         ))}
+        <Collapse open={allRead}>
+          <EmptyState
+            illustration="empty"
+            title="没有新通知"
+            description="有新消息时会出现在这里。"
+            actions={
+              <Button variant="soft" size="sm" onClick={() => setRead(new Set())}>
+                再看一遍
+              </Button>
+            }
+          />
+        </Collapse>
       </div>
-      <div className="mt-4 flex flex-col gap-2">
+      <div className="mt-2 flex flex-col gap-2">
         <div className="flex justify-between text-xs">
           <span className="text-fg-muted">存储空间</span>
           <b className="font-semibold nums">3.6 / 5 GB</b>
         </div>
-        <Bar value={72} />
+        <Progress value={72} aria-label="存储空间用量" />
       </div>
     </Card>
   );
