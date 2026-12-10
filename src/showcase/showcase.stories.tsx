@@ -39,7 +39,7 @@ import { Skeleton } from '../components/skeleton/skeleton';
 import { Slider } from '../components/slider/slider';
 import { TagInput } from '../components/tag-input/tag-input';
 import { ToggleGroup, ToggleGroupItem } from '../components/toggle-group/toggle-group';
-import { BellIcon } from '../components/icon/icon';
+import { BellIcon, SettingsIcon, UserIcon } from '../components/icon/icon';
 import { IconButton } from '../components/icon-button/icon-button';
 import { Input } from '../components/input/input';
 import {
@@ -59,7 +59,21 @@ import {
   ToastTitle,
   ToastViewport,
 } from '../components/toast/toast';
+import { AppHeader, AppHeaderNav, AppHeaderNavLink } from '../components/app-header/app-header';
+import { CommandPalette } from '../components/command-palette/command-palette';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+  DropdownMenuUserHeader,
+} from '../components/dropdown-menu/dropdown-menu';
+import { Tabs, TabsContent, TabsList, TabsPanels, TabsTrigger } from '../components/tabs/tabs';
+import { Tooltip, TooltipProvider } from '../components/tooltip/tooltip';
 import { Collapse } from '../lib/collapse';
+import { CMD_LABELS, commandGroups, commandPages } from './command-data';
+import { LogoutIcon } from './nav-icons';
 import { cn } from '../lib/cn';
 
 const meta = {
@@ -565,6 +579,7 @@ const alerts = [
 function Notifications() {
   const [read, setRead] = useState<ReadonlySet<string>>(() => new Set());
   const allRead = alerts.every((a) => read.has(a.title));
+  const unread = alerts.filter((a) => !read.has(a.title)).length;
   return (
     <Card>
       <CardHeader>
@@ -578,43 +593,62 @@ function Notifications() {
           全部已读
         </Button>
       </CardHeader>
-      <div className="flex flex-col">
-        {alerts.map((a) => (
-          <Alert
-            key={a.title}
-            tone={a.tone}
-            title={a.title}
-            description={a.text}
-            dismissible
-            dismissLabel={`关闭「${a.title}」`}
-            animateIn={false}
-            open={!read.has(a.title)}
-            onOpenChange={(open) => {
-              if (!open) setRead((r) => new Set(r).add(a.title));
-            }}
-            className="mb-2"
-          />
-        ))}
-        <Collapse open={allRead}>
-          <EmptyState
-            illustration="empty"
-            title="没有新通知"
-            description="有新消息时会出现在这里。"
-            actions={
-              <Button variant="soft" size="sm" onClick={() => setRead(new Set())}>
-                再看一遍
-              </Button>
-            }
-          />
-        </Collapse>
-      </div>
-      <div className="mt-2 flex flex-col gap-2">
-        <div className="flex justify-between text-xs">
-          <span className="text-fg-muted">存储空间</span>
-          <b className="font-semibold nums">3.6 / 5 GB</b>
-        </div>
-        <Progress value={72} aria-label="存储空间用量" />
-      </div>
+      <Tabs defaultValue="inbox">
+        <TabsList aria-label="通知分类" className="mb-2">
+          <TabsTrigger value="inbox" count={unread}>
+            消息
+          </TabsTrigger>
+          <TabsTrigger value="usage">用量</TabsTrigger>
+        </TabsList>
+        <TabsPanels>
+          <TabsContent value="inbox">
+            <div className="flex flex-col">
+              {alerts.map((a) => (
+                <Alert
+                  key={a.title}
+                  tone={a.tone}
+                  title={a.title}
+                  description={a.text}
+                  dismissible
+                  dismissLabel={`关闭「${a.title}」`}
+                  animateIn={false}
+                  open={!read.has(a.title)}
+                  onOpenChange={(open) => {
+                    if (!open) setRead((r) => new Set(r).add(a.title));
+                  }}
+                  className="mb-2"
+                />
+              ))}
+              <Collapse open={allRead}>
+                <EmptyState
+                  illustration="empty"
+                  title="没有新通知"
+                  description="有新消息时会出现在这里。"
+                  actions={
+                    <Button variant="soft" size="sm" onClick={() => setRead(new Set())}>
+                      再看一遍
+                    </Button>
+                  }
+                />
+              </Collapse>
+            </div>
+          </TabsContent>
+          <TabsContent value="usage">
+            <div className="flex flex-col gap-2">
+              <div className="flex justify-between text-xs">
+                <span className="text-fg-muted">存储空间</span>
+                <b className="font-semibold nums">3.6 / 5 GB</b>
+              </div>
+              <Progress value={72} aria-label="存储空间用量" />
+              <div className="mt-2 flex justify-between text-xs">
+                <span className="text-fg-muted">本月 Token</span>
+                <b className="font-semibold nums">300 / 500 万</b>
+              </div>
+              <Progress value={60} aria-label="本月 Token 用量" />
+            </div>
+          </TabsContent>
+        </TabsPanels>
+      </Tabs>
     </Card>
   );
 }
@@ -666,54 +700,114 @@ function Sidebar() {
           了解更多
         </Button>
       </div>
-      <div className="flex items-center gap-2.5 px-2">
-        <span className="grid size-7 shrink-0 place-items-center rounded-full bg-foil text-xs font-semibold text-on-gold inset-shadow-foil">
-          我
-        </span>
-        <div className="text-[13px] leading-[1.3] font-[550]">
-          我的工作区
-          <div className="text-xs font-normal text-fg-muted">个人版</div>
-        </div>
-      </div>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            className="flex cursor-pointer items-center gap-2.5 rounded-control border-0 bg-transparent px-2 py-1.5 text-left font-aui text-fg outline-none hover:bg-hover focus-visible:shadow-[0_0_0_2px_var(--color-focus)]"
+          >
+            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-foil text-xs font-semibold text-on-gold inset-shadow-foil">
+              我
+            </span>
+            <span className="text-[13px] leading-[1.3] font-[550]">
+              我的工作区
+              <span className="block text-xs font-normal text-fg-muted">个人版</span>
+            </span>
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent side="top" align="start">
+          <DropdownMenuUserHeader avatar="我" name="我的工作区" detail="个人版 · 3 个智能体" />
+          <DropdownMenuSeparator />
+          <DropdownMenuItem icon={<UserIcon />}>个人资料</DropdownMenuItem>
+          <DropdownMenuItem icon={<SettingsIcon />} shortcut={['Ctrl', ',']}>
+            设置
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem icon={<LogoutIcon />} danger>
+            退出登录
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </aside>
   );
 }
 
 function DashboardPage() {
+  const [palette, setPalette] = useState(false);
   return (
     <ToastProvider duration={Infinity}>
       <div className="grid min-h-screen grid-cols-[200px_minmax(0,1fr)] font-aui text-[14px] text-fg bg-ambient">
         <Sidebar />
-        <main className="flex min-w-0 flex-col gap-[18px] p-6">
-          <header className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h1 className="m-0 text-2xl leading-[1.2] font-[650] tracking-[-0.03em]">下午好</h1>
-              <p className="m-0 mt-1 flex items-center gap-2 text-[13px] text-fg-muted">
-                <span className="size-[7px] animate-breathe rounded-full bg-live shadow-[0_0_0_3px_rgba(47,180,99,.18)] motion-reduce:animate-none" />
-                3 个智能体正在运行
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Input
-                startIcon={<Search />}
-                shortcut="⌘K"
-                placeholder="搜索…"
-                aria-label="搜索"
-                className="w-[210px]"
-              />
-              <Badge count={3} label="3 条未读通知">
-                <IconButton aria-label="通知">
-                  <BellIcon />
-                </IconButton>
-              </Badge>
-              <ThemeToggle attribute="class" label="暗色主题" />
-              <Button variant="soft">邀请成员</Button>
-              <Button>
-                <Plus />
-                新建智能体
-              </Button>
-            </div>
-          </header>
+        <main className="flex min-w-0 flex-col gap-[18px] px-6 pb-6">
+          <div className="flex flex-col">
+            <AppHeader hideOnScroll className="-mx-6 px-6">
+              <AppHeaderNav defaultValue="overview" label="主导航">
+                {(
+                  [
+                    ['overview', '概览'],
+                    ['agents', '智能体'],
+                    ['tasks', '任务'],
+                    ['knowledge', '知识库'],
+                  ] as const
+                ).map(([v, l]) => (
+                  <AppHeaderNavLink
+                    key={v}
+                    value={v}
+                    href={`#${v}`}
+                    onClick={(e) => e.preventDefault()}
+                  >
+                    {l}
+                  </AppHeaderNavLink>
+                ))}
+              </AppHeaderNav>
+              <TooltipProvider>
+                <div className="ml-auto flex items-center gap-2">
+                  <Input
+                    readOnly
+                    startIcon={<Search />}
+                    shortcut="Ctrl K"
+                    placeholder="搜索…"
+                    aria-label="搜索（打开命令面板）"
+                    aria-haspopup="dialog"
+                    className="w-[210px] cursor-pointer"
+                    onClick={() => setPalette(true)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setPalette(true);
+                      }
+                    }}
+                  />
+                  <Tooltip content="通知" shortcut="3 条未读">
+                    <Badge count={3} label="3 条未读通知">
+                      <IconButton aria-label="通知">
+                        <BellIcon />
+                      </IconButton>
+                    </Badge>
+                  </Tooltip>
+                  <Tooltip content="切换主题">
+                    <ThemeToggle attribute="class" label="暗色主题" />
+                  </Tooltip>
+                </div>
+              </TooltipProvider>
+            </AppHeader>
+            <header className="flex flex-wrap items-end justify-between gap-3 pt-[64px]">
+              <div>
+                <h1 className="m-0 text-2xl leading-[1.2] font-[650] tracking-[-0.03em]">下午好</h1>
+                <p className="m-0 mt-1 flex items-center gap-2 text-[13px] text-fg-muted">
+                  <span className="size-[7px] animate-breathe rounded-full bg-live shadow-[0_0_0_3px_rgba(47,180,99,.18)] motion-reduce:animate-none" />
+                  3 个智能体正在运行
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button variant="soft">邀请成员</Button>
+                <Button>
+                  <Plus />
+                  新建智能体
+                </Button>
+              </div>
+            </header>
+          </div>
 
           <StatCards />
 
@@ -732,6 +826,19 @@ function DashboardPage() {
             <Notifications />
           </section>
 
+          <CommandPalette
+            open={palette}
+            onOpenChange={setPalette}
+            hotkey
+            groups={commandGroups()}
+            pages={commandPages((t) => {
+              const dark =
+                t === 'dark' ||
+                (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+              document.documentElement.classList.toggle('dark', dark);
+            })}
+            labels={CMD_LABELS}
+          />
           <ToastViewport className="static max-w-none items-end p-0" label="通知 ({hotkey})" />
           <Toast open variant="success">
             <ToastIcon />
