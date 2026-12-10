@@ -115,7 +115,9 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
           {...props}
           {...field}
         >
-          <SelectPrimitive.Value placeholder={placeholder} className="aui-select-value" />
+          <span className="aui-select-value">
+            <SelectPrimitive.Value placeholder={placeholder} />
+          </span>
           {variant === 'field' ? <FieldCheck /> : null}
           <SelectPrimitive.Icon asChild>
             <ChevronDownIcon className="aui-chev" />
