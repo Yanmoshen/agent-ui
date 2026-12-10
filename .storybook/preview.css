@@ -3,6 +3,7 @@
 @import '../src/styles/theme.css';
 @import '../src/styles/basics.css';
 @import '../src/styles/forms.css';
+@import '../src/styles/feedback.css';
 
 @source '../src';
 

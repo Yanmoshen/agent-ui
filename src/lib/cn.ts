@@ -9,6 +9,7 @@ const twMerge = extendTailwindMerge({
         'elev-1',
         'elev-2',
         'elev-3',
+        'overlay',
         'btn',
         'btn-hover',
         'btn-active',

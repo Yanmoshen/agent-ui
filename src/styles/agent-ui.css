@@ -9,6 +9,7 @@
 @import './theme.css';
 @import './basics.css';
 @import './forms.css';
+@import './feedback.css';
 
 @source '../components';
 @source not '../components/**/*.stories.tsx';

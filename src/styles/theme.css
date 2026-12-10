@@ -67,6 +67,9 @@
   --color-toast: rgba(28, 25, 20, 0.86);
   --color-toast-fg: #f6f2ea;
 
+  /* ---------- modal scrim (behind dialogs and drawers, blurred) ---------- */
+  --color-scrim: rgba(36, 28, 12, 0.3);
+
   /* ---------- glassware (StatusGlyph) ---------- */
   --color-glass: rgba(60, 48, 28, 0.55);
   --color-glass-fill: rgba(255, 255, 255, 0.6);
@@ -80,6 +83,7 @@
   --shadow-elev-1: var(--aui-elev-1);
   --shadow-elev-2: var(--aui-elev-2);
   --shadow-elev-3: var(--aui-elev-3);
+  --shadow-overlay: var(--aui-overlay);
   --shadow-btn: var(--aui-btn);
   --shadow-btn-hover: var(--aui-btn-hover);
   --shadow-btn-active: inset 0 1px 3px rgba(130, 85, 0, 0.35);
@@ -227,6 +231,28 @@
     #8f6410 100%
   );
   --aui-slider-thumb: #ffffff;
+  /* Feedback (batch 3). Fill gradients deepen left to right (clockwise for rings); a
+     component paints the whole gradient and clips it to its value. */
+  --aui-deep: linear-gradient(
+    90deg,
+    #f9e6ae 0%,
+    #edc765 30%,
+    #d9a23a 60%,
+    #b9861e 82%,
+    #8f6410 100%
+  );
+  --aui-deep-conic: conic-gradient(#f9e6ae, #edc765 30%, #d9a23a 60%, #b9861e 82%, #8f6410);
+  /* elevation 3 for top-level layers: dialogs and drawers above the scrim */
+  --aui-overlay:
+    0 0 0 1px rgba(70, 52, 12, 0.08), 0 2px 4px rgba(70, 52, 12, 0.05),
+    0 18px 40px -12px rgba(70, 52, 12, 0.28), 0 40px 80px -40px rgba(70, 52, 12, 0.3);
+  --aui-shine: rgba(255, 244, 214, 0.75);
+  --aui-gold-bg: rgba(226, 178, 76, 0.15);
+  --aui-ill-1: #d9a23a;
+  --aui-ill-2: #8f6410;
+  --aui-foil-ink: linear-gradient(115deg, #d9a23a 0%, #b07a12 40%, #8f6410 60%, #c08a22 100%);
+  --aui-bubble-top: var(--color-surface);
+  --aui-bubble-bottom: var(--color-surface-tint);
   /* Toast card ("gold-dust writing") */
   --aui-toast-bg: linear-gradient(180deg, var(--color-surface), var(--color-surface-tint));
   --aui-toast-shadow:
@@ -277,6 +303,7 @@
   --color-info-bg: rgba(130, 170, 245, 0.11);
 
   --color-toast: rgba(48, 45, 38, 0.82);
+  --color-scrim: rgba(0, 0, 0, 0.55);
 
   --color-glass: rgba(255, 255, 255, 0.6);
   --color-glass-fill: rgba(255, 255, 255, 0.05);
@@ -317,6 +344,26 @@
     #a2731a 100%
   );
   --aui-slider-thumb: #f3f0e8;
+  /* Feedback (batch 3): the same deepening as the slider, stopped at a mid amber */
+  --aui-deep: linear-gradient(
+    90deg,
+    #f7e3a6 0%,
+    #ecc561 30%,
+    #d9a23a 60%,
+    #c08a24 82%,
+    #a2731a 100%
+  );
+  --aui-deep-conic: conic-gradient(#f7e3a6, #ecc561 30%, #d9a23a 60%, #c08a24 82%, #a2731a);
+  --aui-overlay:
+    0 0 0 1px rgba(255, 255, 255, 0.09), 0 2px 4px rgba(0, 0, 0, 0.4),
+    0 24px 60px -16px rgba(0, 0, 0, 0.85);
+  --aui-shine: rgba(243, 213, 138, 0.1);
+  --aui-gold-bg: rgba(226, 178, 76, 0.11);
+  --aui-ill-1: #f7e09e;
+  --aui-ill-2: #c99426;
+  --aui-foil-ink: var(--aui-foil);
+  --aui-bubble-top: #24221d;
+  --aui-bubble-bottom: #201e19;
   --aui-toast-warn-a: #f8a66b;
   --aui-toast-warn-b: #ffc48a;
   --aui-toast-warn-c: #f3d58a;
@@ -375,6 +422,7 @@
   --color-info: #2459b8;
   --color-info-bg: rgba(40, 100, 220, 0.09);
   --color-toast: rgba(28, 25, 20, 0.86);
+  --color-scrim: rgba(36, 28, 12, 0.3);
   --color-glass: rgba(60, 48, 28, 0.55);
   --color-glass-fill: rgba(255, 255, 255, 0.6);
   --color-silver: #9c978e;
@@ -424,6 +472,28 @@
     #8f6410 100%
   );
   --aui-slider-thumb: #ffffff;
+  /* Feedback (batch 3). Fill gradients deepen left to right (clockwise for rings); a
+     component paints the whole gradient and clips it to its value. */
+  --aui-deep: linear-gradient(
+    90deg,
+    #f9e6ae 0%,
+    #edc765 30%,
+    #d9a23a 60%,
+    #b9861e 82%,
+    #8f6410 100%
+  );
+  --aui-deep-conic: conic-gradient(#f9e6ae, #edc765 30%, #d9a23a 60%, #b9861e 82%, #8f6410);
+  /* elevation 3 for top-level layers: dialogs and drawers above the scrim */
+  --aui-overlay:
+    0 0 0 1px rgba(70, 52, 12, 0.08), 0 2px 4px rgba(70, 52, 12, 0.05),
+    0 18px 40px -12px rgba(70, 52, 12, 0.28), 0 40px 80px -40px rgba(70, 52, 12, 0.3);
+  --aui-shine: rgba(255, 244, 214, 0.75);
+  --aui-gold-bg: rgba(226, 178, 76, 0.15);
+  --aui-ill-1: #d9a23a;
+  --aui-ill-2: #8f6410;
+  --aui-foil-ink: linear-gradient(115deg, #d9a23a 0%, #b07a12 40%, #8f6410 60%, #c08a22 100%);
+  --aui-bubble-top: var(--color-surface);
+  --aui-bubble-bottom: var(--color-surface-tint);
   --aui-toast-warn-c: #c99426;
   --aui-foil-text: linear-gradient(
     110deg,
