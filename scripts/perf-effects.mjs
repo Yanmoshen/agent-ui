@@ -5,9 +5,11 @@
  * Serves storybook-static locally, opens each Playground story in headless Chrome
  * (Playwright) and reads Chrome DevTools Protocol metrics with the CPU throttled:
  *
- *   on screen   sample `Performance.getMetrics` over a window while the effect runs
- *               (the pointer hovers the effect for the middle third, so hover
- *               transitions are measured too); long tasks come from a PerformanceObserver
+ *   on screen   sample `Performance.getMetrics` over a window while the effect runs;
+ *               a story with a `[data-fx-replay]` button (the entrances) is replayed at
+ *               the start of the window, otherwise the pointer hovers the effect for
+ *               the middle third, so hover transitions are measured too; long tasks
+ *               come from a PerformanceObserver
  *   off screen  scroll the effect out of view and sample again: a paused effect should
  *               leave task time near zero and no running animations
  *
@@ -169,8 +171,17 @@ async function measure(context, base, story) {
   await wait(500);
 
   const box = await page.locator('#storybook-root .aui-fx').first().boundingBox();
-  const animsOn = await runningAnimations(page);
+  // entrances: a story with a 重播 button is replayed at the start of the window
+  const replay = (await page.$('[data-fx-replay]')) !== null;
+  let animsOn = await runningAnimations(page);
   const on = await sample(page, cdp, onMs, async (ms) => {
+    if (replay) {
+      await page.evaluate(() => document.querySelector('[data-fx-replay]').click());
+      await wait(300);
+      animsOn = Math.max(animsOn, await runningAnimations(page));
+      await wait(ms - 300);
+      return;
+    }
     // hover the effect for the middle third of the window
     await wait(ms / 3);
     if (box) await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -200,7 +211,7 @@ async function measure(context, base, story) {
     off.longTasks === 0 &&
     on.layout <= maxLayout &&
     off.taskPerSec <= maxOff;
-  return { ...story, on, off, hidden, animsOn, animsOff, pass };
+  return { ...story, replay, on, off, hidden, animsOn, animsOff, pass };
 }
 
 /* ---------- report ---------- */
@@ -211,7 +222,8 @@ function report(rows) {
     `# ${title}`,
     '',
     `Chrome headless, CPU throttled ${throttle}×, Playground stories from storybook-static. ` +
-      `On screen: ${onMs / 1000} s (pointer over the effect for the middle third). ` +
+      `On screen: ${onMs / 1000} s; stories with a 重播 button are replayed at its start ` +
+      `(the "on screen" column says "replay"), the others get the pointer over the effect for the middle third. ` +
       `Off screen: ${offMs / 1000} s after scrolling the effect out of view. ` +
       `Pass: no long tasks, layouts ≤ ${maxLayout} while on screen, off-screen task time ≤ ${maxOff} ms/s ` +
       `and no effect animation still running off screen. "animations on → off" counts running ` +
@@ -219,11 +231,11 @@ function report(rows) {
       `0 → 0 means a static effect. A static page idles at about 1–4 ms/s of task time here, ` +
       `so the off-screen limit sits just above that floor.`,
     '',
-    '| effect | layout count | style recalcs | script ms/s | task ms/s | long tasks | off-screen task ms/s | animations on → off | pass |',
-    '| --- | ---: | ---: | ---: | ---: | ---: | ---: | :---: | :---: |',
+    '| effect | on screen | layout count | style recalcs | script ms/s | task ms/s | long tasks | off-screen task ms/s | animations on → off | pass |',
+    '| --- | :---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: | :---: |',
     ...rows.map(
       (r) =>
-        `| ${r.name} | ${r.on.layout} | ${r.on.style} | ${f1(r.on.scriptPerSec)} | ${f1(r.on.taskPerSec)} | ` +
+        `| ${r.name} | ${r.replay ? 'replay' : 'hover'} | ${r.on.layout} | ${r.on.style} | ${f1(r.on.scriptPerSec)} | ${f1(r.on.taskPerSec)} | ` +
         `${r.on.longTasks + r.off.longTasks} | ${f1(r.off.taskPerSec)} | ${r.animsOn} → ${r.animsOff} | ${r.pass ? 'pass' : 'FAIL'} |`,
     ),
     '',
