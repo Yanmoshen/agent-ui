@@ -22,3 +22,26 @@ export { DebossText, type DebossTextProps } from './text/deboss-text';
 export { EmbossText, type EmbossTextProps, type EmbossMaterial } from './text/emboss-text';
 export { ExtrudeText, type ExtrudeTextProps } from './text/extrude-text';
 export { LongShadowText, type LongShadowTextProps } from './text/long-shadow-text';
+
+/* ---------- phase 4 · batch 2: entrances ---------- */
+export { graphemes, splitText, type SplitBy, type SplitToken } from './entrance/split';
+export {
+  type EntranceActions,
+  type EntranceBaseProps,
+  type EntranceState,
+  type EntranceTrigger,
+  type OneShotProps,
+} from './entrance/shared';
+export { Typewriter, type TypewriterProps, type CaretShape } from './entrance/typewriter';
+export { typewriterSteps, type TypeStep, type TypeTiming } from './entrance/typewriter-steps';
+export {
+  StaggerFade,
+  type StaggerFadeProps,
+  type EntranceDirection,
+} from './entrance/stagger-fade';
+export { BounceIn, type BounceInProps } from './entrance/bounce-in';
+export { WaveText, type WaveTextProps } from './entrance/wave-text';
+export { FlipIn, type FlipInProps } from './entrance/flip-in';
+export { LineReveal, type LineRevealProps } from './entrance/line-reveal';
+export { TrackingExpand, type TrackingExpandProps } from './entrance/tracking-expand';
+export { WeightBreathe, type WeightBreatheProps } from './entrance/weight-breathe';

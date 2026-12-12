@@ -1,0 +1,260 @@
+/*
+ * agent-ui effects — entrance effects (phase 4, batch 2).
+ *
+ * Split text: `.aui-fx-u` units inside `.aui-fx-g` groups that never wrap inside, all
+ * aria-hidden next to one visually hidden copy (`.aui-fx-sr`). Units are laid out from
+ * the start and only invisible, so nothing shifts. `data-state` on the root drives the
+ * one-shot entrances: `idle` and `play` hide the units (the Web Animations the effect
+ * starts on `play` override that), `done` shows them; the base styles equal the last
+ * keyframe, so the hand-over changes nothing on screen. The loops (WaveText,
+ * WeightBreathe) are Web Animations too, paused from script; the caret blink is CSS,
+ * held by `[data-paused]`. Reduced motion shows the final text.
+ */
+
+/* ---------- theme defaults ---------- */
+:root,
+:host,
+.light,
+[data-theme='light'] {
+  --aui-fx-accent: #d9a23a;
+  --aui-fx-glint: #f0c04f;
+}
+:root.dark,
+:root[data-theme='dark'],
+.dark,
+[data-theme='dark'] {
+  --aui-fx-accent: #f2c75c;
+  --aui-fx-glint: #fff1c7;
+}
+
+@layer components {
+  /* ================= shared ================= */
+
+  .aui-fx-enter {
+    color: var(--fx-color, var(--aui-fx-gold));
+  }
+  .aui-fx-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+    user-select: none;
+  }
+  .aui-fx-g {
+    white-space: nowrap;
+  }
+  .aui-fx-u {
+    display: inline-block;
+    white-space: pre;
+    /* the identity, not `none`: the end of every animation, so dropping one (done) keeps
+       the same containing block and costs no layout */
+    transform: translate(0, 0);
+  }
+  /* hidden until played; the entrance's animations take over from here */
+  .aui-fx-enter:is([data-state='idle'], [data-state='play']):not(.aui-fx-type) .aui-fx-u {
+    opacity: 0;
+  }
+
+  /* ================= 2 StaggerFade ================= */
+
+  /* with blur: a still-blurred copy of the characters in the same grid cell, over the
+     sharp ones; the entrance fades it out while the sharp ones fade in */
+  .aui-fx-stagger[data-blur] .aui-fx-stagger-stack {
+    display: inline-grid;
+  }
+  .aui-fx-stagger[data-blur] :is(.aui-fx-stagger-sharp, .aui-fx-stagger-soft) {
+    grid-area: 1 / 1;
+  }
+  .aui-fx-stagger-soft {
+    user-select: none;
+  }
+  .aui-fx-stagger-soft .aui-fx-u {
+    filter: blur(var(--fx-blur, 8px));
+    opacity: 0;
+  }
+
+  /* ================= 3 BounceIn · 5 FlipIn ================= */
+
+  .aui-fx-bounce .aui-fx-u {
+    transform-origin: 50% 100%;
+  }
+  .aui-fx-flip .aui-fx-u {
+    backface-visibility: hidden;
+  }
+
+  /* ================= 4 WaveText · 8 WeightBreathe: overlays ================= */
+
+  /* decorative copies of a unit's character, stacked on it; their opacity animates */
+  :is(.aui-fx-wave, .aui-fx-weight) .aui-fx-u {
+    position: relative;
+  }
+  .aui-fx-ov {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    user-select: none;
+    pointer-events: none;
+  }
+  .aui-fx-wave-glint {
+    color: var(--fx-glint-color, var(--aui-fx-glint));
+  }
+  /* a fixed stroke in the text colour, half and full of the bold look's extra width */
+  .aui-fx-weight-half {
+    -webkit-text-stroke: calc(var(--fx-sw-max, 0.06em) / 2) currentColor;
+  }
+  .aui-fx-weight-full {
+    -webkit-text-stroke: var(--fx-sw-max, 0.06em) currentColor;
+  }
+
+  /* ================= 6 LineReveal ================= */
+
+  .aui-fx-lines-stack {
+    display: grid;
+  }
+  .aui-fx-lines-measure,
+  .aui-fx-lines-list {
+    grid-area: 1 / 1;
+    min-width: 0;
+  }
+  /* the hidden copy holds the box and gives the line breaks */
+  .aui-fx-lines-measure {
+    visibility: hidden;
+  }
+  .aui-fx-line {
+    display: block;
+    white-space: pre;
+  }
+  /* each line's own window: clips the side the line comes from, not the others */
+  .aui-fx-line-clip {
+    display: inline-block;
+    vertical-align: top;
+    clip-path: inset(0 -0.6em);
+  }
+  .aui-fx-lines:is([data-direction='left'], [data-direction='right']) .aui-fx-line-clip {
+    clip-path: inset(-0.3em 0);
+  }
+  .aui-fx-lines .aui-fx-u {
+    position: relative;
+  }
+  /* the wipe: a thin gold line on the leading edge that draws in, then fades */
+  .aui-fx-lines[data-wipe] .aui-fx-u::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: max(1px, 0.05em);
+    background: var(--fx-wipe, var(--aui-fx-accent));
+    transform-origin: 0 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .aui-fx-lines[data-wipe][data-direction='down'] .aui-fx-u::before {
+    inset: auto 0 0 0;
+  }
+  .aui-fx-lines[data-wipe][data-direction='left'] .aui-fx-u::before {
+    inset: 0 auto 0 0;
+    width: max(1px, 0.05em);
+    height: auto;
+  }
+  .aui-fx-lines[data-wipe][data-direction='right'] .aui-fx-u::before {
+    inset: 0 0 0 auto;
+    width: max(1px, 0.05em);
+    height: auto;
+  }
+  /* ================= 1 Typewriter ================= */
+
+  .aui-fx-type-stack {
+    display: inline-grid;
+    position: relative;
+  }
+  .aui-fx-type-layer {
+    grid-area: 1 / 1;
+  }
+  /* a unit shows once --fx-n (units typed, set on its layer) passes its index */
+  .aui-fx-type .aui-fx-u {
+    opacity: clamp(0, calc(var(--fx-n, 0) - var(--i, 0)), 1);
+  }
+  /* one caret, moved by transform to spots measured on mount and resize */
+  .aui-fx-caret {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 1.2em;
+    pointer-events: none;
+    animation: aui-fx-blink var(--fx-blink, 1000ms) linear infinite;
+  }
+  .aui-fx-caret::before {
+    content: '';
+    position: absolute;
+    left: 0.03em;
+    top: 12%;
+    bottom: 12%;
+    width: max(2px, 0.07em);
+    border-radius: 1px;
+    background: var(--fx-caret, var(--aui-fx-accent));
+  }
+  .aui-fx-type[data-caret='block'] .aui-fx-caret::before {
+    width: 0.55em;
+    opacity: 0.5;
+  }
+  .aui-fx-type[data-caret='underline'] .aui-fx-caret::before {
+    top: auto;
+    bottom: 4%;
+    width: 0.6em;
+    height: max(2px, 0.07em);
+  }
+  /* solid while keys are moving, blinking while it waits */
+  .aui-fx-type[data-busy] .aui-fx-caret {
+    animation: none;
+  }
+  .aui-fx-type[data-caret-off] .aui-fx-caret {
+    visibility: hidden;
+    animation: none;
+  }
+  @keyframes aui-fx-blink {
+    0%,
+    42% {
+      opacity: 1;
+    }
+    50%,
+    92% {
+      opacity: 0;
+    }
+    100% {
+      opacity: 1;
+    }
+  }
+
+  /* ================= paused (off-screen, hidden tab) ================= */
+
+  /* the caret blink (the loops are Web Animations, paused from script);
+     !important: each effect's animation shorthand is more specific and resets it */
+  .aui-fx-enter[data-paused] *,
+  .aui-fx-enter[data-paused] *::before,
+  .aui-fx-enter[data-paused] *::after {
+    animation-play-state: paused !important;
+  }
+
+  /* ================= reduced motion: the final text at once ================= */
+
+  @media (prefers-reduced-motion: reduce) {
+    .aui-fx-enter *,
+    .aui-fx-enter *::before,
+    .aui-fx-enter *::after {
+      animation: none !important;
+    }
+    .aui-fx-enter:not(.aui-fx-type) .aui-fx-u {
+      opacity: 1 !important;
+    }
+    .aui-fx-enter .aui-fx-ov,
+    .aui-fx-enter .aui-fx-stagger-soft .aui-fx-u,
+    .aui-fx-lines .aui-fx-u::before {
+      opacity: 0 !important;
+    }
+  }
+}

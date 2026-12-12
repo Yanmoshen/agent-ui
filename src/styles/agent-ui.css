@@ -13,6 +13,7 @@
 @import './navigation.css';
 @import './layout.css';
 @import './effects.css';
+@import './effects-entrance.css';
 
 @source '../components';
 @source '../effects';

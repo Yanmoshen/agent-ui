@@ -103,6 +103,17 @@ Text effects: `FoilText`, `ShineText`, `GlowText`, `OutlineText`, `DebossText`, 
 text for selection and screen readers, and pauses looping animation off-screen, in hidden
 tabs and under reduced motion (`useMotionGate`). See Storybook → Effects.
 
+Entrance effects: `Typewriter`, `StaggerFade`, `BounceIn`, `WaveText`, `FlipIn`, `LineReveal`,
+`TrackingExpand`, `WeightBreathe`. They split the text into graphemes (or words with
+`split="word"`), keep a visually hidden copy for screen readers and reserve the final box
+from the start. One-shots take `trigger="mount" | "inView" | "manual"`, replay on a new
+`playKey` or `actionRef.current.replay()` and call `onComplete`; timings are in ms.
+
+```tsx
+<Typewriter strings={['写周报', '改简历', '回邮件']} />
+<StaggerFade as="h2" trigger="inView">今天也要闪闪发光</StaggerFade>
+```
+
 ## Development
 
 ```bash
@@ -113,5 +124,5 @@ pnpm lint             # ESLint + Prettier check
 pnpm typecheck
 pnpm build            # dist/index.js, dist/effects/index.js, dist/*.d.ts, dist/agent-ui.css, dist/theme.css
 pnpm build-storybook  # static Storybook in storybook-static/
-node scripts/perf-effects.mjs --prefix effects-text- --out .perf/report.md  # effect perf (CDP, 4× CPU)
+node scripts/perf-effects.mjs --prefix effects-text- --out .perf/report.md  # effect perf (CDP, 4× CPU; entrances: --prefix effects-entrance-)
 ```
