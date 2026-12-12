@@ -4,3 +4,4 @@ coverage
 design
 .screenshots
 pnpm-lock.yaml
+.perf
