@@ -3,6 +3,9 @@
  * effect on a light and a dark stage at review size; `stageArgTypes` adds the story-only
  * controls for the sample text and its size.
  */
+import { RotateCcw } from 'lucide-react';
+import * as React from 'react';
+import { Button } from '../components/button/button';
 import { cn } from '../lib/cn';
 import { Stage } from './story-kit';
 
@@ -82,3 +85,73 @@ export function ExampleThemes({ children }: { children: () => React.ReactNode })
     </div>
   );
 }
+
+/** The 重播 button the entrance stories share (the perf script clicks `[data-fx-replay]`). */
+export function ReplayButton({ onClick, label = '重播' }: { onClick: () => void; label?: string }) {
+  return (
+    <Button variant="soft" size="sm" data-fx-replay="" onClick={onClick}>
+      <RotateCcw />
+      {label}
+    </Button>
+  );
+}
+
+/** Entrance stage args: the same story-only controls, at entrance sizes (36–64 px). */
+export const enterArgs: StageArgs = { text: '金色的字逐一入场', fontSize: 52, fontWeight: 750 };
+
+/**
+ * An entrance on a light and a dark stage, under a 重播 button. `children` gets the
+ * current `playKey`; pass it to the effect so the button replays it.
+ */
+export function EnterThemes({
+  fontSize,
+  fontWeight,
+  className,
+  children,
+}: {
+  fontSize: number;
+  fontWeight: number;
+  className?: string;
+  children: (playKey: number) => React.ReactNode;
+}) {
+  const [playKey, setPlayKey] = React.useState(0);
+  return (
+    <div className="flex flex-col items-start gap-[12px]">
+      <ReplayButton onClick={() => setPlayKey((k) => k + 1)} />
+      <div className="w-full">
+        <FxThemes fontSize={fontSize} fontWeight={fontWeight} className={className}>
+          {() => children(playKey)}
+        </FxThemes>
+      </div>
+    </div>
+  );
+}
+
+/** Examples with a shared 重播 button. */
+export function EnterExamples({ children }: { children: (playKey: number) => React.ReactNode }) {
+  const [playKey, setPlayKey] = React.useState(0);
+  return (
+    <div className="flex flex-col items-start gap-[12px]">
+      <ReplayButton onClick={() => setPlayKey((k) => k + 1)} />
+      <div className="w-full">
+        <ExampleThemes>{() => children(playKey)}</ExampleThemes>
+      </div>
+    </div>
+  );
+}
+
+/** Controls shared by the one-shot entrances. */
+export const oneShotArgTypes = {
+  trigger: { control: 'inline-radio', options: ['mount', 'inView', 'manual'] },
+  delay: { control: { type: 'range', min: 0, max: 2000, step: 50 } },
+  color: { control: 'color' },
+  as: { control: false },
+  playKey: { control: false },
+  actionRef: { control: false },
+} as const;
+
+export const splitArgType = { control: 'inline-radio', options: ['char', 'word'] } as const;
+export const easingArgType = {
+  control: 'select',
+  options: ['smooth', 'out', 'inOut', 'back', 'linear'],
+} as const;

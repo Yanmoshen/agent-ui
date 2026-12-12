@@ -11,7 +11,13 @@ const preview: Preview = {
     backgrounds: { disable: true },
     options: {
       storySort: {
-        order: ['Showcase', 'Foundations', 'Components', 'Effects', ['Overview', 'Text']],
+        order: [
+          'Showcase',
+          'Foundations',
+          'Components',
+          'Effects',
+          ['Overview', 'Text', 'Entrance', ['Overview']],
+        ],
       },
     },
   },
