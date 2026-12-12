@@ -18,6 +18,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./effects": {
+      "types": "./dist/effects/index.d.ts",
+      "import": "./dist/effects/index.js"
+    },
     "./styles.css": "./dist/agent-ui.css",
     "./agent-ui.css": "./dist/agent-ui.css",
     "./theme.css": "./dist/theme.css",

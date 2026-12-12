@@ -1,0 +1,323 @@
+/*
+ * agent-ui effects — text effects (phase 4, batch 1).
+ *
+ * Each effect stacks copies of its text in one inline-grid cell: decorative copies are
+ * aria-hidden and unselectable, one `.aui-fx-face` is the real text. Props reach these
+ * rules as `--fx-*` custom properties on the root; the `--aui-fx-*` tokens below are
+ * the theme defaults. Animations touch only background-position, opacity and transform.
+ * `[data-paused]` (set while off-screen or in a hidden tab) holds every animation, and
+ * reduced motion shows the static look.
+ */
+
+/* ---------- theme defaults (light) ---------- */
+:root,
+:host,
+.light,
+[data-theme='light'] {
+  /* text ramps deepen left to right; on the light page the deep ramp starts one step
+     deeper so its pale end still reads on #F6F4EF */
+  --aui-fx-ramp: linear-gradient(
+    90deg,
+    #e2b24c 0%,
+    #d2a03a 30%,
+    #b9861e 60%,
+    #9c6e12 82%,
+    #7e5509 100%
+  );
+  --aui-fx-ramp-light: linear-gradient(
+    90deg,
+    #edc765 0%,
+    #e2b24c 30%,
+    #d9a23a 60%,
+    #c99426 82%,
+    #b9861e 100%
+  );
+  --aui-fx-gold: #b9861e;
+  --aui-fx-hl: rgba(255, 249, 230, 0.9);
+  --aui-fx-shine-base: var(--color-fg-muted);
+  --aui-fx-shine: #d9a23a;
+  --aui-fx-glow: rgba(226, 178, 76, 0.75);
+  --aui-fx-paper: #f6f4ef;
+  --aui-fx-floor: #e7e1d3;
+  --aui-fx-press-shade: rgba(70, 52, 12, 0.5);
+  --aui-fx-press-light: rgba(255, 255, 255, 0.95);
+  --aui-fx-foil-shade: rgba(74, 46, 0, 0.6);
+  --aui-fx-relief-light: rgba(255, 255, 255, 0.95);
+  --aui-fx-relief-shade: rgba(70, 52, 12, 0.32);
+  --aui-fx-gold-light: rgba(255, 246, 214, 0.9);
+  --aui-fx-gold-shade: rgba(74, 46, 0, 0.55);
+  --aui-fx-drop: rgba(70, 52, 12, 0.22);
+  --aui-fx-side: #a8780f;
+  --aui-fx-long: rgba(143, 100, 16, 0.3);
+}
+
+/* ---------- dark ---------- */
+:root.dark,
+:root[data-theme='dark'],
+.dark,
+[data-theme='dark'] {
+  --aui-fx-ramp: linear-gradient(
+    90deg,
+    #f9e6ae 0%,
+    #edc765 30%,
+    #d9a23a 60%,
+    #b9861e 82%,
+    #8f6410 100%
+  );
+  --aui-fx-ramp-light: linear-gradient(
+    90deg,
+    #fbf0cf 0%,
+    #f6de9c 30%,
+    #edc765 60%,
+    #e2b24c 82%,
+    #d9a23a 100%
+  );
+  --aui-fx-gold: #e2b24c;
+  --aui-fx-hl: rgba(255, 252, 240, 0.85);
+  --aui-fx-shine-base: var(--color-fg-muted);
+  --aui-fx-shine: #ffe7a8;
+  --aui-fx-glow: rgba(226, 178, 76, 0.7);
+  --aui-fx-paper: #1c1a16;
+  --aui-fx-floor: #070605;
+  --aui-fx-press-shade: rgba(0, 0, 0, 0.9);
+  --aui-fx-press-light: rgba(255, 255, 255, 0.13);
+  --aui-fx-foil-shade: rgba(20, 12, 0, 0.75);
+  --aui-fx-relief-light: rgba(255, 255, 255, 0.16);
+  --aui-fx-relief-shade: rgba(0, 0, 0, 0.75);
+  --aui-fx-gold-light: rgba(255, 246, 214, 0.75);
+  --aui-fx-gold-shade: rgba(30, 18, 0, 0.7);
+  --aui-fx-drop: rgba(0, 0, 0, 0.6);
+  --aui-fx-side: #8f6410;
+  --aui-fx-long: rgba(0, 0, 0, 0.6);
+}
+
+@layer components {
+  /* ================= shared skeleton ================= */
+
+  .aui-fx-stack {
+    display: inline-grid;
+    position: relative;
+    isolation: isolate;
+    vertical-align: baseline;
+  }
+  .aui-fx-layer {
+    grid-area: 1 / 1;
+    display: block;
+  }
+  .aui-fx-deco {
+    user-select: none;
+    pointer-events: none;
+  }
+  /* fill (colour or gradient) clipped to the glyphs; a fixed shade per position */
+  .aui-fx-clip {
+    /* effects change the default through --fx-fill-base, never the background shorthand,
+       which would reset background-clip */
+    background: var(--fx-fill, var(--fx-fill-base, var(--aui-fx-ramp)));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+  }
+  /*
+   * A soft band that sweeps across the text (FoilText, ShineText). The band is a window:
+   * a decorative layer masked to a narrow slanted stripe. The window slides one way while
+   * the text inside slides back by the same amount, so the letters stay put and only the
+   * stripe travels. Both moves are transforms, which the compositor runs on its own: no
+   * repaint and no style work per frame. Travel ±75% keeps a band up to 50% wide off the
+   * text at both ends; the stack clips the travelling box so it adds no scroll overflow.
+   */
+  .aui-fx-sweep-stack {
+    overflow: clip;
+    overflow-clip-margin: 0.2em;
+  }
+  .aui-fx-sweep {
+    --fx-band-mask: linear-gradient(
+      var(--fx-angle, 105deg),
+      transparent calc(50% - var(--fx-band, 22%) / 2),
+      #000 50%,
+      transparent calc(50% + var(--fx-band, 22%) / 2)
+    );
+    -webkit-mask-image: var(--fx-band-mask);
+    mask-image: var(--fx-band-mask);
+    transform: translateX(var(--fx-rest, -75%));
+  }
+  .aui-fx-sweep-text {
+    display: block;
+    color: var(--fx-band-color);
+    -webkit-text-fill-color: var(--fx-band-color);
+    transform: translateX(calc(var(--fx-rest, -75%) * -1));
+  }
+  @keyframes aui-fx-window {
+    from {
+      transform: translateX(-75%);
+    }
+    to {
+      transform: translateX(75%);
+    }
+  }
+  @keyframes aui-fx-window-text {
+    from {
+      transform: translateX(75%);
+    }
+    to {
+      transform: translateX(-75%);
+    }
+  }
+
+  /* ================= 1 FoilText ================= */
+
+  .aui-fx-foil {
+    --fx-band-color: var(--fx-hl, var(--aui-fx-hl));
+    /* resting place (animate off, reduced motion): a soft highlight on the left third */
+    --fx-rest: -20%;
+  }
+  .aui-fx-foil[data-animate] .aui-fx-sweep {
+    animation: aui-fx-window var(--fx-speed, 5s) linear infinite;
+  }
+  .aui-fx-foil[data-animate] .aui-fx-sweep-text {
+    animation: aui-fx-window-text var(--fx-speed, 5s) linear infinite;
+  }
+
+  /* ================= 2 ShineText ================= */
+
+  .aui-fx-shine-face {
+    color: var(--fx-color, var(--aui-fx-shine-base));
+  }
+  .aui-fx-shine {
+    /* moved by the Web Animations API; at rest the band waits off the left edge */
+    --fx-band-color: var(--fx-shine, var(--aui-fx-shine));
+  }
+
+  /* ================= 3 GlowText ================= */
+
+  .aui-fx-glow-halo {
+    --fx-g: var(--fx-glow, var(--aui-fx-glow));
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    text-shadow:
+      0 0 calc(var(--fx-r, 16px) * 0.25) var(--fx-g),
+      0 0 calc(var(--fx-r, 16px) * 0.5) var(--fx-g),
+      0 0 var(--fx-r, 16px) var(--fx-g),
+      0 0 calc(var(--fx-r, 16px) * 2) var(--fx-g);
+    opacity: var(--fx-i, 0.85);
+  }
+  .aui-fx-glow[data-breathe] .aui-fx-glow-halo {
+    will-change: opacity;
+    animation: aui-fx-breathe var(--fx-speed, 3.2s) ease-in-out infinite;
+  }
+  @keyframes aui-fx-breathe {
+    50% {
+      opacity: calc(var(--fx-i, 0.85) * (1 - var(--fx-depth, 0.55)));
+    }
+  }
+
+  /* ================= 4 OutlineText ================= */
+
+  .aui-fx-outline .aui-fx-layer {
+    /* room for the stroke so the hover clip never cuts it */
+    padding-inline: var(--fx-sw, 1.5px);
+  }
+  .aui-fx-outline-face {
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    -webkit-text-stroke: var(--fx-sw, 1.5px) var(--fx-stroke, var(--aui-fx-gold));
+  }
+  .aui-fx-outline[data-gradient] .aui-fx-outline-face {
+    background: var(--fx-stroke-grad);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-stroke-color: transparent;
+    -webkit-text-fill-color: var(--fx-hollow, var(--color-page));
+  }
+  /* the fill copy sits in a clip that slides in from the left while the copy slides the
+     other way, so the letters stay put: two transforms, no layout */
+  .aui-fx-outline-fill {
+    overflow: hidden;
+    transform: translateX(-101%);
+    transition: transform var(--fx-dur, 0.6s) var(--ease-smooth);
+  }
+  .aui-fx-outline-fill-text {
+    display: block;
+    transform: translateX(101%);
+    transition: transform var(--fx-dur, 0.6s) var(--ease-smooth);
+  }
+  .aui-fx-outline[data-fill]:is(:hover, :focus-visible, :focus-within) .aui-fx-outline-fill,
+  .aui-fx-outline[data-fill]:is(:hover, :focus-visible, :focus-within) .aui-fx-outline-fill-text {
+    /* translateX(0), not none: dropping the transform would change the containing block
+       and cost a layout */
+    transform: translateX(0);
+  }
+
+  /* ================= 5 DebossText · 6 EmbossText ================= */
+
+  .aui-fx-relief {
+    filter: var(--fx-filter);
+  }
+  .aui-fx-deboss {
+    --fx-fill-base: var(--aui-fx-floor);
+  }
+  .aui-fx-deboss .aui-fx-flood-shade {
+    flood-color: var(--fx-shade, var(--aui-fx-press-shade));
+  }
+  .aui-fx-deboss[data-foil] .aui-fx-flood-shade {
+    flood-color: var(--fx-shade, var(--aui-fx-foil-shade));
+  }
+  .aui-fx-deboss .aui-fx-flood-light {
+    flood-color: var(--fx-light, var(--aui-fx-press-light));
+  }
+
+  .aui-fx-emboss-paper {
+    --fx-fill-base: var(--aui-fx-paper);
+  }
+  .aui-fx-emboss-paper .aui-fx-flood-light {
+    flood-color: var(--fx-light, var(--aui-fx-relief-light));
+  }
+  .aui-fx-emboss-paper .aui-fx-flood-shade {
+    flood-color: var(--fx-shade, var(--aui-fx-relief-shade));
+  }
+  .aui-fx-emboss-gold .aui-fx-flood-light {
+    flood-color: var(--fx-light, var(--aui-fx-gold-light));
+  }
+  .aui-fx-emboss-gold .aui-fx-flood-shade {
+    flood-color: var(--fx-shade, var(--aui-fx-gold-shade));
+  }
+  .aui-fx-emboss .aui-fx-flood-drop {
+    flood-color: var(--fx-drop, var(--aui-fx-drop));
+  }
+
+  /* ================= 7 ExtrudeText ================= */
+
+  .aui-fx-extrude-sides,
+  .aui-fx-long-shadow {
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    text-shadow: var(--fx-shadow);
+  }
+  .aui-fx-extrude[data-tilt] .aui-fx-stack {
+    /* same transform functions at rest and on hover, so the change never relayouts */
+    transform: perspective(var(--fx-persp, 600px)) rotateX(0deg) rotateY(0deg);
+    transition: transform 0.45s var(--ease-smooth);
+  }
+  .aui-fx-extrude[data-tilt]:hover .aui-fx-stack {
+    transform: perspective(var(--fx-persp, 600px)) rotateX(var(--fx-rx)) rotateY(var(--fx-ry));
+  }
+
+  /* ================= paused (off-screen, hidden tab) ================= */
+
+  /* last, so it beats each effect's animation shorthand */
+  .aui-fx[data-paused] .aui-fx-layer,
+  .aui-fx[data-paused] .aui-fx-layer * {
+    animation-play-state: paused;
+  }
+
+  /* ================= reduced motion: the static final look ================= */
+
+  @media (prefers-reduced-motion: reduce) {
+    .aui-fx .aui-fx-layer,
+    .aui-fx .aui-fx-layer *,
+    .aui-fx .aui-fx-stack {
+      animation: none !important;
+      transition-duration: 0s !important;
+    }
+  }
+}

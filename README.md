@@ -86,6 +86,23 @@ The type stack starts with Inter and falls back to system and CJK fonts (`PingFa
 | `focus-ring`                         | 2px ink outline on `:focus-visible`                                                                   |
 | `nums`                               | Tabular figures                                                                                       |
 
+## Effects
+
+Decorative effects ship as a separate entry, so apps that never use them do not bundle
+them. Their styles are already in `agent-ui/styles.css` and `agent-ui/theme.css`.
+
+```tsx
+import { FoilText, ShineText } from 'agent-ui/effects';
+
+<FoilText as="h1">年度金卡会员</FoilText>
+<ShineText>思考中…</ShineText>
+```
+
+Text effects: `FoilText`, `ShineText`, `GlowText`, `OutlineText`, `DebossText`, `EmbossText`,
+`ExtrudeText`, `LongShadowText`. Each takes `as` and `className`, keeps one real copy of the
+text for selection and screen readers, and pauses looping animation off-screen, in hidden
+tabs and under reduced motion (`useMotionGate`). See Storybook → Effects.
+
 ## Development
 
 ```bash
@@ -94,6 +111,7 @@ pnpm storybook        # http://localhost:6006 — light/dark switch in the toolb
 pnpm test             # Vitest + Testing Library (jsdom)
 pnpm lint             # ESLint + Prettier check
 pnpm typecheck
-pnpm build            # dist/index.js, dist/*.d.ts, dist/agent-ui.css, dist/theme.css
+pnpm build            # dist/index.js, dist/effects/index.js, dist/*.d.ts, dist/agent-ui.css, dist/theme.css
 pnpm build-storybook  # static Storybook in storybook-static/
+node scripts/perf-effects.mjs --prefix effects-text- --out .perf/report.md  # effect perf (CDP, 4× CPU)
 ```

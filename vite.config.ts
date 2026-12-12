@@ -31,9 +31,13 @@ export default defineConfig({
   ],
   build: {
     lib: {
-      entry: resolve(import.meta.dirname, 'src/index.ts'),
+      // Two entries: the components, and the decorative effects (agent-ui/effects).
+      entry: {
+        index: resolve(import.meta.dirname, 'src/index.ts'),
+        'effects/index': resolve(import.meta.dirname, 'src/effects/index.ts'),
+      },
       formats: ['es'],
-      fileName: 'index',
+      fileName: (_format, entryName) => `${entryName}.js`,
       cssFileName: 'agent-ui',
     },
     cssCodeSplit: false,
