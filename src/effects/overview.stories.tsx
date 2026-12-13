@@ -4,6 +4,11 @@ import { ReplayButton } from '../showcase/effects-kit';
 import { Stage } from '../showcase/story-kit';
 import {
   CelebrateButton,
+  ChampagneProgress,
+  GoldStamp,
+  InkText,
+  PourText,
+  WaxSeal,
   CursorTrail,
   DustText,
   GoldDust,
@@ -143,6 +148,81 @@ export const Particles: Story = {
           </Stage>
           <Stage theme="dark">
             <ParticleGrid playKey={k} />
+          </Stage>
+        </div>
+      </div>
+    );
+  },
+};
+
+/* ---------- batch 10: story effects ---------- */
+/** The progress bar fills in random steps on each replay, as in the sample's import demo. */
+function useFill(playKey: number) {
+  const [v, setV] = React.useState(0);
+  React.useEffect(() => {
+    let x = 0,
+      timer = 0;
+    const step = () => {
+      x = Math.min(100, x + 4 + Math.random() * 13);
+      setV(x);
+      if (x < 100) timer = window.setTimeout(step, 260 + Math.random() * 380);
+    };
+    timer = window.setTimeout(() => {
+      setV(0);
+      timer = window.setTimeout(step, 500);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [playKey]);
+  return v;
+}
+
+function StoryGrid({ playKey }: { playKey: number }) {
+  const v = useFill(playKey);
+  return (
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(340px,1fr))] gap-[12px]">
+      <Tile zh="斟酒入字" en="PourText">
+        <PourText playKey={playKey} duration={18} className="w-full" />
+      </Tile>
+      <Tile zh="水墨书写" en="InkText">
+        <InkText playKey={playKey} className="w-full" />
+      </Tile>
+      <Tile zh="香槟进度条" en="ChampagneProgress">
+        <ChampagneProgress value={v} label="正在导入" className="w-[92%]!" />
+      </Tile>
+      <Tile zh="烫金盖章" en="GoldStamp">
+        <GoldStamp playKey={playKey} size={96} centerText="优">
+          <div className="fx-doc">
+            <h4>荣誉证书</h4>
+            <i style={{ width: '80%' }} />
+            <i />
+            <i style={{ width: '64%' }} />
+            <i style={{ width: '90%' }} />
+            <span className="fx-sign">签章处</span>
+          </div>
+        </GoldStamp>
+      </Tile>
+      <Tile zh="火漆封缄" en="WaxSeal">
+        <WaxSeal key={playKey} monogram="A">
+          <p className="m-0 text-[13px]">展信佳。</p>
+        </WaxSeal>
+      </Tile>
+    </div>
+  );
+}
+
+/** The five story effects, on the light page and on the dark page. */
+export const Story: Story = {
+  render: function Render() {
+    const [k, setK] = React.useState(0);
+    return (
+      <div className="flex flex-col items-start gap-[12px]">
+        <ReplayButton onClick={() => setK((x) => x + 1)} />
+        <div className="flex w-full flex-col gap-[16px]">
+          <Stage theme="light">
+            <StoryGrid playKey={k} />
+          </Stage>
+          <Stage theme="dark">
+            <StoryGrid playKey={k} />
           </Stage>
         </div>
       </div>

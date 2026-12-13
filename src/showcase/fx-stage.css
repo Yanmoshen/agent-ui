@@ -78,3 +78,41 @@
   transform: translateY(-4px);
   box-shadow: var(--shadow-elev-2);
 }
+
+/* ---------- story effects (batch 10): the sample's certificate paper ---------- */
+.fx-doc {
+  position: relative;
+  width: 300px;
+  height: 230px;
+  border-radius: 6px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9 .06' numOctaves='2' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .32 0 0 0 0 .18 .55 0 0 0 -.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, #fffdf7, #f6efdf);
+  box-shadow:
+    0 1px 2px rgba(70, 52, 12, 0.12),
+    0 12px 28px -12px rgba(70, 52, 12, 0.38);
+  padding: 20px 22px;
+  color: #6e685c;
+  font-size: 11px;
+}
+.fx-doc h4 {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #3a3226;
+  letter-spacing: 0.08em;
+}
+.fx-doc i {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(70, 52, 12, 0.1);
+  margin: 7px 0;
+}
+.fx-doc .fx-sign {
+  position: absolute;
+  right: 22px;
+  bottom: 14px;
+  font-size: 11px;
+  color: #a39c8e;
+}

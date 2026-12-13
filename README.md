@@ -114,6 +114,33 @@ from the start. One-shots take `trigger="mount" | "inView" | "manual"`, replay o
 <StaggerFade as="h2" trigger="inView">今天也要闪闪发光</StaggerFade>
 ```
 
+Gold-dust particles: `GoldDust`, `CursorTrail`, `HoverSplash`, `DustText`, and `Celebrate`
+(`useCelebrate()` gives `burst()` / `shower()`; `CelebrateButton` bursts on click). They
+share one canvas particle engine with a single animation loop, a particle cap and a DPR
+cap of 2; canvases are decorative (`aria-hidden`) and the loop stops when nothing moves.
+
+Story effects: `PourText` (wine poured into glass letters), `InkText` (brush strokes in
+real stroke order, then gold leaf), `ChampagneProgress` (a `role="progressbar"` that fills
+with champagne and pops its cork at 100), `GoldStamp` (a seal pressed onto its children)
+and `WaxSeal` (an envelope sealed with wax; controlled `open` / `onOpenChange`). They run
+on one shared player that advances only while on screen in a visible tab; reduced motion
+shows the final state. One-shots replay on a new `playKey` (or their `actionRef`) and call
+`onComplete`.
+
+```tsx
+<PourText text="干杯" wine="rose" />
+<InkText text="墨韵流金" />
+<ChampagneProgress value={progress} label="正在导入" />
+```
+
+`InkText` gets stroke order from `agent-ui/effects/strokes`: data for about 9,500 common
+Chinese characters, split into 100 chunks that load on demand (only the chunk a character
+falls in), with no network access. Characters without data are drawn as a whole-glyph ink
+blot. Pass `getStrokes` to use your own source; `getStrokes` from `agent-ui/effects/strokes`
+returns `{ strokes, medians }` or `null`. The data comes from Make Me a Hanzi via
+`hanzi-writer-data` and is under the Arphic Public License (see `NOTICE`; the license text
+ships in `dist/effects/strokes/ARPHICPL.TXT`).
+
 ## Development
 
 ```bash
@@ -122,7 +149,12 @@ pnpm storybook        # http://localhost:6006 — light/dark switch in the toolb
 pnpm test             # Vitest + Testing Library (jsdom)
 pnpm lint             # ESLint + Prettier check
 pnpm typecheck
-pnpm build            # dist/index.js, dist/effects/index.js, dist/*.d.ts, dist/agent-ui.css, dist/theme.css
+pnpm build            # dist/index.js, dist/effects/index.js, dist/effects/strokes/, dist/*.d.ts, dist/agent-ui.css, dist/theme.css
 pnpm build-storybook  # static Storybook in storybook-static/
 node scripts/perf-effects.mjs --prefix effects-text- --out .perf/report.md  # effect perf (CDP, 4× CPU; entrances: --prefix effects-entrance-)
 ```
+
+The stroke-order chunks in `src/effects/strokes/data/` are generated, not committed:
+`scripts/build-strokes.mjs` writes them from the `hanzi-writer-data` dev dependency, and
+`dev`, `storybook`, `build`, `test` and `typecheck` run it first (it skips the work when
+the data is up to date).
