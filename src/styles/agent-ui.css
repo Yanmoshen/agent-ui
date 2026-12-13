@@ -20,6 +20,7 @@
 @import './effects-stroke.css';
 @import './effects-pointer.css';
 @import './effects-hover.css';
+@import './effects-follow.css';
 
 @source '../components';
 @source '../effects';

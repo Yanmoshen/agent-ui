@@ -208,3 +208,31 @@ export {
   type Insets as HighlightInsets,
   type Padding as HighlightPadding,
 } from './hover/highlight-math';
+
+/* ---------- phase 4 · batch 7: pointer-following hover ---------- */
+export {
+  entrySide,
+  magnetPull,
+  sideVector,
+  stackPose,
+  tiltAngles,
+  type Side,
+  type StackLayout,
+  type StackOptions,
+  type StackPose,
+} from './follow/math';
+export { Tilt3D, type Tilt3DLayerProps, type Tilt3DProps } from './follow/tilt-3d';
+export { Magnetic, type MagneticProps } from './follow/magnetic';
+export { Spotlight, type SpotlightProps } from './follow/spotlight';
+export { Magnifier, type MagnifierProps } from './follow/magnifier';
+export {
+  FlipCard,
+  flipTurn,
+  type FlipAxis,
+  type FlipCardProps,
+  type FlipDirection,
+  type FlipTrigger,
+} from './follow/flip-card';
+export { HoverReveal, type HoverRevealProps, type RevealDirection } from './follow/hover-reveal';
+export { CardStack, type CardStackProps } from './follow/card-stack';
+export { HoverRipple, type HoverRippleProps, type RippleOn } from './follow/hover-ripple';

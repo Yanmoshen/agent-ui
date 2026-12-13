@@ -17,7 +17,8 @@ ${read('effects-story.css')}
 ${read('effects-transform.css')}
 ${read('effects-stroke.css')}
 ${read('effects-pointer.css')}
-${read('effects-hover.css')}`;
+${read('effects-hover.css')}
+${read('effects-follow.css')}`;
 const header = `/*
  * agent-ui/theme.css — for projects that already use Tailwind CSS v4:
  *

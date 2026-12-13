@@ -1,0 +1,831 @@
+/*
+ * agent-ui effects — pointer-following hover effects (phase 4, batch 7).
+ *
+ * Tilt3D, Magnetic, Spotlight and Magnifier are written from the shared frame loop of the
+ * pointer effects (src/effects/follow): a few custom properties on the root per frame,
+ * only while the pointer is near or a spring settles. FlipCard, HoverReveal and CardStack
+ * flip a data attribute per event and the CSS below eases the rest (registered custom
+ * properties for the flip and the reveal); HoverRipple animates pooled rings with the Web
+ * Animations API. Only transform, opacity, background-position, masks and custom
+ * properties change; decorative layers have a z-index (their own stacking context), and
+ * script-written opacities stay under 1, so nothing is laid out while they move.
+ */
+
+@property --fx-fc {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+@property --fx-rv {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+@property --fx-rvi {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+/* ---------- theme defaults (light) ---------- */
+:root,
+:host,
+.light,
+[data-theme='light'] {
+  --aui-fx-ease-flip: cubic-bezier(0.32, 1.18, 0.48, 1);
+  --aui-fx-ease-spring: cubic-bezier(0.3, 1.32, 0.5, 1);
+
+  --aui-fx-hp-sh-1: rgba(70, 52, 12, 0.12);
+  --aui-fx-hp-sh-2: rgba(70, 52, 12, 0.13);
+  --aui-fx-hp-sh-3: rgba(70, 52, 12, 0.18);
+  --aui-fx-hp-sh-gold: rgba(226, 178, 76, 0.24);
+
+  --aui-fx-hp-glare: rgba(255, 252, 240, 0.8);
+  --aui-fx-hp-glare-gold: rgba(243, 213, 138, 0.42);
+  --aui-fx-hp-foil-gold: rgba(237, 199, 101, 0.36);
+  --aui-fx-hp-foil-core: rgba(255, 250, 232, 0.66);
+  --aui-fx-hp-rim: rgba(217, 162, 58, 0.36);
+
+  --aui-fx-hp-light: #e2b24c;
+  --aui-fx-hp-light-hi: #fff1c4;
+  --aui-fx-hp-mag-hi: rgba(255, 250, 230, 0.62);
+
+  --aui-fx-hp-ring: conic-gradient(
+    from 215deg,
+    #8f6410,
+    #f9e6ae 10%,
+    #c99426 22%,
+    #fff6d8 34%,
+    #9c6e12 48%,
+    #edc765 62%,
+    #6f4c08 76%,
+    #f3d58a 88%,
+    #8f6410
+  );
+  --aui-fx-hp-lens-hi: rgba(255, 255, 255, 0.72);
+  --aui-fx-hp-lens-shade: rgba(36, 24, 4, 0.32);
+
+  --aui-fx-hp-fc-shade: rgba(28, 20, 4, 0.9);
+
+  --aui-fx-hp-scrim-1: rgba(30, 20, 3, 0.92);
+  --aui-fx-hp-scrim-2: rgba(84, 56, 8, 0.62);
+  --aui-fx-hp-scrim-3: rgba(201, 148, 38, 0.2);
+  --aui-fx-hp-rv-ink: #fff8e6;
+  --aui-fx-hp-rv-line: linear-gradient(90deg, #f9e6ae, #e2b24c 40%, rgba(226, 178, 76, 0));
+
+  --aui-fx-hp-rip: #d9a23a;
+}
+
+/* ---------- dark ---------- */
+:root.dark,
+:root[data-theme='dark'],
+.dark,
+[data-theme='dark'] {
+  --aui-fx-hp-sh-1: rgba(0, 0, 0, 0.36);
+  --aui-fx-hp-sh-2: rgba(0, 0, 0, 0.42);
+  --aui-fx-hp-sh-3: rgba(0, 0, 0, 0.6);
+  --aui-fx-hp-sh-gold: rgba(242, 199, 92, 0.16);
+
+  --aui-fx-hp-glare: rgba(255, 244, 214, 0.5);
+  --aui-fx-hp-glare-gold: rgba(242, 199, 92, 0.3);
+  --aui-fx-hp-foil-gold: rgba(242, 199, 92, 0.26);
+  --aui-fx-hp-foil-core: rgba(255, 246, 214, 0.42);
+  --aui-fx-hp-rim: rgba(242, 199, 92, 0.34);
+
+  --aui-fx-hp-light: #f2c75c;
+  --aui-fx-hp-light-hi: #fffaf0;
+  --aui-fx-hp-mag-hi: rgba(255, 236, 180, 0.4);
+
+  --aui-fx-hp-ring: conic-gradient(
+    from 215deg,
+    #8f6410,
+    #fff1c4 10%,
+    #d9a23a 22%,
+    #fffaf0 34%,
+    #b9861e 48%,
+    #f9e6ae 62%,
+    #7a540c 76%,
+    #edc765 88%,
+    #8f6410
+  );
+  --aui-fx-hp-lens-hi: rgba(255, 250, 235, 0.55);
+  --aui-fx-hp-lens-shade: rgba(0, 0, 0, 0.45);
+
+  --aui-fx-hp-fc-shade: rgba(0, 0, 0, 0.95);
+
+  --aui-fx-hp-scrim-1: rgba(10, 7, 1, 0.94);
+  --aui-fx-hp-scrim-2: rgba(52, 35, 5, 0.66);
+  --aui-fx-hp-scrim-3: rgba(226, 178, 76, 0.16);
+  --aui-fx-hp-rv-ink: #fff8e6;
+
+  --aui-fx-hp-rip: #f2c75c;
+}
+
+@layer components {
+  /* ================= 1 Tilt3D ================= */
+
+  .aui-fx-tilt {
+    --fx-nx: 0;
+    --fx-ny: 0;
+    --fx-gx: 0;
+    --fx-gy: 0;
+    --fx-on: 0;
+    position: relative;
+    display: grid;
+    width: fit-content;
+    max-width: 100%;
+    isolation: isolate;
+    perspective: var(--fx-persp, 900px);
+  }
+  .aui-fx-tilt-card {
+    position: relative;
+    transform-style: preserve-3d;
+    transform: rotateX(calc(var(--fx-ny) * var(--fx-max, 12) * -1deg))
+      rotateY(calc(var(--fx-nx) * var(--fx-max, 12) * 1deg))
+      scale(calc(1 + (var(--fx-scale, 1.04) - 1) * var(--fx-on)));
+    will-change: transform;
+  }
+  /* a layer nested inside a wrapper keeps its depth */
+  .aui-fx-tilt-card :where(:has(> .aui-fx-tilt-layer)) {
+    transform-style: preserve-3d;
+  }
+  .aui-fx-tilt-layer {
+    transform: translateZ(calc(var(--fx-z, 30px) * var(--fx-on)));
+  }
+  /* the shadow slides away from the pointer and drops as the card lifts */
+  .aui-fx-tilt-shadow {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: var(--fx-tilt-r, 16px);
+    pointer-events: none;
+    transform: translate3d(
+        calc(var(--fx-nx) * var(--fx-shift, 14px) * -1),
+        calc(var(--fx-ny) * var(--fx-shift, 14px) * -1 + var(--fx-on) * 8px),
+        0
+      )
+      scale(calc(1 + (var(--fx-scale, 1.04) - 1) * var(--fx-on) * 0.5));
+  }
+  .aui-fx-tilt-shadow > span {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+    opacity: clamp(0, var(--fx-on), 0.99);
+  }
+  .aui-fx-tilt-near {
+    box-shadow:
+      0 calc(2px * var(--fx-depth, 1)) calc(5px * var(--fx-depth, 1)) 0 var(--aui-fx-hp-sh-1),
+      0 calc(8px * var(--fx-depth, 1)) calc(18px * var(--fx-depth, 1))
+        calc(-6px * var(--fx-depth, 1)) var(--aui-fx-hp-sh-2);
+  }
+  .aui-fx-tilt-far {
+    box-shadow:
+      0 calc(20px * var(--fx-depth, 1)) calc(44px * var(--fx-depth, 1))
+        calc(-14px * var(--fx-depth, 1)) var(--aui-fx-hp-sh-3),
+      0 calc(36px * var(--fx-depth, 1)) calc(70px * var(--fx-depth, 1))
+        calc(-26px * var(--fx-depth, 1)) var(--aui-fx-hp-sh-3),
+      0 0 calc(30px * var(--fx-depth, 1)) calc(-8px * var(--fx-depth, 1)) var(--aui-fx-hp-sh-gold);
+  }
+  /* the glare: a soft light under the pointer, a foil band crossing the other way and a
+     faint gold rim, all on the surface */
+  .aui-fx-tilt-glare {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(
+      circle at calc(50% + var(--fx-gx) * 50%) calc(50% + var(--fx-gy) * 50%),
+      var(--aui-fx-hp-glare) 0%,
+      var(--aui-fx-hp-glare-gold) 20%,
+      transparent 58%
+    );
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.4),
+      inset 0 0 0 1px var(--aui-fx-hp-rim);
+    opacity: clamp(0, calc(var(--fx-on) * var(--fx-glare, 0.6)), 0.99);
+  }
+  .aui-fx-tilt-foil {
+    position: absolute;
+    inset: -60%;
+    background: linear-gradient(
+      115deg,
+      transparent 40%,
+      var(--aui-fx-hp-foil-gold) 46%,
+      var(--aui-fx-hp-foil-core) 50%,
+      var(--aui-fx-hp-foil-gold) 54%,
+      transparent 60%
+    );
+    transform: translate3d(calc(var(--fx-gx) * -24%), calc(var(--fx-gy) * -24%), 0);
+  }
+
+  /* ================= 2 Magnetic ================= */
+
+  .aui-fx-mag {
+    --fx-bx: 0px;
+    --fx-by: 0px;
+    --fx-ix: 0px;
+    --fx-iy: 0px;
+    --fx-hx: 50%;
+    --fx-hy: 50%;
+    --fx-on: 0;
+    position: relative;
+    display: inline-flex;
+    vertical-align: middle;
+    isolation: isolate;
+  }
+  .aui-fx-mag-body {
+    position: relative;
+    transform: translate3d(var(--fx-bx), var(--fx-by), 0)
+      scale(calc(1 + (var(--fx-scale, 1.04) - 1) * var(--fx-on)));
+  }
+  .aui-fx-mag-inner {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: inherit;
+    transform: translate3d(var(--fx-ix), var(--fx-iy), 0);
+  }
+  .aui-fx-mag-hi {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(
+      circle at var(--fx-hx) var(--fx-hy),
+      var(--aui-fx-hp-mag-hi),
+      transparent 64%
+    );
+    opacity: clamp(0, calc(var(--fx-on) * var(--fx-glow, 1)), 0.99);
+  }
+  .aui-fx-mag-shadow {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: var(--fx-mag-r, 10px);
+    pointer-events: none;
+    box-shadow:
+      0 3px 8px -2px var(--aui-fx-hp-sh-1),
+      0 12px 26px -10px var(--aui-fx-hp-sh-3),
+      0 0 24px -6px var(--aui-fx-hp-sh-gold);
+    transform: translate3d(
+        calc(var(--fx-bx) * 0.55),
+        calc(var(--fx-by) * 0.55 + var(--fx-on) * 5px),
+        0
+      )
+      scale(calc(1 - var(--fx-on) * 0.02));
+    opacity: clamp(0, calc(var(--fx-on) * var(--fx-glow, 1)), 0.99);
+  }
+
+  /* ================= 3 Spotlight ================= */
+
+  .aui-fx-sl {
+    --fx-sx: -9999px;
+    --fx-sy: -9999px;
+    --fx-so: 0;
+    --fx-sl: var(--fx-sl-c, var(--aui-fx-hp-light));
+    position: relative;
+    isolation: isolate;
+  }
+  .aui-fx-sl-floor {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(
+      calc(var(--fx-r, 240px) * 1.15) circle at var(--fx-sx) var(--fx-sy),
+      color-mix(in srgb, var(--fx-sl) 26%, transparent),
+      transparent 70%
+    );
+    opacity: clamp(0, calc(var(--fx-so) * var(--fx-floor, 0.5) * var(--fx-i, 0.7)), 0.99);
+  }
+  :where(.aui-fx-sl [data-aui-sl]) {
+    position: relative;
+    isolation: isolate;
+  }
+  /* the light on each card's surface, under its content */
+  .aui-fx-sl [data-aui-sl]::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(
+      var(--fx-r, 240px) circle at calc(var(--fx-sx) - var(--fx-ix, 0px))
+        calc(var(--fx-sy) - var(--fx-iy, 0px)),
+      color-mix(in srgb, var(--fx-sl) 36%, transparent) 0%,
+      color-mix(in srgb, var(--fx-sl) 12%, transparent) 42%,
+      transparent 72%
+    );
+    opacity: clamp(0, calc(var(--fx-so) * var(--fx-i, 0.7)), 0.99);
+  }
+  /* the rim light: a ring cut out with a mask, bright only near the light */
+  .aui-fx-sl[data-rim] [data-aui-sl]::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    padding: var(--fx-rw, 1.5px);
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(
+      calc(var(--fx-r, 240px) * 0.8) circle at calc(var(--fx-sx) - var(--fx-ix, 0px))
+        calc(var(--fx-sy) - var(--fx-iy, 0px)),
+      color-mix(in srgb, var(--fx-sl), var(--aui-fx-hp-light-hi) 60%) 0%,
+      var(--fx-sl) 30%,
+      transparent 74%
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+    opacity: clamp(0, calc(var(--fx-so) * (0.45 + var(--fx-i, 0.7) * 0.55)), 0.99);
+  }
+
+  /* ================= 4 Magnifier ================= */
+
+  .aui-fx-lens {
+    --fx-lx: 0px;
+    --fx-ly: 0px;
+    --fx-px: 0px;
+    --fx-py: 0px;
+    --fx-iw: 100%;
+    --fx-ih: 100%;
+    --fx-on: 0;
+    position: relative;
+    display: block;
+    isolation: isolate;
+    outline: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .aui-fx-lens:focus-visible {
+    box-shadow: 0 0 0 3px var(--color-focus);
+  }
+  @media (hover: hover) {
+    .aui-fx-lens[data-cursor='none']:hover {
+      cursor: none;
+    }
+  }
+  .aui-fx-lens-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    object-fit: cover;
+    pointer-events: none;
+  }
+  .aui-fx-lens-glass {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 3;
+    width: var(--fx-L, 150px);
+    height: var(--fx-L, 150px);
+    border-radius: 50%;
+    pointer-events: none;
+    box-shadow:
+      0 2px 5px var(--aui-fx-hp-sh-1),
+      0 14px 30px -8px var(--aui-fx-hp-sh-3),
+      0 28px 56px -18px var(--aui-fx-hp-sh-3);
+    transform: translate3d(var(--fx-lx), var(--fx-ly), 0) scale(calc(0.5 + var(--fx-on) * 0.5));
+    opacity: clamp(0, calc(var(--fx-on) * 1.8), 0.99);
+    will-change: transform;
+  }
+  .aui-fx-lens-view,
+  .aui-fx-lens-edge,
+  .aui-fx-lens-shine,
+  .aui-fx-lens-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+  }
+  .aui-fx-lens-view,
+  .aui-fx-lens-edge {
+    background-image: var(--fx-src);
+    background-repeat: no-repeat;
+    background-color: var(--color-surface-2);
+  }
+  .aui-fx-lens-view {
+    background-size: calc(var(--fx-iw) * var(--fx-z, 2.2)) calc(var(--fx-ih) * var(--fx-z, 2.2));
+    background-position: calc(var(--fx-L, 150px) / 2 - var(--fx-px) * var(--fx-z, 2.2))
+      calc(var(--fx-L, 150px) / 2 - var(--fx-py) * var(--fx-z, 2.2));
+  }
+  /* the rim magnifies a little more: the look of curved glass at the edge */
+  .aui-fx-lens-edge {
+    background-size: calc(var(--fx-iw) * var(--fx-z2, 2.5)) calc(var(--fx-ih) * var(--fx-z2, 2.5));
+    background-position: calc(var(--fx-L, 150px) / 2 - var(--fx-px) * var(--fx-z2, 2.5))
+      calc(var(--fx-L, 150px) / 2 - var(--fx-py) * var(--fx-z2, 2.5));
+    -webkit-mask: radial-gradient(closest-side, transparent 66%, #000 94%);
+    mask: radial-gradient(closest-side, transparent 66%, #000 94%);
+  }
+  .aui-fx-lens-shine {
+    background:
+      radial-gradient(56% 40% at 32% 22%, var(--aui-fx-hp-lens-hi), transparent 72%),
+      radial-gradient(closest-side, transparent 70%, var(--aui-fx-hp-lens-shade) 100%);
+    box-shadow:
+      inset 0 -12px 20px -10px var(--aui-fx-hp-lens-shade),
+      inset 0 8px 14px -8px rgba(255, 255, 255, 0.45);
+    opacity: var(--fx-shine, 0.7);
+  }
+  .aui-fx-lens-ring {
+    padding: var(--fx-ring, 5px);
+    background: var(--aui-fx-hp-ring);
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+  }
+
+  /* ================= 5 FlipCard ================= */
+
+  .aui-fx-fc {
+    --fx-fc: 0;
+    --fx-sin: max(0, sin(var(--fx-fc) * 180deg));
+    position: relative;
+    display: grid;
+    isolation: isolate;
+    perspective: 1100px;
+    outline: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: --fx-fc calc(var(--fx-dur, 760ms) * 0.92) var(--aui-fx-ease-flip);
+  }
+  .aui-fx-fc[data-on] {
+    --fx-fc: 1;
+    transition: --fx-fc var(--fx-dur, 760ms) var(--aui-fx-ease-flip);
+  }
+  .aui-fx-fc-inner {
+    display: grid;
+    transform-style: preserve-3d;
+    transform: translateZ(calc(var(--fx-sin) * var(--fx-lift, 40px)))
+      rotateY(calc(var(--fx-fc) * 180deg * var(--fx-sign, 1)));
+  }
+  .aui-fx-fc[data-axis='x'] .aui-fx-fc-inner {
+    transform: translateZ(calc(var(--fx-sin) * var(--fx-lift, 40px)))
+      rotateX(calc(var(--fx-fc) * 180deg * var(--fx-sign, 1)));
+  }
+  .aui-fx-fc-face {
+    position: relative;
+    grid-area: 1 / 1;
+    min-width: 0;
+    overflow: hidden;
+    border-radius: var(--fx-radius, 16px);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+  .aui-fx-fc-back {
+    transform: rotateY(180deg);
+  }
+  .aui-fx-fc[data-axis='x'] .aui-fx-fc-back {
+    transform: rotateX(180deg);
+  }
+  .aui-fx-fc:focus-visible .aui-fx-fc-face {
+    box-shadow: 0 0 0 3px var(--color-focus);
+  }
+  /* each face darkens as it turns edge-on, and a foil band slides across mid-turn */
+  .aui-fx-fc-shade,
+  .aui-fx-fc-shine {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  .aui-fx-fc-shade {
+    z-index: 3;
+    background: var(--aui-fx-hp-fc-shade);
+    opacity: clamp(0, calc(var(--fx-sin) * 0.5), 0.99);
+  }
+  .aui-fx-fc-shine {
+    z-index: 4;
+    background: linear-gradient(
+      105deg,
+      transparent 36%,
+      var(--aui-fx-hp-foil-gold) 45%,
+      var(--aui-fx-hp-foil-core) 50%,
+      var(--aui-fx-hp-foil-gold) 55%,
+      transparent 64%
+    );
+    background-size: 300% 100%;
+    background-position: calc(50% - var(--fx-sign, 1) * (var(--fx-fc) - 0.5) * 120%) 0;
+    opacity: clamp(0, calc(var(--fx-sin) * var(--fx-hl, 0.8) * 1.4), 0.99);
+  }
+  .aui-fx-fc-shadow {
+    position: absolute;
+    inset: 3% 5%;
+    z-index: -1;
+    border-radius: var(--fx-radius, 16px);
+    pointer-events: none;
+    box-shadow:
+      0 18px 40px -12px var(--aui-fx-hp-sh-3),
+      0 34px 70px -26px var(--aui-fx-hp-sh-3),
+      0 0 30px -8px var(--aui-fx-hp-sh-gold);
+    transform: translate3d(0, calc(var(--fx-sin) * 16px), 0)
+      scale(calc(0.94 + var(--fx-sin) * 0.08));
+    opacity: clamp(0, calc(var(--fx-sin) * 1.2), 0.99);
+  }
+
+  /* ================= 6 HoverReveal ================= */
+
+  .aui-fx-rv {
+    --fx-rv: 0;
+    position: relative;
+    display: grid;
+    margin: 0;
+    overflow: hidden;
+    isolation: isolate;
+    -webkit-tap-highlight-color: transparent;
+    transition: --fx-rv calc(var(--fx-dur, 560ms) * 0.85) var(--aui-fx-ease-out);
+  }
+  .aui-fx-rv[data-on] {
+    --fx-rv: 1;
+    transition: --fx-rv var(--fx-dur, 560ms) var(--aui-fx-ease-in);
+  }
+  .aui-fx-rv > * {
+    grid-area: 1 / 1;
+    min-width: 0;
+    min-height: 0;
+  }
+  .aui-fx-rv-media {
+    overflow: hidden;
+    transform: scale(calc(1 + (var(--fx-zoom, 1.05) - 1) * var(--fx-rv)));
+  }
+  :where(.aui-fx-rv-media) > :where(img, video, picture, canvas, svg, div) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .aui-fx-rv-panel {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    transform: translate3d(
+      calc(var(--fx-dx, 0) * (1 - var(--fx-rv)) * 101%),
+      calc(var(--fx-dy, 1) * (1 - var(--fx-rv)) * 101%),
+      0
+    );
+  }
+  .aui-fx-rv-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      linear-gradient(
+        to top,
+        var(--aui-fx-hp-scrim-1) 0%,
+        var(--aui-fx-hp-scrim-2) 40%,
+        var(--aui-fx-hp-scrim-3) 74%,
+        transparent 100%
+      ),
+      radial-gradient(120% 70% at 0% 100%, var(--aui-fx-hp-sh-gold), transparent 70%);
+    opacity: var(--fx-scrim, 0.8);
+  }
+  .aui-fx-rv-content {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 16px 18px 18px;
+    color: var(--aui-fx-hp-rv-ink);
+  }
+  /* a short foil line over the caption */
+  .aui-fx-rv-content::before {
+    content: '';
+    width: 36px;
+    height: 2px;
+    margin-bottom: 4px;
+    border-radius: 2px;
+    background: var(--aui-fx-hp-rv-line);
+    transform: scaleX(var(--fx-rv));
+    transform-origin: left;
+  }
+  .aui-fx-rv-item {
+    --fx-rvi: 0;
+    position: relative;
+    z-index: 0;
+    opacity: var(--fx-rvi);
+    transform: translate3d(
+      calc(var(--fx-dx, 0) * (1 - var(--fx-rvi)) * var(--fx-dist, 18px)),
+      calc(var(--fx-dy, 1) * (1 - var(--fx-rvi)) * var(--fx-dist, 18px)),
+      0
+    );
+    transition: --fx-rvi calc(var(--fx-dur, 560ms) * 0.45) var(--aui-fx-ease-out);
+  }
+  .aui-fx-rv[data-on] .aui-fx-rv-item {
+    --fx-rvi: 1;
+    transition: --fx-rvi var(--fx-dur, 560ms) var(--aui-fx-ease-in)
+      calc(var(--fx-dur, 560ms) * 0.22 + var(--fx-i, 0) * var(--fx-stagger, 70ms));
+  }
+
+  /* ================= 7 CardStack ================= */
+
+  .aui-fx-cs {
+    position: relative;
+    display: inline-grid;
+    vertical-align: top;
+    isolation: isolate;
+    border-radius: var(--fx-radius, 14px);
+    outline: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .aui-fx-cs:focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 8px;
+  }
+  .aui-fx-cs-card {
+    --x: var(--ax);
+    --y: var(--ay);
+    --r: var(--ar);
+    --s: var(--as);
+    position: relative;
+    z-index: var(--fx-z, 1);
+    grid-area: 1 / 1;
+    min-width: 0;
+    /* the pose (staggered) on transform; the hover raise on translate and scale, at once */
+    transform: translate3d(var(--x), var(--y), 0) rotate(var(--r)) scale(var(--s));
+    translate: 0 0;
+    scale: 1;
+    transition:
+      transform calc(var(--fx-dur, 620ms) * 0.8) var(--aui-fx-ease-out)
+        calc((var(--fx-n, 1) - 1 - var(--i, 0)) * var(--fx-stagger, 45ms) * 0.6),
+      translate 280ms var(--aui-fx-ease-in),
+      scale 280ms var(--aui-fx-ease-in);
+  }
+  .aui-fx-cs[data-on] > .aui-fx-cs-card {
+    --x: var(--bx);
+    --y: var(--by);
+    --r: var(--br);
+    --s: var(--bs);
+    transition:
+      transform var(--fx-dur, 620ms) var(--aui-fx-ease-spring)
+        calc(var(--i, 0) * var(--fx-stagger, 45ms)),
+      translate 280ms var(--aui-fx-ease-in),
+      scale 280ms var(--aui-fx-ease-in);
+  }
+  .aui-fx-cs-shadow {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: var(--fx-radius, 14px);
+    pointer-events: none;
+  }
+  .aui-fx-cs-shadow > span {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+    transition: opacity calc(var(--fx-dur, 620ms) * 0.8) var(--aui-fx-ease-out);
+  }
+  .aui-fx-cs-near {
+    box-shadow:
+      0 1px 2px var(--aui-fx-hp-sh-1),
+      0 5px 12px -3px var(--aui-fx-hp-sh-2);
+    opacity: 0.85;
+  }
+  .aui-fx-cs-far {
+    box-shadow:
+      0 16px 34px -12px var(--aui-fx-hp-sh-3),
+      0 32px 64px -26px var(--aui-fx-hp-sh-3),
+      0 0 26px -8px var(--aui-fx-hp-sh-gold);
+    opacity: 0;
+  }
+  .aui-fx-cs[data-on] .aui-fx-cs-far {
+    opacity: 0.6;
+  }
+  .aui-fx-cs[data-on] > .aui-fx-cs-card:focus-within {
+    z-index: calc(var(--fx-n, 1) + 1);
+    translate: 0 calc(var(--fx-raise, 16px) * -1);
+    scale: 1.035;
+  }
+  .aui-fx-cs[data-on] > .aui-fx-cs-card:focus-within .aui-fx-cs-far {
+    opacity: 0.99;
+  }
+  @media (hover: hover) {
+    .aui-fx-cs[data-on] > .aui-fx-cs-card:hover {
+      z-index: calc(var(--fx-n, 1) + 1);
+      translate: 0 calc(var(--fx-raise, 16px) * -1);
+      scale: 1.035;
+    }
+    .aui-fx-cs[data-on] > .aui-fx-cs-card:hover .aui-fx-cs-far {
+      opacity: 0.99;
+    }
+  }
+
+  /* ================= 8 HoverRipple ================= */
+
+  .aui-fx-rip {
+    --fx-rip: var(--fx-rip-c, var(--aui-fx-hp-rip));
+    position: relative;
+    isolation: isolate;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .aui-fx-rip-clip {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  .aui-fx-rip[data-place='over'] > .aui-fx-rip-clip {
+    z-index: 2;
+  }
+  .aui-fx-rip-ring {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--fx-rd, 0px);
+    height: var(--fx-rd, 0px);
+    border-radius: 50%;
+    opacity: 0;
+    transform: scale(0);
+    background: radial-gradient(
+      closest-side,
+      color-mix(in srgb, var(--fx-rip) 12%, transparent) 0%,
+      transparent calc((1 - var(--fx-rip-t, 0.1) * 2.6) * 100%),
+      color-mix(in srgb, var(--fx-rip) 72%, transparent) calc((1 - var(--fx-rip-t, 0.1)) * 100%),
+      transparent 100%
+    );
+  }
+
+  /* ================= reduced motion: end-state looks, no movement ================= */
+
+  @media (prefers-reduced-motion: reduce) {
+    .aui-fx-tilt-card,
+    .aui-fx-tilt-shadow,
+    .aui-fx-tilt-layer,
+    .aui-fx-tilt-foil,
+    .aui-fx-mag-body,
+    .aui-fx-mag-inner,
+    .aui-fx-mag-shadow {
+      transform: none;
+    }
+    .aui-fx-lens-glass {
+      transform: translate3d(var(--fx-lx), var(--fx-ly), 0);
+    }
+    /* FlipCard cross-fades */
+    .aui-fx-fc,
+    .aui-fx-fc[data-on] {
+      transition: --fx-fc 280ms linear;
+    }
+    .aui-fx-fc-inner,
+    .aui-fx-fc[data-axis='x'] .aui-fx-fc-inner,
+    .aui-fx-fc-back,
+    .aui-fx-fc[data-axis='x'] .aui-fx-fc-back {
+      transform: none;
+    }
+    .aui-fx-fc-face {
+      backface-visibility: visible;
+      -webkit-backface-visibility: visible;
+    }
+    .aui-fx-fc-front {
+      opacity: calc(1 - var(--fx-fc));
+    }
+    .aui-fx-fc-back {
+      opacity: var(--fx-fc);
+    }
+    .aui-fx-fc-shade,
+    .aui-fx-fc-shine,
+    .aui-fx-fc-shadow {
+      display: none;
+    }
+    .aui-fx-rv,
+    .aui-fx-rv[data-on] {
+      transition: --fx-rv 240ms linear;
+    }
+    .aui-fx-rv-media,
+    .aui-fx-rv-panel,
+    .aui-fx-rv-item {
+      transform: none;
+    }
+    .aui-fx-rv-panel {
+      opacity: var(--fx-rv);
+    }
+    .aui-fx-rv-item,
+    .aui-fx-rv[data-on] .aui-fx-rv-item {
+      opacity: 1;
+      transition: none;
+    }
+    .aui-fx-cs-card,
+    .aui-fx-cs[data-on] > .aui-fx-cs-card {
+      transition: none;
+    }
+  }
+}
