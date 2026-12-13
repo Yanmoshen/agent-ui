@@ -25,6 +25,12 @@
  * stopped: no rAF callback and task time near the idle floor. Before the window the
  * pointer is moved along the page's top edge once (see the warm-up note in measure()).
  *
+ * Hover effects (batch 6) get a scripted hover in and out: the pointer comes in from
+ * outside each effect on the page (every `.aui-fx-hov` root and `.aui-fx-hl` group, in
+ * turn), drifts across it (crossing a group's items) and leaves, for the whole window;
+ * then the pointer-away window (2 s here) checks that nothing still runs after the leave
+ * transitions: no animation, no rAF callback, task time at the idle floor.
+ *
  * Some stories need their own trigger (ACTIONS below: a pointer path for CursorTrail,
  * entering the cards for HoverSplash, 模拟导入 for ChampagneProgress, open then close for
  * WaxSeal) or a longer on-screen window (ON_MS: one-shot
@@ -123,6 +129,39 @@ async function scrollThrough(page, ms) {
     await wait(ms / steps);
   }
 }
+/** Hover in and out of every hover effect on the page, one after another, for `ms`. */
+async function hoverInOut(page, ms) {
+  const boxes = await page.$$eval('.aui-fx-hov:not(.aui-fx-hov .aui-fx-hov), .aui-fx-hl', (els) =>
+    els
+      .filter((e) => e.classList.contains('aui-fx-hl') || !e.closest('.aui-fx-hl'))
+      .map((e) => {
+        // an icon or label inside a button is hovered through the button
+        const host = e.closest('a, button, [role="button"]') ?? e;
+        const r = host.getBoundingClientRect();
+        return { x: r.x, y: r.y, w: r.width, h: r.height };
+      }),
+  );
+  const per = ms / Math.max(1, boxes.length);
+  for (const b of boxes) {
+    const cy = b.y + b.h / 2;
+    // in from the left, across, out to the right, then a pause outside (the leave)
+    await page.mouse.move(b.x - 12, cy);
+    const n = Math.max(8, Math.round((per * 0.55) / 30));
+    for (let i = 0; i <= n; i++) {
+      const u = i / n;
+      await page.mouse.move(b.x + b.w * (0.06 + 0.88 * u), cy + b.h * 0.12 * Math.sin(u * 5));
+      await wait((per * 0.55) / n);
+      // running transitions and animations at mid-hover, for the report
+      if (i === Math.round(n / 3))
+        page.auiAnims = Math.max(page.auiAnims ?? 0, await runningAnimations(page));
+    }
+    await page.mouse.move(b.x + b.w + 14, cy);
+    await page.mouse.move(1, 1);
+    await wait(per * 0.45);
+  }
+}
+const isHover = (id) => id.startsWith('effects-hover-');
+
 /** Stories measured with the pointer (or scroll) away after their window. */
 const AWAY = new Set([
   'effects-pointer-spotlighttext--playground',
@@ -133,6 +172,9 @@ const AWAY = new Set([
 ]);
 const awaySettle = 2000;
 const awayMs = 1500;
+/** The hover batch measures 2 s away, after the same settle. */
+const awayFor = (id) => (isHover(id) ? 2000 : awayMs);
+const hasAway = (id) => AWAY.has(id) || isHover(id);
 const ACTIONS = {
   'effects-pointer-spotlighttext--playground': sweep(false),
   'effects-pointer-proximityscale--playground': sweep(false),
@@ -337,7 +379,7 @@ async function measure(context, base, story) {
   // pointerover handling and Storybook's mousemove listener (30–130 ms at 4×, before any
   // effect code runs); a real visitor has moved the mouse before, so move it along the
   // top edge first, away from the effects
-  if (AWAY.has(story.id)) {
+  if (hasAway(story.id)) {
     for (let x = 4; x <= 400; x += 40) await page.mouse.move(x, 4);
     await page.mouse.move(1, 1);
     await wait(500);
@@ -347,7 +389,7 @@ async function measure(context, base, story) {
   // entrances: a story with a 重播 button is replayed at the start of the window
   const replay = (await page.$('[data-fx-replay]')) !== null;
   let animsOn = await runningAnimations(page);
-  const action = ACTIONS[story.id];
+  const action = ACTIONS[story.id] ?? (isHover(story.id) ? hoverInOut : undefined);
   const on = await sample(page, cdp, ON_MS[story.id] ?? onMs, async (ms) => {
     if (action) {
       await action(page, ms);
@@ -368,12 +410,14 @@ async function measure(context, base, story) {
     await wait(ms / 3);
   });
 
+  animsOn = Math.max(animsOn, page.auiAnims ?? 0);
+
   // pointer away: the loop must have stopped once everything settled
   let away = null;
-  if (AWAY.has(story.id)) {
+  if (hasAway(story.id)) {
     await page.mouse.move(1, 1);
     await wait(awaySettle);
-    away = await sample(page, cdp, awayMs);
+    away = await sample(page, cdp, awayFor(story.id));
   }
 
   await page.evaluate(() => {
@@ -402,13 +446,15 @@ async function measure(context, base, story) {
     (!away || (away.frames <= maxRafOff && away.longTasks === 0 && away.taskPerSec <= maxOff));
   const trigger = story.id.includes('scrollreveal')
     ? 'scroll'
-    : story.id.startsWith('effects-pointer-')
-      ? 'sweep'
-      : action
-        ? 'pointer'
-        : replay
-          ? 'replay'
-          : 'hover';
+    : isHover(story.id)
+      ? 'hover in/out'
+      : story.id.startsWith('effects-pointer-')
+        ? 'sweep'
+        : action
+          ? 'pointer'
+          : replay
+            ? 'replay'
+            : 'hover';
   return { ...story, replay, trigger, on, off, away, hidden, animsOn, animsOff, pass };
 }
 
@@ -423,7 +469,8 @@ function report(rows) {
       `On screen: ${onMs / 1000} s; stories with a 重播 button are replayed at its start ` +
       `(the "on screen" column says "replay"), the others get the pointer over the effect for the middle third. ` +
       `Pointer effects: "sweep" moves the pointer through every effect on the page for the whole window (RepelText also clicks once per effect), "scroll" wheels the page down and back; ` +
-      `then, ${awaySettle / 1000} s after the pointer left (or the scroll stopped), a ${awayMs / 1000} s "away" window: the shared loop must have stopped (rAF 0) with task time near the idle floor. ` +
+      `Hover effects: "hover in/out" moves the pointer in from outside each effect on the page, across it and out again, one after another, for the whole window. ` +
+      `Then, ${awaySettle / 1000} s after the pointer left (or the scroll stopped), a ${awayMs / 1000} s "away" window (2 s for hover effects): the shared loop must have stopped (rAF 0) with task time near the idle floor. ` +
       `Off screen: ${offMs / 1000} s after scrolling the effect out of view. ` +
       `Pass: no long tasks, layouts ≤ ${maxLayout} while on screen, off-screen task time ≤ ${maxOff} ms/s, ` +
       `no rAF callback off screen (≤ ${maxRafOff}) and no effect animation still running off screen. ` +

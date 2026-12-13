@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import {
   AnnotateGroup,
@@ -45,6 +45,16 @@ import {
   Typewriter,
   WaveText,
   WeightBreathe,
+  BorderFlow,
+  FillSweep,
+  GoldEdgeGlow,
+  HoverHighlight,
+  HoverLift,
+  IconNudge,
+  ImageZoom,
+  ShineSweep,
+  TextRoll,
+  UnderlineDraw,
 } from '../index';
 
 const effects = [
@@ -288,5 +298,73 @@ describe('pointer effects (smoke)', () => {
     }
     expect(screen.getByTestId('sr').tagName).toBe('P');
     expect(container.querySelector('.aui-fx-repel-wave')).toHaveAttribute('aria-hidden', 'true');
+  });
+});
+
+describe('hover effects (smoke)', () => {
+  it('render all ten: content readable once, decorations hidden, asChild merges', () => {
+    const { container } = render(
+      <div>
+        <HoverLift asChild>
+          <a href="#lift" className="card">
+            鎏金茶盏
+          </a>
+        </HoverLift>
+        <ShineSweep asChild>
+          <button type="button">立即开通</button>
+        </ShineSweep>
+        <ImageZoom src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="金色沙丘" />
+        <GoldEdgeGlow data-testid="edge">
+          <p>黑金笔记本</p>
+        </GoldEdgeGlow>
+        <p>
+          请阅读
+          <UnderlineDraw asChild>
+            <a href="#u">使用条款</a>
+          </UnderlineDraw>
+        </p>
+        <FillSweep asChild>
+          <button type="button">加入购物车</button>
+        </FillSweep>
+        <button type="button">
+          继续
+          <IconNudge>
+            <svg data-testid="icon" />
+          </IconNudge>
+        </button>
+        <TextRoll as="h3" alt="马上出发">
+          立即预约
+        </TextRoll>
+        <BorderFlow data-testid="flow">限定款</BorderFlow>
+        <HoverHighlight as="nav" aria-label="主导航">
+          <a href="#1">首页</a>
+          <a href="#2">作品</a>
+        </HoverHighlight>
+      </div>,
+    );
+    // asChild: the child is the root, with the effect's classes merged into its own
+    const lift = screen.getByRole('link', { name: '鎏金茶盏' });
+    expect(lift).toHaveClass('card', 'aui-fx', 'aui-fx-hov', 'aui-fx-lift');
+    expect(screen.getByRole('button', { name: '立即开通' })).toHaveClass('aui-fx-ss');
+    expect(screen.getByRole('img', { name: '金色沙丘' }).closest('.aui-fx-zoom')).not.toBeNull();
+    expect(screen.getByTestId('edge')).toHaveTextContent('黑金笔记本');
+    expect(screen.getByRole('link', { name: '使用条款' })).toHaveClass('aui-fx-ul');
+    // FillSweep's ink copy is hidden, so the button's name is read once
+    const fill = screen.getByRole('button', { name: '加入购物车' });
+    expect(fill.querySelector('.aui-fx-fill-layer')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByTestId('icon').closest('.aui-fx-nudge')).toHaveAttribute(
+      'data-preset',
+      'arrow',
+    );
+    // TextRoll: the label once (both rows hidden), the alt text never read
+    const roll = screen.getByRole('heading', { level: 3, name: '立即预约' });
+    expect(roll.querySelector('.aui-fx-roll-stack')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByTestId('flow')).toHaveTextContent('限定款');
+    const nav = screen.getByRole('navigation', { name: '主导航' });
+    expect(within(nav).getAllByRole('link')).toHaveLength(2);
+    // every decorative layer is hidden from assistive tech
+    container
+      .querySelectorAll('.aui-fx-hov-deco, .aui-fx-hl-layer')
+      .forEach((el) => expect(el).toHaveAttribute('aria-hidden', 'true'));
   });
 });
