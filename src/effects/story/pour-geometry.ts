@@ -71,7 +71,15 @@ export const domeAt = (edge: Float32Array, x: number) => {
  * the surface there is in a gap (no wine to put foam on).
  */
 export function liquidAt(runs: Run[][], x: number, s: number): number | null {
-  const rs = runs[Math.max(0, Math.min(runs.length - 1, Math.round(x)))];
+  return liquidIn(runs[columnOf(runs, x)], s);
+}
+
+/** The column index of x (rounded, clamped to the image). */
+export const columnOf = (runs: Run[][], x: number) =>
+  Math.max(0, Math.min(runs.length - 1, Math.round(x)));
+
+/** liquidAt for one column's runs (the foam looks its bubbles' columns up once). */
+export function liquidIn(rs: Run[] | undefined, s: number): number | null {
   if (!rs || !rs.length) return null;
   if (s <= rs[0]![0]) return rs[0]![0];
   for (const r of rs) if (s >= r[0] && s <= r[1]) return s;

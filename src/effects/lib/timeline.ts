@@ -46,10 +46,13 @@ export const hash = (n: number) => {
 };
 
 /** SVG path data for a circle (empty when r ≤ 0), so many circles fit in one path. */
-export const circ = (x: number, y: number, r: number) =>
-  r <= 0
-    ? ''
-    : `M${(x - r).toFixed(2)} ${y.toFixed(2)}a${r.toFixed(2)} ${r.toFixed(2)} 0 1 0 ${(2 * r).toFixed(2)} 0a${r.toFixed(2)} ${r.toFixed(2)} 0 1 0 ${(-2 * r).toFixed(2)} 0`;
+export const circ = (x: number, y: number, r: number) => {
+  if (r <= 0) return '';
+  // each number formatted once (scenes build hundreds of these a frame)
+  const a = r.toFixed(2),
+    d = (2 * r).toFixed(2);
+  return `M${(x - r).toFixed(2)} ${y.toFixed(2)}a${a} ${a} 0 1 0 ${d} 0a${a} ${a} 0 1 0 -${d} 0`;
+};
 
 /** SVG path data for a four-point star centred on (x, y). */
 export const star4 = (x: number, y: number, r: number) =>

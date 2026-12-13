@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChampagneProgress } from './champagne-progress';
-import { StoryPlayer, storyLoopRunning, type Scene } from './player';
+import { FRAME_BUDGET, StoryPlayer, storyLoopRunning, type Scene } from './player';
 import { domeAt, glassRuns, liquidAt, strokeEdge, topOf } from './pour-geometry';
 import { blobPath } from './wax-seal';
 
@@ -130,6 +130,40 @@ describe('story player', () => {
     expect(p.t - t).toBeLessThan(60); // at most one capped step, not 5 s
     run();
     expect(seen.at(-1)).toBeGreaterThanOrEqual(1000);
+  });
+
+  it('lets scenes take turns when one frame runs over budget', () => {
+    // each render costs more wall time than the frame budget on its own
+    const slow = () => {
+      const drawn: number[] = [];
+      const s: Scene = {
+        render: (tm) => {
+          drawn.push(tm);
+          now += FRAME_BUDGET + 1;
+          return tm < 400;
+        },
+        end: () => 400,
+      };
+      return { s, drawn };
+    };
+    const a = slow(),
+      b = slow();
+    const pa = new StoryPlayer(a.s),
+      pb = new StoryPlayer(b.s);
+    pa.play();
+    pb.play();
+    a.drawn.length = b.drawn.length = 0;
+    run(1);
+    // one scene drew this frame, the other waited and goes first in the next
+    expect(a.drawn.length + b.drawn.length).toBe(1);
+    const first = a.drawn.length ? b : a;
+    run(1);
+    expect(first.drawn).toHaveLength(1);
+    // both still reach their end, at their own speed
+    run();
+    expect(a.drawn.at(-1)).toBeGreaterThanOrEqual(400);
+    expect(b.drawn.at(-1)).toBeGreaterThanOrEqual(400);
+    expect(storyLoopRunning()).toBe(false);
   });
 
   it('shows the final moment at once under reduced motion', () => {

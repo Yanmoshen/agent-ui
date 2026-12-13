@@ -65,6 +65,13 @@
     height: 100%;
     display: block;
   }
+  /* PourText's foam bubbles, between the back and the front SVG (placed by the component) */
+  .aui-fx-pour-foam {
+    position: absolute;
+    pointer-events: none;
+    /* its own layer from the start: the foam appearing does not change the layer tree */
+    will-change: transform;
+  }
   .aui-fx-pour-glass {
     fill: var(--aui-fx-glass);
     stroke: var(--aui-fx-glass-edge);

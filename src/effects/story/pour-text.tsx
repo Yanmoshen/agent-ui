@@ -2,9 +2,18 @@ import * as React from 'react';
 import { cn } from '../../lib/cn';
 import { useComposedRefs } from '../../lib/compose-refs';
 import { circ, eIn, eIO, eOut, eSine, hash, lerp, mulberry, seg } from '../lib/timeline';
-import { context2d } from '../particles/engine';
+import { context2d, dprCap } from '../particles/engine';
 import { useStoryPlayer, type Scene } from './player';
-import { domeAt, glassRuns, liquidAt, strokeEdge, topOf, type Run } from './pour-geometry';
+import {
+  columnOf,
+  domeAt,
+  glassRuns,
+  liquidAt,
+  liquidIn,
+  strokeEdge,
+  topOf,
+  type Run,
+} from './pour-geometry';
 import { clear, el, FONT, fontsReady, grad, queueBuild, setAttr, useIds, type Ids } from './svg';
 
 /** Wine colours, light → deep: highlight, top, middle, deep, bottom. */
@@ -72,7 +81,19 @@ interface Built {
   men2: SVGPathElement;
   churn: { e: SVGCircleElement; dx: number; dy: number; r: number; ph: number }[];
   band: SVGPathElement;
-  foam: { e: SVGCircleElement; x: number; dz: number; r: number; pop: number }[];
+  /** The foam band's columns (every 2 units) and what is fixed about each. */
+  bandCols: { x: number; col: Run[] | undefined; w: number; t0: number | null; dm: number }[];
+  /** x, depth, radius, pop time; t0 / dm: its column's top and dome factor (fixed) */
+  foam: {
+    x: number;
+    dz: number;
+    r: number;
+    pop: number;
+    t0: number | null;
+    dm: number;
+    col: Run[] | undefined;
+  }[];
+  foamL: FoamLayer;
   popG: SVGPathElement;
   drops: SVGPathElement;
   droph: SVGPathElement;
@@ -94,9 +115,203 @@ interface Measured {
   top0: (number | null)[];
   dome: (x: number) => number;
   liq: (x: number, s: number) => number | null;
+  runs: Run[][];
   R: () => number;
   chains: Built['chains'];
   sx: number;
+}
+
+/** The size of the effect's box in CSS px (kept by a ResizeObserver in the component). */
+interface FoamView {
+  w: number;
+  h: number;
+}
+
+/**
+ * The foam bubbles' canvas. The sample draws ~150 circles with a radial gradient in a group
+ * clipped to the glyphs; rewriting r/cx/cy on all of them every frame cost more than a
+ * frame's budget with two instances on screen. Here each bubble is the same circle,
+ * pre-rendered once per size as a sprite (same gradient, same stroke), drawn onto one
+ * canvas that sits between the back and the front SVG (so the layer order is the sample's)
+ * and is clipped with the same three glyph copies as the sample's clip path.
+ */
+interface FoamLayer {
+  cv: HTMLCanvasElement;
+  g: CanvasRenderingContext2D | null;
+  mask: HTMLCanvasElement;
+  view: FoamView;
+  /** The region it covers, in viewBox units. */
+  rx: number;
+  ry: number;
+  rw: number;
+  rh: number;
+  font: string;
+  txt: string;
+  /** The box size it was laid out for, and device px per viewBox unit. */
+  w: number;
+  h: number;
+  s: number;
+  /** Every bubble size in one image: bucket i (radius i/2 device px) at x cells[2i], size cells[2i+1]. */
+  atlas: CanvasImageSource | null;
+  cells: number[];
+  drew: boolean;
+  /** The device-px box the last drawing covers (only that is cleared and clipped). */
+  box: [number, number, number, number];
+  /** This frame's and the last drawn frame's bubbles, 4 numbers each, and how many. */
+  next: Float64Array;
+  prev: Float64Array;
+  prevN: number;
+}
+
+const BASE = 272;
+
+function foamLayer(
+  cv: HTMLCanvasElement,
+  view: FoamView,
+  count: number,
+  M: Measured,
+  x0: number,
+  x1: number,
+  y0: number,
+  y1: number,
+): FoamLayer {
+  cv.width = 0;
+  cv.height = 0;
+  return {
+    cv,
+    g: context2d(cv),
+    mask: document.createElement('canvas'),
+    view,
+    rx: x0 - 10,
+    ry: y0 - 30,
+    rw: x1 - x0 + 20,
+    rh: y1 - y0 + 40,
+    font: `900 ${M.T['font-size']}px ${FONT}`,
+    txt: M.txt,
+    w: -1,
+    h: -1,
+    s: 0,
+    atlas: null,
+    cells: [],
+    drew: false,
+    box: [0, 0, 0, 0],
+    next: new Float64Array(count * 4),
+    prev: new Float64Array(count * 4),
+    prevN: -1,
+  };
+}
+
+/** Sizes the canvas to the box (the SVG letterboxes the 640×320 viewBox, centred). */
+function fitFoam(L: FoamLayer): boolean {
+  const { w, h } = L.view;
+  if (w === L.w && h === L.h) return L.s > 0 && L.g !== null;
+  L.w = w;
+  L.h = h;
+  if (typeof ImageBitmap !== 'undefined' && L.atlas instanceof ImageBitmap) L.atlas.close();
+  L.atlas = null;
+  L.drew = false;
+  L.box = [0, 0, 0, 0];
+  L.prevN = -1;
+  const k = Math.min(w / 640, h / 320),
+    dpr = dprCap();
+  const st = L.cv.style;
+  st.left = `${(w - 640 * k) / 2 + L.rx * k}px`;
+  st.top = `${(h - 320 * k) / 2 + L.ry * k}px`;
+  st.width = `${L.rw * k}px`;
+  st.height = `${L.rh * k}px`;
+  L.cv.width = L.mask.width = Math.max(0, Math.round(L.rw * k * dpr));
+  L.cv.height = L.mask.height = Math.max(0, Math.round(L.rh * k * dpr));
+  L.s = L.cv.width / L.rw;
+  const mg = context2d(L.mask);
+  if (!mg || !L.s) return false;
+  // the sample's foam clip: the glyphs, and copies 15 and 8 units higher
+  mg.setTransform(L.s, 0, 0, L.s, -L.rx * L.s, -L.ry * L.s);
+  mg.font = L.font;
+  mg.textAlign = 'center';
+  for (const dy of [0, -15, -8]) mg.fillText(L.txt, 320, BASE + dy);
+  foamAtlas(L);
+  // allocate the canvas and upload the sprites now, not on the first foam frame
+  if (L.g && L.atlas) {
+    L.g.drawImage(L.atlas, 0, 0);
+    L.g.clearRect(0, 0, L.cv.width, L.cv.height);
+  }
+  return L.g !== null;
+}
+
+/** The largest foam bubble radius in units (1.5 + 2.6 + 2, see buildPour). */
+const FOAM_R = 6.1;
+
+/**
+ * Every foam bubble size, in half device px steps, drawn once into one image: the sample's
+ * circle with its radial gradient (objectBoundingBox cx .36, cy .32, r .75) and its 0.5-unit
+ * rgba(196,150,52,.3) stroke. As an ImageBitmap (once ready) it is the cheapest drawImage
+ * source; a canvas per sprite cost a snapshot per draw.
+ */
+function foamAtlas(L: FoamLayer) {
+  const sw = 0.5 * L.s,
+    n = Math.ceil(FOAM_R * L.s * 2) + 1,
+    cells: number[] = [0, 0];
+  let x = 0,
+    hMax = 0;
+  for (let i = 1; i <= n; i++) {
+    const size = Math.ceil(2 * (i / 2 + sw / 2 + 1));
+    cells.push(x, size);
+    x += size + 2;
+    hMax = Math.max(hMax, size);
+  }
+  const c = document.createElement('canvas');
+  c.width = x;
+  c.height = hMax;
+  const g = context2d(c);
+  if (!g) return;
+  for (let i = 1; i <= n; i++) {
+    const b = i / 2,
+      m = cells[2 * i + 1]! / 2,
+      cx = cells[2 * i]! + m,
+      gx = cx - 0.28 * b,
+      gy = m - 0.36 * b,
+      gr = g.createRadialGradient(gx, gy, 0, gx, gy, 1.5 * b);
+    gr.addColorStop(0, '#FFFFFF');
+    gr.addColorStop(0.55, '#FFF7E4');
+    gr.addColorStop(1, '#EBD39C');
+    g.beginPath();
+    g.arc(cx, m, b, 0, Math.PI * 2);
+    g.fillStyle = gr;
+    g.fill();
+    g.lineWidth = sw;
+    g.strokeStyle = 'rgba(196,150,52,.3)';
+    g.stroke();
+  }
+  L.atlas = c;
+  L.cells = cells;
+  if (typeof createImageBitmap === 'function')
+    createImageBitmap(c).then(
+      (bm) => {
+        if (L.atlas !== c) return bm.close();
+        L.atlas = bm;
+        // upload it now (outside any frame), not on the first foam frame
+        if (L.g && !L.drew) {
+          L.g.drawImage(bm, 0, 0);
+          L.g.clearRect(0, 0, L.cv.width, L.cv.height);
+        }
+      },
+      () => {},
+    );
+}
+
+/** True when this frame's foam list equals the last drawn one; otherwise keeps it as the last. */
+function sameFoam(L: FoamLayer, n: number): boolean {
+  const a = L.next,
+    b = L.prev;
+  if (n === L.prevN) {
+    let j = 0;
+    while (j < n && a[j] === b[j]) j++;
+    if (j === n) return true;
+  }
+  L.next = b;
+  L.prev = a;
+  L.prevN = n;
+  return false;
 }
 
 /**
@@ -122,7 +337,6 @@ function measurePour(svg: SVGSVGElement, text: string, bubbles: number): Measure
   const pw = typeof probe.getBBox === 'function' ? probe.getBBox().width : 0;
   probe.remove();
   if (pw > 560) fs = Math.floor((fs * 560) / pw);
-  const BASE = 272;
   const T = {
     x: 320,
     y: BASE,
@@ -193,19 +407,23 @@ function measurePour(svg: SVGSVGElement, text: string, bubbles: number): Measure
       sx = x;
     }
   }
-  return { txt, T, x0, x1, y0, y1, top0, dome, liq, R, chains, sx };
+  return { txt, T, x0, x1, y0, y1, top0, dome, liq, runs, R, chains, sx };
 }
 
 /** Builds the glass letters, the wine, the foam and the bottle (the sample's P.build). */
 function buildPour(
   svg: SVGSVGElement,
+  front: SVGSVGElement,
+  foamCv: HTMLCanvasElement,
+  view: FoamView,
   u: Ids,
   M: Measured,
   C: WineColors,
   foamAmount: number,
 ): Built {
   clear(svg);
-  const { txt, T, x0, x1, y0, y1, top0, dome, liq, R, chains, sx } = M;
+  clear(front);
+  const { txt, T, x0, x1, y0, y1, top0, dome, liq, runs, R, chains, sx } = M;
   const mk = (p: Element, extra: Record<string, string | number> = {}) => {
     const e = el('text', { ...T, ...extra }, p);
     e.textContent = txt;
@@ -307,32 +525,42 @@ function buildPour(
   ]);
   const FG = el('g', { 'clip-path': `url(#${u('fclip')})` }, svg);
   const band = el('path', { fill: `url(#${u('fband')})` }, FG);
-  const foam = [...Array(Math.round(foamAmount * 8))].map(() => {
-    const dz = R();
-    return {
-      e: el(
-        'circle',
-        {
-          fill: `url(#${u('foam')})`,
-          stroke: 'rgba(196,150,52,.3)',
-          'stroke-width': 0.5,
-          r: 0,
-        },
-        FG,
-      ),
-      x: lerp(x0, x1, R()),
-      dz,
-      r: 1.5 + R() * 2.6 + dz * 2,
-      pop: R(),
-    };
-  });
+  // the foam bubbles (the sample's ~150 gradient circles in FG) are drawn on one canvas
+  // between this SVG and the front one, clipped to the same glyph shapes (see FoamLayer)
+  const foam = [...Array(Math.round(foamAmount * 8))]
+    .map(() => {
+      const dz = R();
+      return {
+        x: lerp(x0, x1, R()),
+        dz,
+        r: 1.5 + R() * 2.6 + dz * 2,
+        pop: R(),
+      };
+    })
+    .map((f) => ({
+      ...f,
+      t0: top0[Math.round(f.x)] ?? null,
+      dm: dome(f.x),
+      col: runs[columnOf(runs, f.x)],
+    }));
+  const bandCols: Built['bandCols'] = [];
+  for (let x = x0 - 4; x <= x1 + 4; x += 2)
+    bandCols.push({
+      x,
+      col: runs[columnOf(runs, x)],
+      w: 0.1 * Math.sin(x * 0.53 + 1),
+      t0: top0[Math.round(x)] ?? null,
+      dm: dome(x),
+    });
+  const foamL = foamLayer(foamCv, view, foam.length, M, x0, x1, y0, y1);
+  // everything above the foam goes into the front SVG (same viewBox, stacked on top)
   const popG = el(
     'path',
     { fill: 'none', stroke: 'rgba(255,255,255,.9)', 'stroke-width': 0.7 },
-    svg,
+    front,
   );
   // glass reflections on top of the wine
-  const HG = el('g', { 'clip-path': `url(#${u('clip')})` }, svg);
+  const HG = el('g', { 'clip-path': `url(#${u('clip')})` }, front);
   (
     [
       [0.1, 10, 0.2],
@@ -356,9 +584,9 @@ function buildPour(
       HG,
     );
   });
-  mk(svg, { fill: 'none', stroke: `url(#${u('rim')})`, 'stroke-width': 1.6 });
-  const drops = el('path', { fill: C[2] }, svg),
-    droph = el('path', { fill: '#FFFBEA' }, svg);
+  mk(front, { fill: 'none', stroke: `url(#${u('rim')})`, 'stroke-width': 1.6 });
+  const drops = el('path', { fill: C[2] }, front),
+    droph = el('path', { fill: '#FFFBEA' }, front);
   const stream = el(
     'path',
     {
@@ -368,15 +596,15 @@ function buildPour(
       'stroke-linecap': 'round',
       'stroke-linejoin': 'round',
     },
-    svg,
+    front,
   );
   const streamh = el(
     'path',
     { fill: 'none', stroke: C[0], 'stroke-width': 1.5, 'stroke-linecap': 'round', opacity: 0.9 },
-    svg,
+    front,
   );
   // champagne bottle, drawn upright with the lip at 0,0
-  const bottle = el('g', {}, svg);
+  const bottle = el('g', {}, front);
   el(
     'path',
     {
@@ -475,7 +703,9 @@ function buildPour(
     men2,
     churn,
     band,
+    bandCols,
     foam,
+    foamL,
     popG,
     drops,
     droph,
@@ -505,7 +735,8 @@ function renderPour(S: Built, cfg: Cfg, tm: number) {
     ix = S.sx;
   const surf = (x: number) => {
     let y = amp * (Math.sin(0.045 * x - 2.6 * t) * 0.6 + Math.sin(0.086 * x + 3.4 * t + 1.1) * 0.4);
-    if (imp > 0) {
+    // the splash ripple, until it has decayed below 1e-4 units
+    if (imp > 1e-4) {
       const d = x - ix;
       y += imp * Math.exp((-d * d) / 1800) * Math.sin(0.32 * Math.abs(d) - 14 * t);
     }
@@ -515,19 +746,20 @@ function renderPour(S: Built, cfg: Cfg, tm: number) {
   const pts: [number, number][] = [];
   for (let x = S.x0 - 14; x <= S.x1 + 14; x += 6) pts.push([x, sY + surf(x)]);
   const on = L > 0.002;
-  const line = 'M' + pts.map((p) => p[0] + ' ' + p[1].toFixed(2)).join(' L');
+  // paths to 0.1 unit (the sample writes 0.01: the same shape, half the string to parse)
+  const line = 'M' + pts.map((p) => p[0] + ' ' + p[1].toFixed(1)).join(' L');
   const bodyD = line + ` L${S.x1 + 14} ${S.y1 + 30} L${S.x0 - 14} ${S.y1 + 30} Z`;
   setAttr(S.body, 'd', on ? bodyD : '');
   setAttr(S.lcp, 'd', on ? bodyD : 'M0 0Z');
   setAttr(
     S.men,
     'd',
-    on ? 'M' + pts.map((p) => p[0] + ' ' + (p[1] + 1).toFixed(2)).join(' L') : '',
+    on ? 'M' + pts.map((p) => p[0] + ' ' + (p[1] + 1).toFixed(1)).join(' L') : '',
   );
   setAttr(
     S.men2,
     'd',
-    on ? 'M' + pts.map((p) => p[0] + ' ' + (p[1] + 4).toFixed(2)).join(' L') : '',
+    on ? 'M' + pts.map((p) => p[0] + ' ' + (p[1] + 4).toFixed(1)).join(' L') : '',
   );
   // caustic light drifting through the wine
   for (const c of S.caus) {
@@ -638,37 +870,89 @@ function renderPour(S: Built, cfg: Cfg, tm: number) {
   if (H > 0.6) {
     let top = '',
       bot = '';
-    for (let x = S.x0 - 4; x <= S.x1 + 4; x += 2) {
-      const s = sY + surf(x),
-        lt = S.liq(x, s),
+    for (const c of S.bandCols) {
+      const x = c.x,
+        s = sY + surf(x),
+        lt = liquidIn(c.col, s),
         b = lt == null ? s : lt,
         th =
           lt == null
             ? 0
-            : H *
-              (0.62 + 0.2 * Math.sin(x * 0.19 + t * 0.8) + 0.1 * Math.sin(x * 0.53 + 1)) *
-              (lt === S.top0[Math.round(x)] ? S.dome(x) : 1);
-      top += (top ? ' L' : 'M') + x + ' ' + (b - th).toFixed(2);
-      bot = ' L' + x + ' ' + (b + (lt == null ? 0 : 3)).toFixed(2) + bot;
+            : H * (0.62 + 0.2 * Math.sin(x * 0.19 + t * 0.8) + c.w) * (lt === c.t0 ? c.dm : 1);
+      top += (top ? ' L' : 'M') + x + ' ' + (b - th).toFixed(1);
+      bot = ' L' + x + ' ' + (b + (lt == null ? 0 : 3)).toFixed(1) + bot;
     }
     setAttr(S.band, 'd', top + bot + 'Z');
   } else setAttr(S.band, 'd', '');
   let pops = '';
+  // foam bubbles: this frame's list first (bucket, x, y, size in device px), drawn only
+  // when it differs from the last frame's (a settled foam stays as it is)
+  const FL = S.foamL,
+    ok = fitFoam(FL) && FL.atlas !== null,
+    list = FL.next;
+  let n = 0;
   for (const f of S.foam) {
     const popT = Te + 500 + f.pop * 2700;
     let sc = 1;
-    const lt = S.liq(f.x, sY + surf(f.x));
+    const lt = liquidIn(f.col, sY + surf(f.x));
     if (f.dz > 0.28 && tm > popT) {
       sc = 1 - seg(tm, popT, popT + 130);
       const pa = seg(tm, popT, popT + 220);
       if (lt != null && pa > 0 && pa < 1) pops += circ(f.x, lt - f.dz * H, f.r * (1 + pa * 1.2));
     }
-    const dk = lt != null && lt === S.top0[Math.round(f.x)] ? S.dome(f.x) : 1;
+    const dk = lt != null && lt === f.t0 ? f.dm : 1;
     const r = H > 0.6 && lt != null ? f.r * sc * Math.min(1, H / 6 + 0.25) * (0.35 + 0.65 * dk) : 0;
-    setAttr(f.e, 'r', Math.max(0, r).toFixed(2));
-    if (r > 0 && lt != null) {
-      setAttr(f.e, 'cx', f.x.toFixed(1));
-      setAttr(f.e, 'cy', (lt - f.dz * H * dk - f.r * 0.15 + 1).toFixed(1));
+    if (ok && r > 0 && lt != null) {
+      // the sample's r (2 decimals) and cx, cy (1 decimal), in device px on the canvas
+      const rpx = (Math.round(r * 100) / 100) * FL.s,
+        i = Math.min(FL.cells.length / 2 - 1, Math.max(1, Math.round(rpx * 2))),
+        k = rpx / (i / 2),
+        d = FL.cells[2 * i + 1]! * k;
+      const cx = (Math.round(f.x * 10) / 10 - FL.rx) * FL.s,
+        cy = (Math.round((lt - f.dz * H * dk - f.r * 0.15 + 1) * 10) / 10 - FL.ry) * FL.s;
+      list[n++] = i;
+      list[n++] = cx - d / 2;
+      list[n++] = cy - d / 2;
+      list[n++] = d;
+    }
+  }
+  const g = ok ? FL.g : null;
+  if (g && !sameFoam(FL, n)) {
+    const box = FL.box;
+    if (FL.drew) g.clearRect(box[0], box[1], box[2] - box[0], box[3] - box[1]);
+    FL.drew = n > 0;
+    if (n) {
+      box[0] = box[1] = Infinity;
+      box[2] = box[3] = -Infinity;
+      const atlas = FL.atlas!;
+      for (let j = 0; j < n; j += 4) {
+        const i = list[j]!,
+          dx = list[j + 1]!,
+          dy = list[j + 2]!,
+          d = list[j + 3]!,
+          size = FL.cells[2 * i + 1]!;
+        g.drawImage(atlas, FL.cells[2 * i]!, 0, size, size, dx, dy, d, d);
+        if (dx < box[0]) box[0] = dx;
+        if (dy < box[1]) box[1] = dy;
+        if (dx + d > box[2]) box[2] = dx + d;
+        if (dy + d > box[3]) box[3] = dy + d;
+      }
+      // whole device px around what was drawn: the next change clears only this
+      box[0] = Math.max(0, Math.floor(box[0]));
+      box[1] = Math.max(0, Math.floor(box[1]));
+      box[2] = Math.min(FL.cv.width, Math.ceil(box[2]));
+      box[3] = Math.min(FL.cv.height, Math.ceil(box[3]));
+      const [bx, by] = box,
+        bw = box[2] - bx,
+        bh = box[3] - by;
+      // clip to the glyphs, as the sample's foam clip path does (within that box only)
+      g.save();
+      g.beginPath();
+      g.rect(bx, by, bw, bh);
+      g.clip();
+      g.globalCompositeOperation = 'destination-in';
+      g.drawImage(FL.mask, bx, by, bw, bh, bx, by, bw, bh);
+      g.restore();
     }
   }
   setAttr(S.popG, 'd', pops);
@@ -705,6 +989,9 @@ export const PourText = React.forwardRef<HTMLDivElement, PourTextProps>(
   ) => {
     const root = React.useRef<HTMLDivElement | null>(null);
     const svgRef = React.useRef<SVGSVGElement | null>(null);
+    const frontRef = React.useRef<SVGSVGElement | null>(null);
+    const foamRef = React.useRef<HTMLCanvasElement | null>(null);
+    const [view] = React.useState<FoamView>(() => ({ w: 0, h: 0 }));
     const composed = useComposedRefs<HTMLDivElement | null>(root, ref);
     const u = useIds();
     const cfg = React.useRef<Cfg>({ duration, slosh });
@@ -717,12 +1004,28 @@ export const PourText = React.forwardRef<HTMLDivElement, PourTextProps>(
     React.useLayoutEffect(() => {
       cfg.current = { duration, slosh };
     });
+    // the foam canvas follows the box (no layout reads while drawing)
+    React.useEffect(() => {
+      const r = root.current;
+      if (!r || typeof ResizeObserver === 'undefined') return;
+      const ro = new ResizeObserver(([e]) => {
+        if (!e) return;
+        view.w = e.contentRect.width;
+        view.h = e.contentRect.height;
+        // a scene that is not running (reduced motion, seeked) redraws at the new size
+        if (built.current && !player.playing) player.seek(player.t);
+      });
+      ro.observe(r);
+      return () => ro.disconnect();
+    }, [view, player]);
 
     const C = colors ?? WINES[wine] ?? WINES.champagne;
     const colorKey = C.join(',');
     React.useEffect(() => {
-      const svg = svgRef.current;
-      if (!svg) return;
+      const svg = svgRef.current,
+        front = frontRef.current,
+        foamCv = foamRef.current;
+      if (!svg || !front || !foamCv) return;
       let live = true,
         cancel = () => {};
       void fontsReady().then(() => {
@@ -733,12 +1036,17 @@ export const PourText = React.forwardRef<HTMLDivElement, PourTextProps>(
           if (!m) {
             built.current = null;
             clear(svg);
+            clear(front);
+            foamCv.width = 0;
             player.play();
             return;
           }
           cancel = queueBuild(() => {
             built.current = buildPour(
               svg,
+              front,
+              foamCv,
+              view,
               u,
               m,
               colorKey.split(',') as unknown as WineColors,
@@ -753,7 +1061,7 @@ export const PourText = React.forwardRef<HTMLDivElement, PourTextProps>(
         cancel();
         player.stop();
       };
-    }, [player, u, text, colorKey, bubbles, foam, playKey]);
+    }, [player, view, u, text, colorKey, bubbles, foam, playKey]);
 
     React.useImperativeHandle(
       actionRef,
@@ -769,6 +1077,8 @@ export const PourText = React.forwardRef<HTMLDivElement, PourTextProps>(
         {...props}
       >
         <svg ref={svgRef} viewBox="0 0 640 320" role="img" aria-label={text || '干杯'} />
+        <canvas ref={foamRef} className="aui-fx-pour-foam" aria-hidden="true" />
+        <svg ref={frontRef} viewBox="0 0 640 320" aria-hidden="true" focusable="false" />
       </div>
     );
   },

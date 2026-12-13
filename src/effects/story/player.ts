@@ -24,20 +24,40 @@ let listening = false;
 
 const pageHidden = () => typeof document !== 'undefined' && document.visibilityState === 'hidden';
 
+/**
+ * Scene script time per frame (ms) after which the scenes not yet drawn wait for the next
+ * frame: a quarter of a 60 Hz frame, leaving the rest to style, layout, paint and the page.
+ * A device that keeps up never reaches it (a PourText frame is ~1 ms); on one that cannot,
+ * scenes take turns instead of stacking into long frames that block input. A waiting scene
+ * keeps its own clock (its next step covers the time it waited), so nothing slows down.
+ */
+export const FRAME_BUDGET = 4;
+
 function frame(now: number) {
   raf = 0;
-  let any = false;
+  let any = false,
+    drawn = 0;
+  const start = performance.now(),
+    done: StoryPlayer[] = [];
   for (const p of active) {
     if (!p.playing) {
       active.delete(p);
       continue;
     }
     if (!p.visible || pageHidden()) continue;
+    any = true;
+    if (drawn && performance.now() - start > FRAME_BUDGET) continue;
     const dt = Math.max(0, Math.min(50, now - p.last));
     p.last = now;
     p.t += dt;
     p.step();
-    if (p.playing) any = true;
+    drawn++;
+    done.push(p);
+  }
+  // the scenes drawn this frame go to the back: one that waited goes first next frame
+  for (const p of done) {
+    active.delete(p);
+    if (p.playing) active.add(p);
   }
   if (any) raf = requestAnimationFrame(frame);
 }
