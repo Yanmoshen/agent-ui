@@ -35,6 +35,14 @@
  * out, which sweeps the pointer through each Playground (HoverRipple also clicks once per
  * crossing); the 2 s away window checks that the shared spring loop has stopped.
  *
+ * Backgrounds and scroll effects (batch 8, `effects-background-` / `effects-scroll-`): the
+ * looping backgrounds and the marquee just run for the window (the pointer still hovers the
+ * middle third, which pauses the marquee and brings it back); GoldAura and DotGrid get a
+ * pointer sweep through every background on the page, ClickRipple and FlipCard scripted
+ * clicks, ScrollReveal and Parallax a scripted scroll down and back. Stories can open with
+ * other args than their defaults (ARGS: PaperGrain is measured with its grain animated).
+ * The ones that react to the pointer or the scroll get the away window too.
+ *
  * Some stories need their own trigger (ACTIONS below: a pointer path for CursorTrail,
  * entering the cards for HoverSplash, 模拟导入 for ChampagneProgress, open then close for
  * WaxSeal) or a longer on-screen window (ON_MS: one-shot
@@ -58,6 +66,8 @@
  *                      at 1–4 ms/s here at 4×, from the Storybook runtime and GC)
  *   --max-layout <n>   pass limit for layouts during the on-screen window (default 1)
  *   --max-raf-off <n>  pass limit for rAF callbacks off screen (default 0)
+ *   --args <args>      story args for every measured story (Storybook `args=` syntax,
+ *                      e.g. `rim:!false;floor:0`), for comparing settings
  *
  * Exits 1 when any story fails, so it can gate a batch.
  */
@@ -87,6 +97,7 @@ const offMs = Number(opt('off', 2000));
 const maxOff = Number(opt('max-off', 5));
 const maxLayout = Number(opt('max-layout', 1));
 const maxRafOff = Number(opt('max-raf-off', 0));
+const extraArgs = opt('args', '');
 
 /* ---------- per-story triggers and windows ---------- */
 /** Pointer path through every box matching `sel`, spread over `ms`. */
@@ -133,6 +144,29 @@ async function scrollThrough(page, ms) {
     await wait(ms / steps);
   }
 }
+/** Press (and hold a moment) on every element matching `sel`, `rounds` times, over `ms`. */
+async function clickEach(page, sel, ms, rounds = 2, hold = 140) {
+  const boxes = await page.$$eval(sel, (els) =>
+    els.map((e) => {
+      const r = e.getBoundingClientRect();
+      return { x: r.x, y: r.y, w: r.width, h: r.height };
+    }),
+  );
+  const per = ms / Math.max(1, boxes.length * rounds);
+  for (let k = 0; k < rounds; k++) {
+    for (const b of boxes) {
+      const u = k % 2 ? 0.7 : 0.3;
+      await page.mouse.move(b.x + b.w * u, b.y + b.h * (1 - u));
+      await page.mouse.down();
+      await wait(hold);
+      await page.mouse.up();
+      await wait(Math.max(0, per - hold));
+    }
+  }
+  await page.mouse.move(1, 1);
+}
+const bgSweep = (page, ms) => pointerPath(page, '.aui-fx-bg', ms);
+
 /** Hover in and out of every hover effect on the page, one after another, for `ms`. */
 async function hoverInOut(page, ms, click = false) {
   const sel =
@@ -176,6 +210,7 @@ async function hoverInOut(page, ms, click = false) {
   }
 }
 const isHover = (id) => id.startsWith('effects-hover-') || id.startsWith('effects-hoverpointer-');
+const isAmbient = (id) => id.startsWith('effects-background-') || id.startsWith('effects-scroll-');
 
 /** Stories measured with the pointer (or scroll) away after their window. */
 const AWAY = new Set([
@@ -184,11 +219,22 @@ const AWAY = new Set([
   'effects-pointer-repeltext--playground',
   'effects-pointer-imagetext--playground',
   'effects-pointer-scrollrevealtext--playground',
+  // batch 8: pointer- and scroll-driven ones must stop once the pointer or page is still
+  'effects-background-goldaura--playground',
+  'effects-background-dotgrid--playground',
+  'effects-scroll-scrollreveal--playground',
+  'effects-scroll-parallax--playground',
 ]);
+/**
+ * Stories whose effect keeps running by design after the pointer leaves (GoldAura's drift):
+ * the away window checks only that the pointer loop stopped (rAF 0, no long task); their
+ * task time there is the cost of the running compositor animations, reported as is.
+ */
+const AWAY_LOOP_ONLY = new Set(['effects-background-goldaura--playground']);
 const awaySettle = 2000;
 const awayMs = 1500;
 /** The hover batch measures 2 s away, after the same settle. */
-const awayFor = (id) => (isHover(id) ? 2000 : awayMs);
+const awayFor = (id) => (isHover(id) || isAmbient(id) ? 2000 : awayMs);
 const hasAway = (id) => AWAY.has(id) || isHover(id);
 const ACTIONS = {
   'effects-pointer-spotlighttext--playground': sweep(false),
@@ -218,6 +264,13 @@ const ACTIONS = {
     await page.mouse.move(1, 1);
     await wait(per);
   },
+  // batch 8
+  'effects-background-goldaura--playground': bgSweep,
+  'effects-background-dotgrid--playground': bgSweep,
+  'effects-background-clickripple--playground': (page, ms) => clickEach(page, '.aui-fx-crip', ms),
+  'effects-scroll-flipcard--playground': (page, ms) => clickEach(page, '.aui-fx-fc', ms),
+  'effects-scroll-scrollreveal--playground': scrollThrough,
+  'effects-scroll-parallax--playground': scrollThrough,
   // batch 7: the ripple also gets a click in the middle of each crossing
   'effects-hoverpointer-hoverripple--playground': (page, ms) => hoverInOut(page, ms, true),
   // the 模拟导入 button fills the bar in random steps to 100 (cork pop and foam)
@@ -232,6 +285,22 @@ const ACTIONS = {
     await page.evaluate(() => document.querySelector('[data-fx-close]').click());
     await wait(ms * 0.55);
   },
+};
+/** Story args other than the defaults (Storybook's `args=` URL syntax). */
+const ARGS = {
+  'effects-background-papergrain--playground': 'animated:!true;flecks:0.6',
+};
+/** Trigger labels for the batch 8 report. */
+const AMBIENT_TRIGGER = {
+  'effects-background-goldaura--playground': 'running + sweep',
+  'effects-background-dotgrid--playground': 'sweep',
+  'effects-background-papergrain--playground': 'running (animated)',
+  'effects-background-flowborder--playground': 'running',
+  'effects-background-clickripple--playground': 'clicks',
+  'effects-scroll-marquee--playground': 'running + hover pause',
+  'effects-scroll-flipcard--playground': 'clicks',
+  'effects-scroll-scrollreveal--playground': 'scroll',
+  'effects-scroll-parallax--playground': 'scroll',
 };
 /**
  * Layout allowance per story where the trigger itself lays out once: Celebrate's two
@@ -382,7 +451,11 @@ async function measure(context, base, story) {
       /* longtask unsupported */
     }
   });
-  await page.goto(`${base}/iframe.html?id=${story.id}&viewMode=story`, { waitUntil: 'load' });
+  const allArgs = [ARGS[story.id], extraArgs].filter(Boolean).join(';');
+  const args = allArgs ? `&args=${allArgs}` : '';
+  await page.goto(`${base}/iframe.html?id=${story.id}&viewMode=story${args}`, {
+    waitUntil: 'load',
+  });
   await page.waitForSelector('#storybook-root .aui-fx', { timeout: 20000 });
   await page.evaluate(() => document.fonts?.ready);
   await wait(1000);
@@ -460,20 +533,25 @@ async function measure(context, base, story) {
     on.layout <=
       (LAYOUT_ALLOW[story.id] ?? maxLayout) + (LAYOUT_PER_FRAME(story.id) ? on.frames + 2 : 0) &&
     off.taskPerSec <= maxOff &&
-    (!away || (away.frames <= maxRafOff && away.longTasks === 0 && away.taskPerSec <= maxOff));
-  const trigger = story.id.includes('hoverripple')
-    ? 'hover in/out + click'
-    : story.id.includes('scrollreveal')
-      ? 'scroll'
-      : isHover(story.id)
-        ? 'hover in/out'
-        : story.id.startsWith('effects-pointer-')
-          ? 'sweep'
-          : action
-            ? 'pointer'
-            : replay
-              ? 'replay'
-              : 'hover';
+    (!away ||
+      (away.frames <= maxRafOff &&
+        away.longTasks === 0 &&
+        (AWAY_LOOP_ONLY.has(story.id) || away.taskPerSec <= maxOff)));
+  const trigger = AMBIENT_TRIGGER[story.id]
+    ? AMBIENT_TRIGGER[story.id]
+    : story.id.includes('hoverripple')
+      ? 'hover in/out + click'
+      : story.id.includes('scrollreveal')
+        ? 'scroll'
+        : isHover(story.id)
+          ? 'hover in/out'
+          : story.id.startsWith('effects-pointer-')
+            ? 'sweep'
+            : action
+              ? 'pointer'
+              : replay
+                ? 'replay'
+                : 'hover';
   return { ...story, replay, trigger, on, off, away, hidden, animsOn, animsOff, pass };
 }
 
@@ -489,6 +567,7 @@ function report(rows) {
       `(the "on screen" column says "replay"), the others get the pointer over the effect for the middle third. ` +
       `Pointer effects: "sweep" moves the pointer through every effect on the page for the whole window (RepelText also clicks once per effect), "scroll" wheels the page down and back; ` +
       `Hover effects: "hover in/out" moves the pointer in from outside each effect on the page, across it and out again, one after another, for the whole window. ` +
+      `Backgrounds and scroll effects: "running" lets the loops run (the pointer still hovers the middle third: the marquee eases to a stop and back), "sweep" moves the pointer through every background, "clicks" presses each ripple or card, "scroll" wheels the page down and back. ` +
       `Then, ${awaySettle / 1000} s after the pointer left (or the scroll stopped), a ${awayMs / 1000} s "away" window (2 s for hover effects): the shared loop must have stopped (rAF 0) with task time near the idle floor. ` +
       `Off screen: ${offMs / 1000} s after scrolling the effect out of view. ` +
       `Pass: no long tasks, layouts ≤ ${maxLayout} while on screen, off-screen task time ≤ ${maxOff} ms/s, ` +

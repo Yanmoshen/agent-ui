@@ -63,6 +63,13 @@ import {
   Magnifier,
   Spotlight,
   Tilt3D,
+  ClickRipple,
+  DotGrid,
+  GoldAura,
+  Marquee,
+  PaperGrain,
+  Parallax,
+  ScrollReveal,
 } from '../index';
 
 const effects = [
@@ -452,5 +459,75 @@ describe('pointer-following hover effects (smoke)', () => {
         '.aui-fx-tilt-shadow, .aui-fx-tilt-glare, .aui-fx-mag-hi, .aui-fx-mag-shadow, .aui-fx-sl-floor, .aui-fx-lens-glass, .aui-fx-fc-shadow, .aui-fx-rv-scrim, .aui-fx-cs-shadow, .aui-fx-rip-clip',
       )
       .forEach((el) => expect(el).toHaveAttribute('aria-hidden', 'true'));
+  });
+});
+
+describe('background and scroll effects (smoke)', () => {
+  it('render all nine: content readable once, backgrounds and copies hidden', () => {
+    const { container } = render(
+      <div>
+        <GoldAura data-testid="aura">
+          <h2>把光，留在纸上</h2>
+        </GoldAura>
+        <PaperGrain data-testid="grain" flecks={0.5}>
+          <p>见字如面</p>
+        </PaperGrain>
+        <DotGrid data-testid="dots">
+          <p>从一个点开始</p>
+        </DotGrid>
+        <BorderFlow always asChild>
+          <div data-testid="flow">专业版</div>
+        </BorderFlow>
+        <Marquee aria-label="合作品牌">
+          <span>金禾茶舍</span>
+          <span>云栖书局</span>
+        </Marquee>
+        <ScrollReveal>
+          <p>第一段</p>
+          <p>第二段</p>
+        </ScrollReveal>
+        <Parallax data-testid="plx">
+          <Parallax.Layer depth={0.6}>远山</Parallax.Layer>
+        </Parallax>
+        <FlipCard front={<p>正面</p>} back={<p>背面</p>} trigger="manual" flipped />
+        <ClickRipple asChild>
+          <button type="button">点我试试</button>
+        </ClickRipple>
+      </div>,
+    );
+    // backgrounds: content once, the layers decorative
+    for (const id of ['aura', 'grain', 'dots']) {
+      const root = screen.getByTestId(id);
+      expect(root).toHaveClass('aui-fx', 'aui-fx-bg');
+      expect(root.querySelector('.aui-fx-bg-layer')).toHaveAttribute('aria-hidden', 'true');
+    }
+    expect(screen.getByTestId('aura').querySelectorAll('.aui-fx-aura-glow')).toHaveLength(3);
+    // BorderFlow always: the always switch on the card itself
+    expect(screen.getByTestId('flow')).toHaveAttribute('data-always');
+    // Marquee: the real copy is read once; the copies are hidden and inert
+    const mq = screen.getByLabelText('合作品牌');
+    const groups = mq.querySelectorAll('.aui-fx-mq-group');
+    expect(groups.length).toBeGreaterThanOrEqual(2);
+    expect(groups[0]).not.toHaveAttribute('aria-hidden');
+    groups.forEach((g, i) => {
+      if (i > 0) expect(g).toHaveAttribute('aria-hidden', 'true');
+    });
+    expect(
+      screen.getAllByText('金禾茶舍').filter((el) => !el.closest('[aria-hidden]')),
+    ).toHaveLength(1);
+    // ScrollReveal: without an observer (jsdom) the items show at once
+    expect(screen.getByText('第一段')).toHaveAttribute('data-aui-sr', 'in');
+    // Parallax: the layer carries its depth
+    expect(screen.getByText('远山')).toHaveClass('aui-fx-plx-layer');
+    expect(screen.getByText('远山')).toHaveAttribute('data-depth', '0.6');
+    // FlipCard manual: not a button, not a tab stop, the front hidden while flipped
+    const front = screen.getByText('正面').closest('.aui-fx-fc-face');
+    expect(front).toHaveAttribute('aria-hidden', 'true');
+    expect(front!.closest('.aui-fx-fc')).not.toHaveAttribute('tabindex');
+    // ClickRipple: the button is the root, its ring pool hidden
+    const rip = screen.getByRole('button', { name: '点我试试' });
+    expect(rip).toHaveClass('aui-fx-rip', 'aui-fx-crip');
+    expect(rip.querySelector('.aui-fx-rip-clip')).toHaveAttribute('aria-hidden', 'true');
+    expect(container.querySelectorAll('.aui-fx-rip-ring').length).toBeGreaterThan(0);
   });
 });
