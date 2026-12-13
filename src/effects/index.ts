@@ -45,3 +45,18 @@ export { FlipIn, type FlipInProps } from './entrance/flip-in';
 export { LineReveal, type LineRevealProps } from './entrance/line-reveal';
 export { TrackingExpand, type TrackingExpandProps } from './entrance/tracking-expand';
 export { WeightBreathe, type WeightBreatheProps } from './entrance/weight-breathe';
+
+/* ---------- phase 4 · batch 9: gold-dust particles ---------- */
+export { GoldDust, type GoldDustProps } from './particles/gold-dust';
+export {
+  CelebrateButton,
+  useCelebrate,
+  type BurstOptions,
+  type CelebrateApi,
+  type CelebrateButtonProps,
+  type CelebratePoint,
+  type ShowerOptions,
+} from './particles/celebrate';
+export { CursorTrail, type CursorTrailProps } from './particles/cursor-trail';
+export { HoverSplash, type HoverSplashProps } from './particles/hover-splash';
+export { DustText, type DustTextActions, type DustTextProps } from './particles/dust-text';

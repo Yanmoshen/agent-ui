@@ -11,7 +11,8 @@ ${read('feedback.css')}
 ${read('navigation.css')}
 ${read('layout.css')}
 ${read('effects.css')}
-${read('effects-entrance.css')}`;
+${read('effects-entrance.css')}
+${read('effects-particles.css')}`;
 const header = `/*
  * agent-ui/theme.css — for projects that already use Tailwind CSS v4:
  *

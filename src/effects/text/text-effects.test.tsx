@@ -2,6 +2,11 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import {
   BounceIn,
+  CelebrateButton,
+  CursorTrail,
+  DustText,
+  GoldDust,
+  HoverSplash,
   DebossText,
   EmbossText,
   ExtrudeText,
@@ -87,5 +92,33 @@ describe('entrance effects (smoke)', () => {
       );
       if (i !== 5) expect(units).toHaveLength(5);
     });
+  });
+});
+
+describe('particle effects (smoke)', () => {
+  it('render all five: content and text readable, canvases decorative', () => {
+    const { container } = render(
+      <div>
+        <GoldDust data-testid="dust">
+          <h2>AURUM</h2>
+        </GoldDust>
+        <CelebrateButton>提交成功</CelebrateButton>
+        <CursorTrail data-testid="trail">
+          <p>移动鼠标</p>
+        </CursorTrail>
+        <HoverSplash data-testid="splash">方案 A</HoverSplash>
+        <DustText data-testid="dusttext">烫金 Aurum</DustText>
+      </div>,
+    );
+    expect(screen.getByRole('heading', { level: 2, name: 'AURUM' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '提交成功' })).toBeInTheDocument();
+    expect(screen.getByText('移动鼠标')).toBeInTheDocument();
+    expect(screen.getByTestId('splash')).toHaveTextContent('方案 A');
+    // DustText: the text once, for screen readers; the canvas is hidden
+    expect(screen.getByTestId('dusttext')).toHaveTextContent('烫金 Aurum');
+    container
+      .querySelectorAll('canvas')
+      .forEach((c) => expect(c).toHaveAttribute('aria-hidden', 'true'));
+    expect(container.querySelectorAll('canvas')).toHaveLength(2);
   });
 });
