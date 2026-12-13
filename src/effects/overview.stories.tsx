@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import * as React from 'react';
+import { ArrowRight, Heart } from 'lucide-react';
 import dunes from '../showcase/assets/gilded-dunes.jpg';
 import { PointerHint, ReplayButton } from '../showcase/effects-kit';
+import { Art, btn } from '../showcase/hover-kit';
 import { Stage } from '../showcase/story-kit';
 import {
   AnnotateGroup,
@@ -40,6 +42,16 @@ import {
   RepelText,
   ScrollRevealText,
   SpotlightText,
+  BorderFlow,
+  FillSweep,
+  GoldEdgeGlow,
+  HoverHighlight,
+  HoverLift,
+  IconNudge,
+  ImageZoom,
+  ShineSweep,
+  TextRoll,
+  UnderlineDraw,
 } from './index';
 
 const meta = {
@@ -49,7 +61,7 @@ const meta = {
     docs: {
       description: {
         component:
-          '各组效果并排，亮色与暗色各一份：八种光影质感字、五种金粉粒子（Particles）、五种故事感效果（Story）、六种文字变换（Transform）、六种笔画线条（Stroke）、五种跟着鼠标的字（Pointer）。',
+          '各组效果并排，亮色与暗色各一份：八种光影质感字、五种金粉粒子（Particles）、五种故事感效果（Story）、六种文字变换（Transform）、六种笔画线条（Stroke）、五种跟着鼠标的字（Pointer）、十种悬停效果（Hover）。',
       },
     },
   },
@@ -440,6 +452,129 @@ export const Pointer: Story = {
         </Stage>
         <Stage theme="dark">
           <PointerGrid />
+        </Stage>
+      </div>
+    </div>
+  ),
+};
+
+/* ---------- batch 6: hover ---------- */
+const miniCard =
+  'block w-[150px] rounded-[14px] bg-linear-to-b from-surface to-surface-tint p-[8px] pb-[10px] text-[12.5px] font-[600] text-fg no-underline shadow-elev-1 outline-none';
+
+function HoverGrid() {
+  const stop = (e: React.MouseEvent) => e.preventDefault();
+  return (
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-[12px]">
+      <Tile zh="卡片上浮" en="HoverLift">
+        <HoverLift asChild>
+          <a href="#lift" className={miniCard} onClick={stop}>
+            <div className="h-[70px] overflow-hidden rounded-[8px]">
+              <Art glyph="茶" className="[&>span]:text-[32px]" />
+            </div>
+            <div className="px-[2px] pt-[6px]">鎏金茶盏</div>
+          </a>
+        </HoverLift>
+      </Tile>
+      <Tile zh="按钮扫光" en="ShineSweep">
+        <ShineSweep asChild>
+          <button type="button" className={`${btn.base} ${btn.solid}`}>
+            立即开通
+          </button>
+        </ShineSweep>
+      </Tile>
+      <Tile zh="图片放大" en="ImageZoom">
+        <ImageZoom src={dunes} alt="金色沙丘" className="h-[110px] w-[170px] rounded-[12px]" />
+      </Tile>
+      <Tile zh="金边亮起" en="GoldEdgeGlow">
+        <GoldEdgeGlow asChild>
+          <a href="#edge" className={miniCard} onClick={stop}>
+            <div className="h-[70px] overflow-hidden rounded-[8px]">
+              <Art tone="ink" glyph="典" className="[&>span]:text-[32px]" />
+            </div>
+            <div className="px-[2px] pt-[6px]">黑金笔记本</div>
+          </a>
+        </GoldEdgeGlow>
+      </Tile>
+      <Tile zh="下划线画出" en="UnderlineDraw">
+        <p className="m-0 max-w-[200px] text-[14px] leading-[1.9] text-fg">
+          请先阅读
+          <UnderlineDraw asChild>
+            <a href="#u" className="font-[650] text-ink" onClick={stop}>
+              隐私政策与使用条款
+            </a>
+          </UnderlineDraw>
+          。
+        </p>
+      </Tile>
+      <Tile zh="背景从左填满" en="FillSweep">
+        <FillSweep asChild>
+          <button type="button" className={`${btn.base} ${btn.soft}`}>
+            加入购物车
+          </button>
+        </FillSweep>
+      </Tile>
+      <Tile zh="图标微动" en="IconNudge">
+        <div className="flex gap-[8px]">
+          <button type="button" className={`${btn.base} ${btn.soft}`}>
+            继续
+            <IconNudge>
+              <ArrowRight />
+            </IconNudge>
+          </button>
+          <button
+            type="button"
+            aria-label="收藏"
+            className={`${btn.base} ${btn.soft} w-[38px] px-0`}
+          >
+            <IconNudge preset="heart">
+              <Heart />
+            </IconNudge>
+          </button>
+        </div>
+      </Tile>
+      <Tile zh="文字上滑换字" en="TextRoll">
+        <button type="button" className={`${btn.base} ${btn.solid}`}>
+          <TextRoll>立即预约</TextRoll>
+        </button>
+      </Tile>
+      <Tile zh="边框流光" en="BorderFlow">
+        <BorderFlow asChild>
+          <div className="rounded-[14px] bg-surface px-[18px] py-[14px] text-[13px] font-[650] shadow-elev-1">
+            限定款 · 仅剩 3 件
+          </div>
+        </BorderFlow>
+      </Tile>
+      <Tile zh="底色跟随" en="HoverHighlight">
+        <HoverHighlight as="nav" className="flex gap-[2px]">
+          {['首页', '作品', '典藏', '关于'].map((t, i) => (
+            <a
+              key={t}
+              href="#nav"
+              aria-current={i === 0 ? 'page' : undefined}
+              onClick={stop}
+              className="px-[10px] py-[7px] text-[13px] font-[600] text-fg no-underline"
+            >
+              {t}
+            </a>
+          ))}
+        </HoverHighlight>
+      </Tile>
+    </div>
+  );
+}
+
+/** The ten hover effects, on the light page and on the dark page. */
+export const Hover: Story = {
+  render: () => (
+    <div className="flex flex-col items-start gap-[4px]">
+      <PointerHint>把鼠标移到各个效果上；也可以用 Tab 键聚焦，效果相同。</PointerHint>
+      <div className="flex w-full flex-col gap-[16px]">
+        <Stage theme="light">
+          <HoverGrid />
+        </Stage>
+        <Stage theme="dark">
+          <HoverGrid />
         </Stage>
       </div>
     </div>

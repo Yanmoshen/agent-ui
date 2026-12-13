@@ -189,6 +189,32 @@ devices beyond a static look (RepelText answers taps). Every number is a prop
 <ImageText src={poster} as="h1">沙海</ImageText>
 ```
 
+Hover effects: `HoverLift` (the card rises; a contact shadow and a wide soft one fade in
+one after the other; a gold foil line along the top edge), `ShineSweep` (a gold-white band
+crosses once per hover, clipped to the radius), `ImageZoom` (a slow zoom inside the frame,
+a warm lift and a fading vignette; towards the centre or the pointer's entry point),
+`GoldEdgeGlow` (a masked foil rim and a soft outer glow), `UnderlineDraw` (a gold underline
+that draws from the left or the centre and retracts to the right, across line breaks),
+`FillSweep` (the deep gold ramp fills from one side and the content turns to ink exactly
+where it has passed), `IconNudge` (arrow, bell, gear, heart and copy presets, or your own
+keyframes; plays when the button around it is hovered), `TextRoll` (the label rolls out and
+the same or alternate text rolls in, staggered, without moving anything around it),
+`BorderFlow` (a streak runs round the rim and coasts to a stop on leave) and
+`HoverHighlight` (a soft gold pill slides between the items of a nav, list or tabs and
+returns to the active one). They are CSS-first: one `--fx-on` switch per root, on for hover
+(only where the device can hover, so taps never stick), keyboard `:focus-visible` and touch
+presses, with softer, slightly longer timing for leaving. Only transform, opacity,
+background-position, clip-path, masks and registered custom properties animate, and
+nothing runs at rest. Wrappers take `asChild` to become the card, link or button they wrap.
+
+```tsx
+<HoverLift asChild><a href="/p/1" className="card">…</a></HoverLift>
+<ShineSweep asChild><button>立即开通</button></ShineSweep>
+<p>请阅读<UnderlineDraw asChild><a href="/terms">使用条款</a></UnderlineDraw></p>
+<button>继续<IconNudge><ArrowRight /></IconNudge></button>
+<HoverHighlight as="nav">{links}</HoverHighlight>
+```
+
 `InkText` gets stroke order from `agent-ui/effects/strokes`: data for about 9,500 common
 Chinese characters, split into 100 chunks that load on demand (only the chunk a character
 falls in), with no network access. Characters without data are drawn as a whole-glyph ink
@@ -207,7 +233,7 @@ pnpm lint             # ESLint + Prettier check
 pnpm typecheck
 pnpm build            # dist/index.js, dist/effects/index.js, dist/effects/strokes/, dist/*.d.ts, dist/agent-ui.css, dist/theme.css
 pnpm build-storybook  # static Storybook in storybook-static/
-node scripts/perf-effects.mjs --prefix effects-text- --out .perf/report.md  # effect perf (CDP, 4× CPU; entrances: --prefix effects-entrance-, strokes: --prefix effects-stroke-, pointer: --prefix effects-pointer-)
+node scripts/perf-effects.mjs --prefix effects-text- --out .perf/report.md  # effect perf (CDP, 4× CPU; entrances: --prefix effects-entrance-, strokes: --prefix effects-stroke-, pointer: --prefix effects-pointer-, hover: --prefix effects-hover-)
 ```
 
 The stroke-order chunks in `src/effects/strokes/data/` are generated, not committed:
