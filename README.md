@@ -276,6 +276,35 @@ returns `{ strokes, medians }` or `null`. The data comes from Make Me a Hanzi vi
 `hanzi-writer-data` and is under the Arphic Public License (see `NOTICE`; the license text
 ships in `dist/effects/strokes/ARPHICPL.TXT`).
 
+## Charts
+
+Charts ship as a third entry, `agent-ui/charts`, built on SVG and three D3 modules
+(`d3-scale`, `d3-shape`, `d3-array`). Their styles are in `agent-ui/styles.css` and
+`agent-ui/theme.css`; colours come from `--aui-chart-1` … `--aui-chart-7` and follow the
+light and dark themes.
+
+```tsx
+import { LineChart, BarChart, Sparkline } from 'agent-ui/charts';
+
+<LineChart
+  title="月度营收" description="万元"
+  data={rows} x="month"
+  series={[{ key: 'revenue', name: '营收' }, { key: 'cost', name: '成本' }]}
+/>
+<BarChart data={rows} x="quarter" series={channels} valueFormat={{ abbreviate: 'auto' }} />
+<Sparkline data={[12, 15, 14, 19, 23]} minMax />
+```
+
+Nine charts: `LineChart`, `AreaChart`, `StackedAreaChart`, `BarChart`, `StackedBarChart`
+(both stacked charts take `normalize` for 100%), `HorizontalBarChart`, `ComboChart`
+(bars + line, two Y axes), `Sparkline` and `SparkBar`. Each one measures its width with a
+ResizeObserver, plays its entrance the first time it scrolls into view, animates from old
+to new data, and has a legend that hides series, a tooltip and crosshair that follow the
+pointer or the arrow keys, `loading` / `error` / empty states, and an `aria-label` summary
+(`dataTable` adds a visually hidden table). Numbers are formatted in Chinese (`万` / `亿`
+with `abbreviate`). Every size, duration and opacity is a prop. Under
+`prefers-reduced-motion` charts show their final state.
+
 ## Development
 
 ```bash
@@ -284,9 +313,9 @@ pnpm storybook        # http://localhost:6006 — light/dark switch in the toolb
 pnpm test             # Vitest + Testing Library (jsdom)
 pnpm lint             # ESLint + Prettier check
 pnpm typecheck
-pnpm build            # dist/index.js, dist/effects/index.js, dist/effects/strokes/, dist/*.d.ts, dist/agent-ui.css, dist/theme.css
+pnpm build            # dist/index.js, dist/effects/index.js, dist/charts/index.js, dist/effects/strokes/, dist/*.d.ts, dist/agent-ui.css, dist/theme.css
 pnpm build-storybook  # static Storybook in storybook-static/
-node scripts/perf-effects.mjs --prefix effects-text- --out .perf/report.md  # effect perf (CDP, 4× CPU; entrances: --prefix effects-entrance-, strokes: --prefix effects-stroke-, pointer: --prefix effects-pointer-, hover: --prefix effects-hover-, pointer-following hover: --prefix effects-hoverpointer-, backgrounds and scroll: --prefix effects-background- / effects-scroll-)
+node scripts/perf-effects.mjs --prefix effects-text- --out .perf/report.md  # effect perf (CDP, 4× CPU; entrances: --prefix effects-entrance-, strokes: --prefix effects-stroke-, pointer: --prefix effects-pointer-, hover: --prefix effects-hover-, pointer-following hover: --prefix effects-hoverpointer-, backgrounds and scroll: --prefix effects-background- / effects-scroll-, charts: --prefix charts-)
 ```
 
 The stroke-order chunks in `src/effects/strokes/data/` are generated, not committed:
