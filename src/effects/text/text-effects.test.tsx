@@ -55,6 +55,14 @@ import {
   ShineSweep,
   TextRoll,
   UnderlineDraw,
+  CardStack,
+  FlipCard,
+  HoverReveal,
+  HoverRipple,
+  Magnetic,
+  Magnifier,
+  Spotlight,
+  Tilt3D,
 } from '../index';
 
 const effects = [
@@ -365,6 +373,84 @@ describe('hover effects (smoke)', () => {
     // every decorative layer is hidden from assistive tech
     container
       .querySelectorAll('.aui-fx-hov-deco, .aui-fx-hl-layer')
+      .forEach((el) => expect(el).toHaveAttribute('aria-hidden', 'true'));
+  });
+});
+
+describe('pointer-following hover effects (smoke)', () => {
+  it('render all eight: content readable once, decorations hidden, asChild merges', () => {
+    const { container } = render(
+      <div>
+        <Tilt3D asChild>
+          <a href="#t" className="card">
+            <Tilt3D.Layer depth={20}>鎏金书签</Tilt3D.Layer>
+          </a>
+        </Tilt3D>
+        <Magnetic asChild>
+          <button type="button" className="btn">
+            立即体验
+          </button>
+        </Magnetic>
+        <Spotlight data-testid="spot">
+          <div>冷萃</div>
+          <div>手冲</div>
+        </Spotlight>
+        <Magnifier src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="金色沙丘" />
+        <FlipCard front={<p>正面</p>} back={<p>背面</p>} trigger="click" aria-label="翻面卡片" />
+        <HoverReveal src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="沙海">
+          <h3>鸣沙山</h3>
+          <p>傍晚的沙脊</p>
+        </HoverReveal>
+        <CardStack aria-label="团队" maxCards={2}>
+          <div>林清和</div>
+          <div>周以安</div>
+          <div>陈默</div>
+        </CardStack>
+        <HoverRipple asChild>
+          <button type="button">领取礼包</button>
+        </HoverRipple>
+      </div>,
+    );
+    // Tilt3D: the link is the card, inside an unmoving perspective wrapper; layers keep text
+    const tilt = screen.getByRole('link', { name: '鎏金书签' });
+    expect(tilt).toHaveClass('card', 'aui-fx-tilt-card');
+    expect(tilt.parentElement).toHaveClass('aui-fx', 'aui-fx-hp', 'aui-fx-tilt');
+    expect(tilt.querySelector('.aui-fx-tilt-layer')).toHaveStyle({ '--fx-z': '20px' });
+    // Magnetic: the button moves, its label wrapped once
+    const mag = screen.getByRole('button', { name: '立即体验' });
+    expect(mag).toHaveClass('btn', 'aui-fx-mag-body');
+    expect(mag.querySelectorAll('.aui-fx-mag-inner')).toHaveLength(1);
+    // Spotlight: every card is marked for the light, the floor is not a card
+    const spot = screen.getByTestId('spot');
+    expect(spot.querySelectorAll('[data-aui-sl]')).toHaveLength(2);
+    expect(spot.querySelector('.aui-fx-sl-floor')).not.toHaveAttribute('data-aui-sl');
+    // Magnifier: the image is read, the lens is not; the image takes keyboard focus
+    const img = screen.getByRole('img', { name: '金色沙丘' });
+    expect(img.closest('.aui-fx-lens')).toHaveAttribute('tabindex', '0');
+    // FlipCard (click): a toggle button whose hidden face is hidden from assistive tech
+    const flip = screen.getByRole('button', { name: '翻面卡片' });
+    expect(flip).toHaveAttribute('aria-pressed', 'false');
+    expect(within(flip).getByText('背面').closest('.aui-fx-fc-face')).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    );
+    // HoverReveal: caption items in order, each wrapped for the stagger
+    const fig = screen.getByRole('img', { name: '沙海' }).closest('.aui-fx-rv')!;
+    const items = fig.querySelectorAll('.aui-fx-rv-item');
+    expect(items).toHaveLength(2);
+    expect(items[0]).toHaveTextContent('鸣沙山');
+    // CardStack: at most maxCards cards, collapsed
+    const stack = screen.getByLabelText('团队');
+    expect(stack.querySelectorAll('.aui-fx-cs-card')).toHaveLength(2);
+    expect(stack).toHaveAttribute('aria-expanded', 'false');
+    // HoverRipple: the button is the root, its ring pool hidden
+    const rip = screen.getByRole('button', { name: '领取礼包' });
+    expect(rip).toHaveClass('aui-fx-rip');
+    // every decorative layer is hidden from assistive tech
+    container
+      .querySelectorAll(
+        '.aui-fx-tilt-shadow, .aui-fx-tilt-glare, .aui-fx-mag-hi, .aui-fx-mag-shadow, .aui-fx-sl-floor, .aui-fx-lens-glass, .aui-fx-fc-shadow, .aui-fx-rv-scrim, .aui-fx-cs-shadow, .aui-fx-rip-clip',
+      )
       .forEach((el) => expect(el).toHaveAttribute('aria-hidden', 'true'));
   });
 });

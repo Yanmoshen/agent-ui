@@ -31,6 +31,10 @@
  * then the pointer-away window (2 s here) checks that nothing still runs after the leave
  * transitions: no animation, no rAF callback, task time at the idle floor.
  *
+ * Pointer-following hover effects (batch 7, `.aui-fx-hp` roots) get the same hover in and
+ * out, which sweeps the pointer through each Playground (HoverRipple also clicks once per
+ * crossing); the 2 s away window checks that the shared spring loop has stopped.
+ *
  * Some stories need their own trigger (ACTIONS below: a pointer path for CursorTrail,
  * entering the cards for HoverSplash, 模拟导入 for ChampagneProgress, open then close for
  * WaxSeal) or a longer on-screen window (ON_MS: one-shot
@@ -130,10 +134,17 @@ async function scrollThrough(page, ms) {
   }
 }
 /** Hover in and out of every hover effect on the page, one after another, for `ms`. */
-async function hoverInOut(page, ms) {
-  const boxes = await page.$$eval('.aui-fx-hov:not(.aui-fx-hov .aui-fx-hov), .aui-fx-hl', (els) =>
+async function hoverInOut(page, ms, click = false) {
+  const sel =
+    '.aui-fx-hov:not(.aui-fx-hov .aui-fx-hov), .aui-fx-hl, .aui-fx-hp:not(.aui-fx-hp .aui-fx-hp)';
+  const boxes = await page.$$eval(sel, (els) =>
     els
-      .filter((e) => e.classList.contains('aui-fx-hl') || !e.closest('.aui-fx-hl'))
+      .filter(
+        (e) =>
+          e.classList.contains('aui-fx-hl') ||
+          e.classList.contains('aui-fx-hp') ||
+          !e.closest('.aui-fx-hl'),
+      )
       .map((e) => {
         // an icon or label inside a button is hovered through the button
         const host = e.closest('a, button, [role="button"]') ?? e;
@@ -154,13 +165,17 @@ async function hoverInOut(page, ms) {
       // running transitions and animations at mid-hover, for the report
       if (i === Math.round(n / 3))
         page.auiAnims = Math.max(page.auiAnims ?? 0, await runningAnimations(page));
+      if (click && i === Math.round(n / 2)) {
+        await page.mouse.down();
+        await page.mouse.up();
+      }
     }
     await page.mouse.move(b.x + b.w + 14, cy);
     await page.mouse.move(1, 1);
     await wait(per * 0.45);
   }
 }
-const isHover = (id) => id.startsWith('effects-hover-');
+const isHover = (id) => id.startsWith('effects-hover-') || id.startsWith('effects-hoverpointer-');
 
 /** Stories measured with the pointer (or scroll) away after their window. */
 const AWAY = new Set([
@@ -203,6 +218,8 @@ const ACTIONS = {
     await page.mouse.move(1, 1);
     await wait(per);
   },
+  // batch 7: the ripple also gets a click in the middle of each crossing
+  'effects-hoverpointer-hoverripple--playground': (page, ms) => hoverInOut(page, ms, true),
   // the 模拟导入 button fills the bar in random steps to 100 (cork pop and foam)
   'effects-story-champagneprogress--playground': async (page, ms) => {
     await page.evaluate(() => document.querySelector('[data-fx-sim]').click());
@@ -444,17 +461,19 @@ async function measure(context, base, story) {
       (LAYOUT_ALLOW[story.id] ?? maxLayout) + (LAYOUT_PER_FRAME(story.id) ? on.frames + 2 : 0) &&
     off.taskPerSec <= maxOff &&
     (!away || (away.frames <= maxRafOff && away.longTasks === 0 && away.taskPerSec <= maxOff));
-  const trigger = story.id.includes('scrollreveal')
-    ? 'scroll'
-    : isHover(story.id)
-      ? 'hover in/out'
-      : story.id.startsWith('effects-pointer-')
-        ? 'sweep'
-        : action
-          ? 'pointer'
-          : replay
-            ? 'replay'
-            : 'hover';
+  const trigger = story.id.includes('hoverripple')
+    ? 'hover in/out + click'
+    : story.id.includes('scrollreveal')
+      ? 'scroll'
+      : isHover(story.id)
+        ? 'hover in/out'
+        : story.id.startsWith('effects-pointer-')
+          ? 'sweep'
+          : action
+            ? 'pointer'
+            : replay
+              ? 'replay'
+              : 'hover';
   return { ...story, replay, trigger, on, off, away, hidden, animsOn, animsOff, pass };
 }
 
