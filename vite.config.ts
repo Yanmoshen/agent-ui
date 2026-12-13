@@ -31,11 +31,12 @@ export default defineConfig({
   ],
   build: {
     lib: {
-      // Two entries: the components, and the decorative effects (agent-ui/effects).
+      // Entries: the components, the decorative effects (agent-ui/effects) and the charts (agent-ui/charts).
       entry: {
         index: resolve(import.meta.dirname, 'src/index.ts'),
         'effects/index': resolve(import.meta.dirname, 'src/effects/index.ts'),
         'effects/strokes/index': resolve(import.meta.dirname, 'src/effects/strokes/index.ts'),
+        'charts/index': resolve(import.meta.dirname, 'src/charts/index.ts'),
       },
       formats: ['es'],
       fileName: (_format, entryName) => `${entryName}.js`,

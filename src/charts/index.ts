@@ -1,0 +1,80 @@
+/*
+ * agent-ui/charts — SVG charts on D3 modules (d3-scale, d3-shape, d3-array), a separate
+ * entry so apps that never draw a chart do not ship them. Styles live in the main
+ * stylesheet (agent-ui/styles.css or agent-ui/theme.css + charts.css).
+ */
+
+/* ---------- foundation ---------- */
+export { CHART_PALETTE, PALETTE_SIZE, seriesColor } from './core/theme';
+export {
+  formatNumber,
+  formatPercent,
+  formatDate,
+  granularityFor,
+  tickFormatter,
+  type Abbreviate,
+  type DateGranularity,
+  type NumberFormatOptions,
+} from './core/format';
+export {
+  extentOf,
+  linear,
+  nearestIndex,
+  valueDomain,
+  valueTicks,
+  xModel,
+  type ValueDomainOptions,
+  type XModel,
+  type XModelOptions,
+  type XTick,
+  type XValue,
+} from './core/scales';
+export { stackValues, type Stacked } from './core/stack';
+export { lerpTree, useTween, easeInOut, type NumTree } from './core/tween';
+export {
+  ChartContainer,
+  ChartMessage,
+  ChartSkeleton,
+  DataTable,
+  Legend,
+  Swatch,
+  useEntrance,
+  useReducedMotion,
+  useWidth,
+  type ChartContainerProps,
+  type EnterPhase,
+  type LegendItem,
+  type PlotContext,
+} from './core/frame';
+export {
+  HoverLayer,
+  TooltipBody,
+  type HoverGeometry,
+  type HoverLayerProps,
+  type HoverMarker,
+} from './core/hover';
+export {
+  Axes,
+  ChartDefs,
+  areaPath,
+  barPath,
+  linePath,
+  type AxesProps,
+  type AxisTick,
+  type Curve,
+  type PlotRect,
+} from './core/svg';
+export { prepare, summarize, type Prepared, type PreparedSeries } from './core/data';
+export type { ChartBaseProps, ChartMargin, Datum, SeriesSpec, ValueFormat } from './core/types';
+
+/* ---------- phase 5 · batch 1: basic charts ---------- */
+export { LineChart, type LineChartProps } from './line-chart';
+export { AreaChart, type AreaChartProps } from './area-chart';
+export { StackedAreaChart, type StackedAreaChartProps } from './stacked-area-chart';
+export type { LineStyleProps } from './line-family';
+export { BarChart, type BarChartProps } from './bar-chart';
+export { StackedBarChart, type StackedBarChartProps } from './stacked-bar-chart';
+export { HorizontalBarChart, type HorizontalBarChartProps } from './horizontal-bar-chart';
+export type { BarStyleProps } from './bar-family';
+export { ComboChart, type ComboChartProps, type ComboSeriesSpec } from './combo-chart';
+export { Sparkline, SparkBar, type SparklineProps, type SparkBarProps } from './spark';

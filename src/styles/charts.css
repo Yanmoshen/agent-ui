@@ -1,0 +1,573 @@
+/*
+ * agent-ui charts (phase 5) — direction B of the chart style sample: gold plus muted
+ * companions, the first series in gold foil with a soft glow, a dashed light grid, small
+ * sub-coloured axis labels, an 8px card with layered soft shadows, a kraft-paper tooltip,
+ * a dashed crosshair with gold ring markers, and the other categories dimmed on hover.
+ *
+ * Layers inside a chart body: the axes SVG (grid, labels, defs), the marks (one layer per
+ * line series, one SVG for bars), the hover layer (HTML: veil, crosshair, rings), the
+ * tooltip and the focusable hit area. Hover moves only HTML by transforms.
+ *
+ * Entrance: marks carry CSS animations (`.aui-chart-anim`) that hold their first keyframe
+ * while `[data-enter='wait']` (not yet in view), play under `play`, and are off under
+ * `off` (reduced motion / animate={false}). Lines are revealed by a curtain: the outer
+ * layer slides in from the left while the inner one slides back by the same amount, so the
+ * drawing stays put and only the clip grows (transforms only, no SVG relayout).
+ */
+
+/* ---------- theme ---------- */
+:root,
+:host,
+.light,
+[data-theme='light'] {
+  --aui-chart-1: #c99426;
+  --aui-chart-2: #2f6f6a;
+  --aui-chart-3: #8c3b3b;
+  --aui-chart-4: #4a5a73;
+  --aui-chart-5: #b8a58a;
+  --aui-chart-6: #6e5a7e;
+  --aui-chart-7: #6f7f4a;
+  --aui-chart-foil-0: #f9e3a3;
+  --aui-chart-foil-1: #e8bc55;
+  --aui-chart-foil-2: #c99426;
+  --aui-chart-foil-3: #e6b64f;
+  --aui-chart-foil-4: #b9861e;
+  --aui-chart-ink: #2e1e03;
+  --aui-chart-sub: #7a6a4e;
+  --aui-chart-grid: rgba(120, 96, 40, 0.13);
+  --aui-chart-axis: rgba(90, 70, 30, 0.55);
+  --aui-chart-card: linear-gradient(180deg, #fffdf8, #fbf7ee);
+  --aui-chart-shadow:
+    0 1px 1px rgba(60, 40, 0, 0.05), 0 4px 10px rgba(60, 40, 0, 0.06),
+    0 16px 32px -12px rgba(60, 40, 0, 0.14);
+  --aui-chart-tip: linear-gradient(180deg, #fffdf7, #f6edd8);
+  --aui-chart-tip-shadow: 0 1px 1px rgba(60, 40, 0, 0.08), 0 6px 16px rgba(60, 40, 0, 0.16);
+  --aui-chart-ring: #fffdf8;
+  --aui-chart-cross: #c99426;
+  --aui-chart-veil: rgba(253, 250, 243, 0.62);
+  --aui-chart-sheen: #ffffff;
+  --aui-chart-skeleton: rgba(150, 120, 60, 0.1);
+  --aui-chart-skeleton-hi: rgba(255, 250, 235, 0.9);
+}
+
+:root.dark,
+:root[data-theme='dark'],
+.dark,
+[data-theme='dark'] {
+  --aui-chart-1: #e8bc55;
+  --aui-chart-2: #5fa39c;
+  --aui-chart-3: #c46a6a;
+  --aui-chart-4: #7d8fad;
+  --aui-chart-5: #cdbb9e;
+  --aui-chart-6: #a892bf;
+  --aui-chart-7: #a6b57a;
+  --aui-chart-ink: #f3e6c4;
+  --aui-chart-sub: #a8987a;
+  --aui-chart-grid: rgba(240, 210, 140, 0.09);
+  --aui-chart-axis: rgba(240, 215, 160, 0.45);
+  --aui-chart-card: linear-gradient(180deg, #1a1814, #141210);
+  --aui-chart-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.4), 0 6px 14px rgba(0, 0, 0, 0.35),
+    0 18px 36px -12px rgba(0, 0, 0, 0.6);
+  --aui-chart-tip: linear-gradient(180deg, #25211a, #1b1813);
+  --aui-chart-tip-shadow: 0 1px 1px rgba(0, 0, 0, 0.4), 0 8px 20px rgba(0, 0, 0, 0.5);
+  --aui-chart-ring: #1a1814;
+  --aui-chart-veil: rgba(24, 22, 18, 0.62);
+  --aui-chart-sheen: #fff6dc;
+  --aui-chart-skeleton: rgba(240, 210, 140, 0.07);
+  --aui-chart-skeleton-hi: rgba(240, 210, 140, 0.16);
+}
+
+/* ---------- card and frame ---------- */
+.aui-chart {
+  position: relative;
+  min-width: 0;
+  color: var(--aui-chart-ink);
+  font-family: var(--font-aui);
+}
+.aui-chart-card {
+  background: var(--aui-chart-card);
+  border-radius: 8px;
+  box-shadow: var(--aui-chart-shadow);
+  padding: 14px 14px 10px;
+}
+.aui-chart-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 4px;
+}
+.aui-chart-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--aui-chart-sub);
+}
+.aui-chart-desc {
+  font-size: 11.5px;
+  color: var(--aui-chart-sub);
+  opacity: 0.8;
+}
+.aui-chart-body {
+  position: relative;
+  min-width: 0;
+}
+.aui-chart-surface {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.aui-chart-surface svg,
+.aui-chart-marks,
+.aui-chart-series {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  overflow: visible;
+  pointer-events: none;
+}
+.aui-chart-marks,
+.aui-chart-series {
+  right: 0;
+  bottom: 0;
+}
+.aui-chart-series {
+  transition: opacity 0.32s var(--ease-smooth, ease);
+}
+.aui-chart-series.is-hidden {
+  opacity: 0;
+}
+
+/* ---------- axes ---------- */
+.aui-chart-ax text {
+  fill: var(--aui-chart-sub);
+  font-variant-numeric: tabular-nums;
+}
+.aui-chart-gridline {
+  stroke: var(--aui-chart-grid);
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+.aui-chart-marker {
+  fill: var(--aui-chart-ring);
+  stroke-width: 1.8;
+}
+.aui-chart-sheen {
+  fill: var(--aui-chart-sheen);
+}
+.aui-chart-value {
+  fill: var(--aui-chart-ink);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+/* ---------- legend ---------- */
+.aui-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--aui-chart-sub);
+}
+.aui-chart-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 2px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  transition:
+    opacity 0.25s var(--ease-smooth, ease),
+    color 0.25s;
+}
+.aui-chart-legend-item:hover {
+  color: var(--aui-chart-ink);
+}
+.aui-chart-legend-item:focus-visible {
+  outline: 2px solid var(--color-focus, rgba(226, 178, 76, 0.55));
+  outline-offset: 1px;
+}
+.aui-chart-legend-item[data-hidden] {
+  opacity: 0.45;
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, currentColor 50%, transparent);
+}
+.aui-chart-legend-item[data-hidden] .aui-chart-swatch {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.2px var(--c);
+}
+.aui-chart-swatch {
+  flex: none;
+  display: inline-block;
+  width: 14px;
+  height: 10px;
+  border-radius: 2.5px;
+  background: var(--c);
+  transition:
+    background-color 0.25s,
+    box-shadow 0.25s;
+}
+.aui-chart-swatch.is-line {
+  height: 3px;
+  border-radius: 1.5px;
+}
+
+/* ---------- hover layer ---------- */
+.aui-chart-hover {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+  /* always its own layer: fading in and out then never adds or drops one (no layout) */
+  will-change: opacity;
+}
+.aui-chart-hover.is-active {
+  opacity: 1;
+}
+.aui-chart-veil {
+  position: absolute;
+  display: block;
+  inset: 0;
+  background: var(--aui-chart-veil);
+  will-change: transform;
+}
+.aui-chart-veil.is-start-x {
+  transform-origin: 0 0;
+}
+.aui-chart-veil.is-end-x {
+  transform-origin: 100% 0;
+}
+.aui-chart-veil.is-start-y {
+  transform-origin: 0 0;
+}
+.aui-chart-veil.is-end-y {
+  transform-origin: 0 100%;
+}
+.aui-chart-cross {
+  position: absolute;
+  display: block;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 100%;
+  border-left: 1px dashed var(--aui-chart-cross);
+  will-change: transform;
+}
+.aui-chart-cross.is-y {
+  width: 100%;
+  height: 0;
+  border-left: 0;
+  border-top: 1px dashed var(--aui-chart-cross);
+}
+.aui-chart-ring {
+  position: absolute;
+  display: block;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  will-change: transform;
+}
+.aui-chart-ring::before,
+.aui-chart-ring::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+}
+.aui-chart-ring::before {
+  left: calc(var(--halo) * -1);
+  top: calc(var(--halo) * -1);
+  width: calc(var(--halo) * 2);
+  height: calc(var(--halo) * 2);
+  background: var(--c);
+  opacity: 0.18;
+}
+.aui-chart-ring::after {
+  left: calc(var(--r) * -1);
+  top: calc(var(--r) * -1);
+  width: calc(var(--r) * 2);
+  height: calc(var(--r) * 2);
+  box-sizing: border-box;
+  background: var(--aui-chart-ring);
+  border: var(--rw) solid var(--c);
+}
+
+/* ---------- tooltip ---------- */
+.aui-chart-tip {
+  position: absolute;
+  display: block;
+  left: 0;
+  top: 0;
+  z-index: 5;
+  pointer-events: none;
+  will-change: transform;
+}
+.aui-chart-tip-in {
+  display: block;
+  position: relative;
+  will-change: opacity, transform;
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity 0.15s,
+    transform 0.15s;
+}
+.aui-chart-tip.is-on .aui-chart-tip-in {
+  opacity: 1;
+  transform: translateY(0);
+}
+.aui-chart-tip-panel {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  min-width: 120px;
+  padding: 8px 11px;
+  border-radius: 8px;
+  background: var(--aui-chart-tip);
+  box-shadow: var(--aui-chart-tip-shadow);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: nowrap;
+  /* switched by visibility: an opacity 0 ↔ 1 flip would create and drop a paint layer,
+     which Chrome lays out again */
+  visibility: hidden;
+}
+.aui-chart-tip-panel.is-on {
+  visibility: visible;
+}
+.aui-chart-tip-title {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 600;
+  color: var(--aui-chart-ink);
+}
+.aui-chart-tip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--aui-chart-sub);
+}
+.aui-chart-tip-row i {
+  flex: 1;
+  font-style: normal;
+  padding-right: 10px;
+}
+.aui-chart-tip-row em {
+  font-style: normal;
+  color: var(--aui-chart-ink);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+/* ---------- hit area (pointer + keyboard) ---------- */
+.aui-chart-hit {
+  position: absolute;
+  display: block;
+  z-index: 4;
+  border-radius: 4px;
+  outline: none;
+  touch-action: pan-y;
+}
+.aui-chart-hit:focus-visible {
+  box-shadow: 0 0 0 2px var(--color-focus, rgba(226, 178, 76, 0.55));
+}
+
+/* ---------- visually hidden ---------- */
+.aui-chart-sr {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- states ---------- */
+.aui-chart-skeleton {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 12px 6px 26px 34px;
+  box-sizing: border-box;
+  background: repeating-linear-gradient(
+      to top,
+      transparent 0 calc(25% - 1px),
+      var(--aui-chart-grid) calc(25% - 1px) 25%
+    )
+    34px 12px / calc(100% - 40px) calc(100% - 38px) no-repeat;
+}
+.aui-chart-skeleton > span {
+  flex: 1;
+  border-radius: 4px 4px 0 0;
+  background: linear-gradient(
+      100deg,
+      transparent 30%,
+      var(--aui-chart-skeleton-hi) 50%,
+      transparent 70%
+    )
+    var(--aui-chart-skeleton);
+  background-size: 250% 100%;
+  animation: aui-chart-shimmer 1.6s ease-in-out infinite;
+}
+@keyframes aui-chart-shimmer {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -120% 0;
+  }
+}
+.aui-chart-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--aui-chart-sub);
+}
+.aui-chart-message svg {
+  color: var(--aui-chart-axis);
+  opacity: 0.8;
+}
+.aui-chart-message[data-tone='error'] svg {
+  color: var(--aui-chart-3);
+}
+.aui-chart-retry {
+  border: 0;
+  border-radius: 8px;
+  padding: 4px 12px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  color: var(--aui-chart-ink);
+  background: rgba(201, 148, 38, 0.14);
+}
+.aui-chart-retry:hover {
+  background: rgba(201, 148, 38, 0.24);
+}
+
+/* ---------- sparklines ---------- */
+.aui-chart-spark {
+  display: inline-block;
+  vertical-align: middle;
+  position: relative;
+}
+.aui-chart-spark .aui-chart-tip-panel {
+  min-width: 0;
+  padding: 5px 9px;
+  font-size: 11.5px;
+}
+.aui-chart-spark .aui-chart-tip-title {
+  margin-bottom: 2px;
+}
+
+/* ---------- entrance ---------- */
+.aui-chart-curtain,
+.aui-chart-curtain-in,
+.aui-chart-fade {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.aui-chart-curtain {
+  overflow: hidden;
+}
+[data-enter='wait'] .aui-chart-curtain,
+[data-enter='play'] .aui-chart-curtain {
+  animation: aui-chart-curtain-out var(--dur, 1100ms) cubic-bezier(0.45, 0, 0.2, 1)
+    var(--delay, 0ms) both;
+}
+[data-enter='wait'] .aui-chart-curtain-in,
+[data-enter='play'] .aui-chart-curtain-in {
+  animation: aui-chart-curtain-in var(--dur, 1100ms) cubic-bezier(0.45, 0, 0.2, 1) var(--delay, 0ms)
+    both;
+}
+[data-enter='wait'] .aui-chart-fade,
+[data-enter='play'] .aui-chart-fade {
+  animation: aui-chart-fade-up var(--dur, 700ms) ease-out var(--delay, 600ms) both;
+}
+[data-enter='wait'] .aui-chart-col,
+[data-enter='play'] .aui-chart-col {
+  animation: aui-chart-rise var(--dur, 750ms) cubic-bezier(0.3, 0.7, 0.3, 1)
+    calc(var(--delay, 120ms) + var(--i, 0) * var(--stagger, 90ms)) both;
+}
+[data-enter='wait'] .aui-chart-col.is-h,
+[data-enter='play'] .aui-chart-col.is-h {
+  animation-name: aui-chart-grow;
+}
+[data-enter='wait'] .aui-chart-anim {
+  animation-play-state: paused;
+}
+@keyframes aui-chart-curtain-out {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+@keyframes aui-chart-curtain-in {
+  from {
+    transform: translate3d(100%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+@keyframes aui-chart-fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+@keyframes aui-chart-rise {
+  0% {
+    transform: scaleY(0);
+  }
+  75% {
+    transform: scaleY(var(--over, 1.04));
+  }
+  100% {
+    transform: scaleY(1);
+  }
+}
+@keyframes aui-chart-grow {
+  0% {
+    transform: scaleX(0);
+  }
+  75% {
+    transform: scaleX(var(--over, 1.04));
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aui-chart-anim,
+  .aui-chart-skeleton > span {
+    animation: none !important;
+  }
+  .aui-chart-series,
+  .aui-chart-hover,
+  .aui-chart-tip-in {
+    transition: none;
+  }
+}

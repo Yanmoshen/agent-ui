@@ -22,13 +22,17 @@
 @import './effects-hover.css';
 @import './effects-follow.css';
 @import './effects-ambient.css';
+@import './charts.css';
 
 @source '../components';
 @source '../effects';
+@source '../charts';
 @source not '../components/**/*.stories.tsx';
 @source not '../components/**/*.test.tsx';
 @source not '../effects/**/*.stories.tsx';
 @source not '../effects/**/*.test.tsx';
+@source not '../charts/**/*.stories.tsx';
+@source not '../charts/**/*.test.tsx';
 
 /* Always ship the public utilities, so plain-CSS users can use them in their own markup. */
 @source inline(
