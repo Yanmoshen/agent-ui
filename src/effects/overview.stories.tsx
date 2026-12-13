@@ -52,6 +52,14 @@ import {
   ShineSweep,
   TextRoll,
   UnderlineDraw,
+  CardStack,
+  FlipCard,
+  HoverReveal,
+  HoverRipple,
+  Magnetic,
+  Magnifier,
+  Spotlight,
+  Tilt3D,
 } from './index';
 
 const meta = {
@@ -61,7 +69,7 @@ const meta = {
     docs: {
       description: {
         component:
-          '各组效果并排，亮色与暗色各一份：八种光影质感字、五种金粉粒子（Particles）、五种故事感效果（Story）、六种文字变换（Transform）、六种笔画线条（Stroke）、五种跟着鼠标的字（Pointer）、十种悬停效果（Hover）。',
+          '各组效果并排，亮色与暗色各一份：八种光影质感字、五种金粉粒子（Particles）、五种故事感效果（Story）、六种文字变换（Transform）、六种笔画线条（Stroke）、五种跟着鼠标的字（Pointer）、十种悬停效果（Hover）、八种跟随鼠标的悬停效果（HoverPointer）。',
       },
     },
   },
@@ -575,6 +583,115 @@ export const Hover: Story = {
         </Stage>
         <Stage theme="dark">
           <HoverGrid />
+        </Stage>
+      </div>
+    </div>
+  ),
+};
+
+/* ---------- batch 7: pointer-following hover ---------- */
+function HoverPointerGrid() {
+  const stop = (e: React.MouseEvent) => e.preventDefault();
+  const face =
+    'flex h-[120px] flex-col items-center justify-center rounded-[14px] bg-linear-to-b from-surface to-surface-tint text-[13px] font-[650] text-fg shadow-elev-1';
+  return (
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-[12px]">
+      <Tile zh="3D 倾斜" en="Tilt3D">
+        <Tilt3D asChild>
+          <a href="#tilt" className={miniCard} onClick={stop}>
+            <Tilt3D.Layer depth={20} className="h-[70px] overflow-hidden rounded-[8px]">
+              <Art glyph="金" className="[&>span]:text-[32px]" />
+            </Tilt3D.Layer>
+            <Tilt3D.Layer depth={30} className="px-[2px] pt-[6px]">
+              鎏金书签
+            </Tilt3D.Layer>
+          </a>
+        </Tilt3D>
+      </Tile>
+      <Tile zh="磁吸" en="Magnetic">
+        <Magnetic asChild>
+          <button type="button" className={`${btn.base} ${btn.solid}`}>
+            立即体验
+            <ArrowRight />
+          </button>
+        </Magnetic>
+      </Tile>
+      <Tile zh="聚光灯" en="Spotlight">
+        <Spotlight radius={150} className="grid grid-cols-2 gap-[8px] rounded-[14px]">
+          {['冷萃', '手冲', '拿铁', '金箔'].map((t) => (
+            <div
+              key={t}
+              className="grid h-[52px] w-[88px] place-items-center rounded-[12px] bg-surface-2 text-[13px] font-[650]"
+            >
+              {t}
+            </div>
+          ))}
+        </Spotlight>
+      </Tile>
+      <Tile zh="放大镜" en="Magnifier">
+        <Magnifier
+          src={dunes}
+          alt="金色沙丘"
+          lensSize={96}
+          zoom={2.4}
+          ringWidth={4}
+          className="h-[120px] w-[190px] rounded-[12px]"
+        />
+      </Tile>
+      <Tile zh="翻面" en="FlipCard">
+        <FlipCard
+          className="w-[150px]"
+          radius={14}
+          front={
+            <div className={face}>
+              <span className="text-[28px] text-ink">茶</span>金骏眉
+            </div>
+          }
+          back={
+            <div className={face}>
+              <span className="text-[12px] text-fg-muted">85 ℃ · 盖碗</span>
+              <span className="mt-[4px] text-[15px] text-ink nums">¥ 268</span>
+            </div>
+          }
+        />
+      </Tile>
+      <Tile zh="遮罩浮出说明" en="HoverReveal">
+        <HoverReveal src={dunes} alt="金色沙丘" className="h-[120px] w-[190px] rounded-[12px]">
+          <div className="text-[14px] font-[750] text-[#f9e6ae]">鸣沙山 · 日落</div>
+          <div className="text-[11.5px] opacity-85">敦煌 · 2026</div>
+        </HoverReveal>
+      </Tile>
+      <Tile zh="卡片堆展开" en="CardStack">
+        <CardStack layout="spread" distance={42} maxCards={3} radius={12} aria-label="团队">
+          {(['rose', 'jade', 'gold'] as const).map((tone, i) => (
+            <div key={tone} className="h-[96px] w-[76px] overflow-hidden rounded-[12px]">
+              <Art tone={tone} glyph={['林', '周', '陈'][i]!} className="[&>span]:text-[28px]" />
+            </div>
+          ))}
+        </CardStack>
+      </Tile>
+      <Tile zh="波纹" en="HoverRipple">
+        <HoverRipple asChild>
+          <button type="button" className={`${btn.base} ${btn.soft}`}>
+            领取会员礼包
+          </button>
+        </HoverRipple>
+      </Tile>
+    </div>
+  );
+}
+
+/** The eight pointer-following hover effects, on the light page and on the dark page. */
+export const HoverPointer: Story = {
+  render: () => (
+    <div className="flex flex-col items-start gap-[4px]">
+      <PointerHint>把鼠标移到各个效果上并在上面移动；也可以用 Tab 键聚焦。</PointerHint>
+      <div className="flex w-full flex-col gap-[16px]">
+        <Stage theme="light">
+          <HoverPointerGrid />
+        </Stage>
+        <Stage theme="dark">
+          <HoverPointerGrid />
         </Stage>
       </div>
     </div>

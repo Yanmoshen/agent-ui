@@ -215,6 +215,33 @@ nothing runs at rest. Wrappers take `asChild` to become the card, link or button
 <HoverHighlight as="nav">{links}</HoverHighlight>
 ```
 
+Pointer-following hover effects: `Tilt3D` (the card tilts toward the pointer in
+perspective with a moving gold glare and foil band, a layered shadow sliding the other way,
+and `Tilt3D.Layer` parts floating at their own `depth`), `Magnetic` (a button or icon is
+drawn toward the pointer within a radius, its label a little further, and springs back),
+`Spotlight` (one soft gold light across a card or a whole grid, warming each card and
+lighting its rim where it passes), `Magnifier` (a round lens with a gold metal ring, glass
+highlight and a stronger zoom at its edge; arrow keys move it), `FlipCard` (turns over away
+from the side the pointer came in from, with a lift and a highlight sliding across
+mid-turn; hover, click or focus), `HoverReveal` (a caption on a gold-brown scrim slides in
+from the entry side and out by the exit side, its items staggered), `CardStack` (a pile
+that fans, spreads or cascades open; the hovered card rises to the front) and `HoverRipple`
+(two soft gold rings from the entry or click point, clipped to the radius). The spring
+effects run on the pointer effects' shared frame loop only while the pointer is near or a
+spring settles; the others are event-driven CSS (registered custom properties) or the Web
+Animations API. Keyboard focus has an equivalent, taps never leave a hover stuck
+(`FlipCard`, `CardStack` and `HoverReveal` toggle on tap), and reduced motion keeps the end
+look without the movement (`FlipCard` cross-fades). `entrySide`, `tiltAngles`, `magnetPull`,
+`stackPose` and `flipTurn` are exported.
+
+```tsx
+<Tilt3D asChild><a href="/p/1" className="card"><Tilt3D.Layer depth={24}>…</Tilt3D.Layer></a></Tilt3D>
+<Magnetic asChild><button>立即体验</button></Magnetic>
+<Spotlight className="grid grid-cols-3 gap-3">{cards}</Spotlight>
+<FlipCard front={front} back={back} trigger="click" />
+<CardStack layout="fan">{cards}</CardStack>
+```
+
 `InkText` gets stroke order from `agent-ui/effects/strokes`: data for about 9,500 common
 Chinese characters, split into 100 chunks that load on demand (only the chunk a character
 falls in), with no network access. Characters without data are drawn as a whole-glyph ink
@@ -233,7 +260,7 @@ pnpm lint             # ESLint + Prettier check
 pnpm typecheck
 pnpm build            # dist/index.js, dist/effects/index.js, dist/effects/strokes/, dist/*.d.ts, dist/agent-ui.css, dist/theme.css
 pnpm build-storybook  # static Storybook in storybook-static/
-node scripts/perf-effects.mjs --prefix effects-text- --out .perf/report.md  # effect perf (CDP, 4× CPU; entrances: --prefix effects-entrance-, strokes: --prefix effects-stroke-, pointer: --prefix effects-pointer-, hover: --prefix effects-hover-)
+node scripts/perf-effects.mjs --prefix effects-text- --out .perf/report.md  # effect perf (CDP, 4× CPU; entrances: --prefix effects-entrance-, strokes: --prefix effects-stroke-, pointer: --prefix effects-pointer-, hover: --prefix effects-hover-, pointer-following hover: --prefix effects-hoverpointer-)
 ```
 
 The stroke-order chunks in `src/effects/strokes/data/` are generated, not committed:

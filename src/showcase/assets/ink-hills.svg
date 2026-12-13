@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" width="800" height="520">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f6ecd2"/>
+      <stop offset="0.6" stop-color="#efdcae"/>
+      <stop offset="1" stop-color="#e2c27a"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="0.72" cy="0.3" r="0.16">
+      <stop offset="0" stop-color="#fff6d8"/>
+      <stop offset="0.55" stop-color="#f3d58a"/>
+      <stop offset="1" stop-color="#f3d58a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="h1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9b8a68"/>
+      <stop offset="1" stop-color="#d9c79c"/>
+    </linearGradient>
+    <linearGradient id="h2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5d5040"/>
+      <stop offset="1" stop-color="#a8946a"/>
+    </linearGradient>
+    <linearGradient id="h3" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a241b"/>
+      <stop offset="1" stop-color="#5a4a2c"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="520" fill="url(#sky)"/>
+  <circle cx="576" cy="156" r="130" fill="url(#sun)"/>
+  <circle cx="576" cy="156" r="38" fill="#fbe7b0"/>
+  <path d="M0 300 C80 250 130 210 190 230 S300 170 360 200 S470 260 540 220 S680 180 800 240 V520 H0Z" fill="url(#h1)" opacity="0.8"/>
+  <path d="M0 360 C60 330 110 280 170 300 S250 250 300 280 S400 340 470 300 S600 260 660 300 S760 330 800 310 V520 H0Z" fill="url(#h2)" opacity="0.9"/>
+  <path d="M0 430 C90 400 150 360 230 390 S360 420 430 380 S560 350 640 400 S760 420 800 410 V520 H0Z" fill="url(#h3)"/>
+  <g fill="none" stroke="#2a241b" stroke-linecap="round" stroke-width="2.2" opacity="0.75">
+    <path d="M232 132 q8 -7 16 0 q8 -7 16 0"/>
+    <path d="M276 154 q6 -5 12 0 q6 -5 12 0"/>
+    <path d="M208 160 q5 -4 10 0 q5 -4 10 0"/>
+  </g>
+  <g fill="#2a241b">
+    <path d="M120 420 l8 -70 l8 70z"/>
+    <path d="M104 430 l6 -48 l6 48z"/>
+    <path d="M690 432 l7 -60 l7 60z"/>
+  </g>
+  <path d="M330 470 h120 l-14 14 h-92z" fill="#1c1914"/>
+  <path d="M388 470 v-44 l22 36z" fill="#f3d58a"/>
+  <g stroke="#b9861e" stroke-width="1.2" opacity="0.5">
+    <path d="M0 492 h800"/>
+    <path d="M40 502 h300 M420 502 h340"/>
+  </g>
+</svg>
