@@ -58,11 +58,19 @@
  * per rAF frame (no forced or extra layouts). Entrances and updates change SVG geometry
  * (one SVG relayout per frame, like the story effects): there the rule is no long task.
  *
+ * Round charts (phase 5 batch 2: pie, donut, rose, polar bars, radar, gauge, liquid fill) use
+ * the same four windows. LiquidFillChart's waves loop by design, so its "idle" window is the
+ * wave running on screen: it must still lay nothing out, run no rAF callback and stay at the
+ * idle floor, with its wave animations running (CSS transforms on the compositor); off
+ * screen they must be paused (no running animation). Every window also counts layouts in
+ * idle, and a page error fails the story.
+ *
  * Usage:
  *   pnpm build-storybook
  *   node scripts/perf-effects.mjs --prefix effects-text- --out .perf/p4-batch1.md
  *   node scripts/perf-effects.mjs --story effects-text-foiltext--playground --story …
  *   node scripts/perf-effects.mjs --prefix charts- --out .perf/p5-batch1.md
+ *   node scripts/perf-effects.mjs --story charts-piechart--playground --story … --out .perf/p5-batch2.md
  *
  * Options (all optional):
  *   --prefix <id>      story-id prefix; every matching "--playground" story is measured
@@ -580,6 +588,10 @@ async function measure(context, base, story) {
 /* ---------- charts (phase 5) ---------- */
 /** Layouts allowed in the sweep: 1, or one per rAF frame for tooltips filled per point. */
 const CHART_FILLED = new Set(['charts-linechart--large-data']);
+/** Charts with a loop that runs by design while on screen (the liquid's waves). */
+const CHART_LOOP = new Set(['charts-liquidfillchart--playground']);
+/** Style recalcs a loop may cause in the 1.5 s idle window (iteration ends, not frames). */
+const LOOP_STYLE_MAX = 20;
 
 async function measureChart(context, base, story) {
   const page = await context.newPage();
@@ -602,6 +614,8 @@ async function measureChart(context, base, story) {
       /* longtask unsupported */
     }
   });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto(`${base}/iframe.html?id=${story.id}&viewMode=story`, { waitUntil: 'load' });
   await page.waitForSelector('#storybook-root .aui-chart-hit', { timeout: 20000 });
   await page.evaluate(() => document.fonts?.ready);
@@ -640,6 +654,7 @@ async function measureChart(context, base, story) {
   // idle: nothing may run
   await wait(1500);
   const idle = await sample(page, cdp, 1500);
+  const animsIdle = await runningAnimations(page);
 
   await page.evaluate(() => {
     const spacer = document.createElement('div');
@@ -658,6 +673,7 @@ async function measureChart(context, base, story) {
   await page.close();
 
   const filled = CHART_FILLED.has(story.id);
+  const loop = CHART_LOOP.has(story.id);
   const sweepLimit = filled ? sweepRes.frames + 2 : maxLayout;
   const long =
     entrance.longTasks + sweepRes.longTasks + update.longTasks + idle.longTasks + off.longTasks;
@@ -666,7 +682,11 @@ async function measureChart(context, base, story) {
     long === 0 &&
     sweepRes.layout <= sweepLimit &&
     idle.frames <= maxRafOff &&
-    idle.taskPerSec <= maxOff &&
+    idle.layout === 0 &&
+    // a running loop (the liquid's waves) is reported as is: it must stay on the compositor
+    // (no rAF, no layout, style work only at iteration ends, not per frame) and be running
+    (loop ? animsIdle > 0 && idle.style <= LOOP_STYLE_MAX : idle.taskPerSec <= maxOff) &&
+    errors.length === 0 &&
     off.frames <= maxRafOff &&
     off.taskPerSec <= maxOff &&
     animsOff === 0;
@@ -681,31 +701,39 @@ async function measureChart(context, base, story) {
     off,
     hidden,
     anims,
+    animsIdle,
     animsOff,
+    loop,
+    errors,
     long,
     pass,
   };
 }
 
 function chartReport(rows) {
+  const large = rows.some((r) => r.filled);
+  const loops = rows.filter((r) => r.loop).map((r) => r.name);
   const lines = [
     `# ${title}`,
     '',
-    `Chrome headless, CPU throttled ${throttle}×, Playground stories from storybook-static (each shows the chart on a light and a dark stage), plus LineChart's 5,000-point LargeData story. ` +
+    `Chrome headless, CPU throttled ${throttle}×, Playground stories from storybook-static (each shows the chart on a light and a dark stage)${large ? ", plus LineChart's 5,000-point LargeData story" : ''}. ` +
       `Four windows in turn: "entrance" (${onMs / 1000} s, 重播 clicked at its start), "sweep" (${onMs / 1000} s, the pointer crosses every chart's hit area on the page), ` +
       `"update" (2 s, 随机更新数据 clicked at its start) and "idle" (1.5 s, starting 1.5 s after the update ended), then "off screen" (${offMs / 1000} s after scrolling the charts out of view). ` +
-      `Pass: no long task in any window; sweep layouts ≤ ${maxLayout} (pre-rendered tooltips) or ≤ one per rAF frame for the 5,000-point line (one tooltip filled per point); ` +
-      `idle and off screen: no rAF callback and task time ≤ ${maxOff} ms/s (a static page idles at 1–4 ms/s here); no chart animation still running off screen. ` +
+      `Pass: no long task in any window; sweep layouts ≤ ${maxLayout} (pre-rendered tooltips)${large ? ' or ≤ one per rAF frame for the 5,000-point line (one tooltip filled per point)' : ''}; ` +
+      `idle and off screen: no rAF callback, no layout in idle and task time ≤ ${maxOff} ms/s (a static page idles at 1–4 ms/s here); no chart animation still running off screen; no page error. ` +
+      (loops.length
+        ? `${loops.join(', ')}: the waves loop by design, so its idle window is the wave running on screen ("idle anims" > 0: its CSS wave animations are running). There the rule is compositor-only: no rAF callback, no layout and at most ${LOOP_STYLE_MAX} style recalcs (iteration ends, not one per frame); its task time is reported as is (Chrome's frame work for any running animation, like the always-on loops of phase 4 batch 8). Off screen the waves must be paused. `
+        : '') +
       `Entrances and updates change SVG geometry, which Chrome lays out once per frame; there the rule is no long task. ` +
-      `"tooltips" is the number of pre-rendered tooltip bodies on the page ("filled" = one tooltip filled per point).`,
+      `"tooltips" is the number of pre-rendered tooltip bodies on the page${large ? ' ("filled" = one tooltip filled per point)' : ''}.`,
     '',
-    '| chart | tooltips | entrance task ms/s | entrance rAF | entrance layouts | sweep layouts | sweep style recalcs | sweep task ms/s | sweep rAF | update task ms/s | update rAF | long tasks | idle task ms/s | idle rAF | off-screen task ms/s | off rAF | animations at entrance → off | pass |',
-    '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: | :---: |',
+    '| chart | tooltips | entrance task ms/s | entrance rAF | entrance layouts | sweep layouts | sweep style recalcs | sweep task ms/s | sweep rAF | update task ms/s | update rAF | long tasks | idle task ms/s | idle rAF | idle layouts | idle style recalcs | idle anims | off-screen task ms/s | off rAF | animations at entrance → off | pass |',
+    '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: | :---: |',
     ...rows.map(
       (r) =>
         `| ${r.name} | ${r.filled ? 'filled' : r.points} | ${f1(r.entrance.taskPerSec)} | ${r.entrance.frames} | ${r.entrance.layout} | ` +
         `${r.sweep.layout} | ${r.sweep.style} | ${f1(r.sweep.taskPerSec)} | ${r.sweep.frames} | ${f1(r.update.taskPerSec)} | ${r.update.frames} | ` +
-        `${r.long} | ${f1(r.idle.taskPerSec)} | ${r.idle.frames} | ${f1(r.off.taskPerSec)} | ${r.off.frames} | ${r.anims} → ${r.animsOff} | ${r.pass ? 'pass' : 'FAIL'} |`,
+        `${r.long} | ${f1(r.idle.taskPerSec)} | ${r.idle.frames} | ${r.idle.layout} | ${r.idle.style} | ${r.animsIdle}${r.loop ? ' (wave)' : ''} | ${f1(r.off.taskPerSec)} | ${r.off.frames} | ${r.anims} → ${r.animsOff} | ${r.pass ? 'pass' : 'FAIL'} |`,
     ),
     '',
     `Generated ${new Date().toISOString()} by scripts/perf-effects.mjs.`,
@@ -783,7 +811,7 @@ try {
         `${r.pass ? 'pass' : 'FAIL'}  ${r.name.padEnd(20)} entrance ${f1(r.entrance.taskPerSec)} ms/s layout ${r.entrance.layout}${la(r.entrance)}  ` +
           `sweep layout ${r.sweep.layout} style ${r.sweep.style} ${f1(r.sweep.taskPerSec)} ms/s frames ${r.sweep.frames}${la(r.sweep)}  ` +
           `update ${f1(r.update.taskPerSec)} ms/s${la(r.update)}  idle ${f1(r.idle.taskPerSec)} ms/s rAF ${r.idle.frames}  ` +
-          `off ${f1(r.off.taskPerSec)} ms/s rAF ${r.off.frames}  anims ${r.anims}→${r.animsOff}${r.hidden ? '' : '  (chart still visible!)'}`,
+          `idle layout ${r.idle.layout} style ${r.idle.style} anims ${r.animsIdle}  off ${f1(r.off.taskPerSec)} ms/s rAF ${r.off.frames}  anims ${r.anims}→${r.animsOff}${r.hidden ? '' : '  (chart still visible!)'}${r.errors.length ? `  errors: ${r.errors.join(' | ')}` : ''}`,
       );
       continue;
     }

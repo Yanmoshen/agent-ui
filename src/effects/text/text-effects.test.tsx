@@ -81,6 +81,13 @@ import {
   Sparkline,
   StackedAreaChart,
   StackedBarChart,
+  PieChart,
+  DonutChart,
+  RoseChart,
+  PolarBarChart,
+  RadarChart,
+  GaugeChart,
+  LiquidFillChart,
 } from '../../charts';
 
 const effects = [
@@ -614,6 +621,103 @@ describe('charts (smoke)', () => {
     expect(btn).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(btn);
     expect(btn).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('render the seven round charts: summaries, merged 其他, legend, keyboard tooltip, centre', () => {
+    const share = [
+      { name: '线上', value: 60 },
+      { name: '门店', value: 30 },
+      { name: '批发', value: 6 },
+      { name: '分销', value: 3 },
+      { name: '小程序', value: 1 },
+    ];
+    const dims = ['质量', '物流', '客服', '价格', '包装'].map((d, i) => ({
+      d,
+      本季: 70 + i * 5,
+      上季: 60 + i * 4,
+    }));
+    const { container } = render(
+      <div>
+        <PieChart title="饼图" data={share} width={480} otherThreshold={0.05} />
+        <DonutChart title="环形" data={share} width={480} />
+        <RoseChart title="玫瑰" data={share} width={480} />
+        <PolarBarChart title="极坐标" data={rows} x="m" series={three} width={480} stacked />
+        <RadarChart
+          title="雷达"
+          data={dims}
+          x="d"
+          series={[{ key: '本季' }, { key: '上季' }]}
+          width={480}
+        />
+        <GaugeChart
+          title="仪表"
+          value={78}
+          label="完成率"
+          width={360}
+          thresholds={[
+            { value: 60, color: 'red', label: '落后' },
+            { value: 100, color: 'green', label: '达标' },
+          ]}
+        />
+        <LiquidFillChart title="水球" value={0.62} label="预算使用" width={300} />
+      </div>,
+    );
+    const imgs = screen.getAllByRole('img');
+    expect(imgs).toHaveLength(7);
+    imgs.forEach((img) => expect(img.getAttribute('aria-label')!.length).toBeGreaterThan(8));
+    // slices under 5% merged into 其他 (3 + 1 of 100)
+    const pie = screen.getByRole('img', { name: /^饼图，饼图，共 4 项/ });
+    expect(pie.getAttribute('aria-label')).toContain('其他 4%（4）');
+    expect(
+      screen.getByRole('img', { name: /^仪表，仪表盘，完成率 78（范围 0 至 100，达标）/ }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /^水球，水球图，预算使用 62%/ })).toBeInTheDocument();
+    // slices: one layer each; pie outside labels
+    const pieChart = pie.closest('.aui-chart')!;
+    expect(pieChart.querySelectorAll('.aui-chart-slice')).toHaveLength(4);
+    expect(pieChart.querySelectorAll('.aui-chart-plabel')).toHaveLength(4);
+    // donut: keyboard walks the slices, the centre follows
+    const donut = screen.getByRole('group', { name: /^环形：用方向键/ });
+    const donutChart = donut.closest('.aui-chart')!;
+    expect(donutChart.querySelector('.aui-chart-center-panel.is-on')).toHaveTextContent('合计100');
+    fireEvent.keyDown(donut, { key: 'ArrowRight' });
+    expect(donutChart.querySelector('.aui-chart-tip-panel.is-on')).toHaveTextContent('线上');
+    expect(donutChart.querySelector('.aui-chart-center-panel.is-on')).toHaveTextContent('线上60');
+    expect((donutChart.querySelectorAll('.aui-chart-slice')[1] as HTMLElement).style.opacity).toBe(
+      '0.42',
+    );
+    fireEvent.keyDown(donut, { key: 'Escape' });
+    expect(donutChart.querySelector('.aui-chart-center-panel.is-on')).toHaveTextContent('合计');
+    // legend toggles a slice; the keyboard then skips it
+    const legend = within(donutChart as HTMLElement).getByRole('group', { name: '图例' });
+    fireEvent.click(within(legend).getByRole('button', { name: '门店' }));
+    fireEvent.keyDown(donut, { key: 'ArrowRight' });
+    fireEvent.keyDown(donut, { key: 'ArrowRight' });
+    expect(donutChart.querySelector('.aui-chart-tip-panel.is-on')).toHaveTextContent('批发');
+    // radar: the tooltip lists both series for the dimension
+    const radar = screen.getByRole('group', { name: /^雷达：用方向键/ });
+    fireEvent.keyDown(radar, { key: 'End' });
+    expect(
+      radar.closest('.aui-chart')!.querySelector('.aui-chart-tip-panel.is-on'),
+    ).toHaveTextContent('包装本季90上季76');
+    // liquid: two waves and the inverted copy of the text
+    const liquid = container.querySelector('[data-chart="liquid"]')!;
+    expect(liquid.querySelectorAll('.aui-chart-wave')).toHaveLength(2);
+    expect(liquid.querySelectorAll('.aui-chart-liquid-text')).toHaveLength(2);
+  });
+
+  it('survive an update that changes the number of slices (a slice leaves 其他)', () => {
+    const a = [
+      { name: '线上', value: 60 },
+      { name: '门店', value: 36 },
+      { name: '批发', value: 2 },
+      { name: '分销', value: 2 },
+    ];
+    const b = a.map((r) => (r.name === '批发' ? { ...r, value: 12 } : r));
+    const { rerender, container } = render(<PieChart data={a} width={400} otherThreshold={0.03} />);
+    expect(container.querySelectorAll('.aui-chart-slice')).toHaveLength(3);
+    rerender(<PieChart data={b} width={400} otherThreshold={0.03} />);
+    expect(container.querySelectorAll('.aui-chart-slice')).toHaveLength(4);
   });
 
   it('show loading, error and empty states', () => {
