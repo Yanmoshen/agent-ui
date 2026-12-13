@@ -3,6 +3,13 @@ import * as React from 'react';
 import { ReplayButton } from '../showcase/effects-kit';
 import { Stage } from '../showcase/story-kit';
 import {
+  AnnotateGroup,
+  CircularText,
+  GoldUnderline,
+  HandAnnotate,
+  HandwriteText,
+  Highlighter,
+  LineDraw,
   FlapDisplay,
   MorphWord,
   NumberRoll,
@@ -36,7 +43,7 @@ const meta = {
     docs: {
       description: {
         component:
-          '各组效果并排，亮色与暗色各一份：八种光影质感字、五种金粉粒子（Particles）、五种故事感效果（Story）、六种文字变换（Transform）。',
+          '各组效果并排，亮色与暗色各一份：八种光影质感字、五种金粉粒子（Particles）、五种故事感效果（Story）、六种文字变换（Transform）、六种笔画线条（Stroke）。',
       },
     },
   },
@@ -295,6 +302,93 @@ export const Transform: Story = {
           </Stage>
           <Stage theme="dark">
             <TransformGrid playKey={k} />
+          </Stage>
+        </div>
+      </div>
+    );
+  },
+};
+
+/* ---------- batch 4: strokes and lines ---------- */
+function StrokeGrid({ playKey }: { playKey: number }) {
+  return (
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-[12px]">
+      <Tile zh="手写描字" en="HandwriteText">
+        <HandwriteText playKey={playKey} speed={6} className="text-[48px] font-[500]">
+          流金 Au
+        </HandwriteText>
+      </Tile>
+      <Tile zh="金线下划线" en="GoldUnderline">
+        <p className="m-0 max-w-[240px] text-[17px] leading-[1.8] font-[650] text-fg">
+          <GoldUnderline playKey={playKey} duration={1100}>
+            金线跟着文字折行，一行一段依次画出
+          </GoldUnderline>
+        </p>
+      </Tile>
+      <Tile zh="荧光笔划过" en="Highlighter">
+        <p className="m-0 max-w-[240px] text-[16px] leading-[1.9] text-fg">
+          重点是：
+          <Highlighter playKey={playKey} duration={1100}>
+            每一行都有自己的一笔，边缘毛糙、首尾更深
+          </Highlighter>
+        </p>
+      </Tile>
+      <Tile zh="手绘圈注" en="HandAnnotate">
+        <AnnotateGroup playKey={playKey} className="flex items-center gap-[22px]">
+          <HandAnnotate type="strike" passes={1} duration={400} strokeWidth={2}>
+            <span className="text-[16px] text-fg-faint">¥ 1,699</span>
+          </HandAnnotate>
+          <HandAnnotate type="circle" padding={8}>
+            <span className="text-[30px] font-[850] text-fg">¥ 1,299</span>
+          </HandAnnotate>
+        </AnnotateGroup>
+      </Tile>
+      <Tile zh="线条自画" en="LineDraw">
+        <LineDraw playKey={playKey} duration={900} stagger={200}>
+          <svg
+            width="110"
+            height="110"
+            viewBox="0 0 120 120"
+            fill="none"
+            stroke="var(--aui-fx-st-s3)"
+            strokeWidth={2}
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            <circle cx="60" cy="60" r="52" />
+            <path d="M38 86 L60 30 L82 86" strokeWidth={3} />
+            <path d="M46 68 Q60 62 74 68" />
+          </svg>
+        </LineDraw>
+      </Tile>
+      <Tile zh="环形路径文字" en="CircularText">
+        <CircularText
+          playKey={playKey}
+          text="AGENT · UI · 典藏 · GOLD · "
+          radius={54}
+          fit
+          fontSize={13}
+        >
+          <span className="text-[26px] text-[var(--aui-fx-st-s3)]">★</span>
+        </CircularText>
+      </Tile>
+    </div>
+  );
+}
+
+/** The six stroke and line effects, on the light page and on the dark page. */
+export const Stroke: Story = {
+  render: function Render() {
+    const [k, setK] = React.useState(0);
+    return (
+      <div className="flex flex-col items-start gap-[12px]">
+        <ReplayButton onClick={() => setK((x) => x + 1)} />
+        <div className="flex w-full flex-col gap-[16px]">
+          <Stage theme="light">
+            <StrokeGrid playKey={k} />
+          </Stage>
+          <Stage theme="dark">
+            <StrokeGrid playKey={k} />
           </Stage>
         </div>
       </div>

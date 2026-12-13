@@ -148,6 +148,27 @@ new `playKey` or `actionRef.current.replay()` and call `onComplete`.
 <RotatingWords before="帮你" words={['写周报', '改简历', '回邮件']} />
 ```
 
+Strokes and lines: `HandwriteText` (a gold pen writes the text: Chinese in real stroke
+order from the same data as `InkText`, other characters traced round their outline, then
+filled), `GoldUnderline` (straight, wobble, double or wave; one segment per line box),
+`Highlighter` (a rough translucent marker behind inline text, line by line),
+`HandAnnotate` (circle, box, underline, strike, bracket, cross or arrow, drawn twice round
+with a seeded hand; `AnnotateGroup` plays several in order), `LineDraw` (any SVG draws
+itself, then its fills fade in) and `CircularText` (text round a circle or a path, turning
+under a foil light that stays put). Pen lines swell where the pen slows, pool a little ink
+where it lands and turns, and a bright tip leads them. Content stays real; drawings are
+`aria-hidden`. Geometry is measured on mount, resize and font load; the drawing-in plays on
+a canvas laid over the finished SVG (no layout per frame) and pauses off-screen.
+Triggers: `mount`, `inView`, `hover`, `manual`; `playKey`, `actionRef.replay()`,
+`onComplete`.
+
+```tsx
+<HandwriteText as="h2">新年快乐</HandwriteText>
+<p>…<GoldUnderline variant="wobble">每一行画一段</GoldUnderline>…</p>
+<HandAnnotate type="circle">¥ 1,299</HandAnnotate>
+<CircularText text="LIMITED EDITION · 典藏 · " fit><Star /></CircularText>
+```
+
 `InkText` gets stroke order from `agent-ui/effects/strokes`: data for about 9,500 common
 Chinese characters, split into 100 chunks that load on demand (only the chunk a character
 falls in), with no network access. Characters without data are drawn as a whole-glyph ink
@@ -166,7 +187,7 @@ pnpm lint             # ESLint + Prettier check
 pnpm typecheck
 pnpm build            # dist/index.js, dist/effects/index.js, dist/effects/strokes/, dist/*.d.ts, dist/agent-ui.css, dist/theme.css
 pnpm build-storybook  # static Storybook in storybook-static/
-node scripts/perf-effects.mjs --prefix effects-text- --out .perf/report.md  # effect perf (CDP, 4× CPU; entrances: --prefix effects-entrance-)
+node scripts/perf-effects.mjs --prefix effects-text- --out .perf/report.md  # effect perf (CDP, 4× CPU; entrances: --prefix effects-entrance-, strokes: --prefix effects-stroke-)
 ```
 
 The stroke-order chunks in `src/effects/strokes/data/` are generated, not committed:

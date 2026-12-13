@@ -11,6 +11,7 @@
 @import '../src/styles/effects-particles.css';
 @import '../src/styles/effects-story.css';
 @import '../src/styles/effects-transform.css';
+@import '../src/styles/effects-stroke.css';
 @import '../src/showcase/fx-stage.css';
 
 @source '../src';
