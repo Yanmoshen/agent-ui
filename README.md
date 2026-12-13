@@ -133,6 +133,21 @@ shows the final state. One-shots replay on a new `playKey` (or their `actionRef`
 <ChampagneProgress value={progress} label="正在导入" />
 ```
 
+Text transforms: `NumberRoll` (odometer reels, locale formatting, fixed digit slots),
+`FlapDisplay` (a split-flap board, gold-on-dark or dark-on-gold, optional click sound),
+`ScrambleText` (resolves through Latin, katakana or CJK-stroke noise), `RotatingWords`
+(slide, flip, blur or typing in a slot that never jerks the sentence), `MorphWord` (shared
+characters glide, the rest dissolve to gold dust and condense) and `SliceGlitch` (short
+bursts of clip-path slices with a gold edge). The text stays real for screen readers, the
+moving parts are `aria-hidden`, and nothing lays out while they move. One-shots replay on a
+new `playKey` or `actionRef.current.replay()` and call `onComplete`.
+
+```tsx
+<NumberRoll value={128460.5} format={{ style: 'currency', currency: 'CNY' }} />
+<FlapDisplay value="SHANGHAI 08:45" />
+<RotatingWords before="帮你" words={['写周报', '改简历', '回邮件']} />
+```
+
 `InkText` gets stroke order from `agent-ui/effects/strokes`: data for about 9,500 common
 Chinese characters, split into 100 chunks that load on demand (only the chunk a character
 falls in), with no network access. Characters without data are drawn as a whole-glyph ink

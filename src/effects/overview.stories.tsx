@@ -3,6 +3,12 @@ import * as React from 'react';
 import { ReplayButton } from '../showcase/effects-kit';
 import { Stage } from '../showcase/story-kit';
 import {
+  FlapDisplay,
+  MorphWord,
+  NumberRoll,
+  RotatingWords,
+  ScrambleText,
+  SliceGlitch,
   CelebrateButton,
   ChampagneProgress,
   GoldStamp,
@@ -30,7 +36,7 @@ const meta = {
     docs: {
       description: {
         component:
-          '各组效果并排，亮色与暗色各一份：八种光影质感字、五种金粉粒子（Particles）、五种故事感效果（Story）。',
+          '各组效果并排，亮色与暗色各一份：八种光影质感字、五种金粉粒子（Particles）、五种故事感效果（Story）、六种文字变换（Transform）。',
       },
     },
   },
@@ -223,6 +229,72 @@ export const Story: Story = {
           </Stage>
           <Stage theme="dark">
             <StoryGrid playKey={k} />
+          </Stage>
+        </div>
+      </div>
+    );
+  },
+};
+
+/* ---------- batch 3: text transforms ---------- */
+function TransformGrid({ playKey }: { playKey: number }) {
+  return (
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-[12px]">
+      <Tile zh="数字滚动" en="NumberRoll">
+        <NumberRoll
+          playKey={playKey}
+          value={128460}
+          prefix="¥"
+          digits={6}
+          className="text-[44px] font-[800]"
+        />
+      </Tile>
+      <Tile zh="机场翻牌" en="FlapDisplay">
+        <FlapDisplay playKey={playKey} value="GATE 08" className="text-[34px] font-[700]" />
+      </Tile>
+      <Tile zh="乱码解码" en="ScrambleText">
+        <ScrambleText playKey={playKey} className="text-[34px] font-[800]">
+          解码 DECODE
+        </ScrambleText>
+      </Tile>
+      <Tile zh="轮换词" en="RotatingWords">
+        <RotatingWords
+          playKey={playKey}
+          before="帮你"
+          words={['写周报', '改简历', '回邮件']}
+          className="text-[30px] font-[750] text-fg"
+        />
+      </Tile>
+      <Tile zh="词语变形" en="MorphWord">
+        <MorphWord
+          playKey={playKey}
+          words={['春风十里', '十里春风']}
+          interval={1200}
+          className="text-[38px] font-[800]"
+        />
+      </Tile>
+      <Tile zh="文字切片错位" en="SliceGlitch">
+        <SliceGlitch playKey={playKey} className="text-[46px] font-[850]">
+          AURUM
+        </SliceGlitch>
+      </Tile>
+    </div>
+  );
+}
+
+/** The six text transforms, on the light page and on the dark page. */
+export const Transform: Story = {
+  render: function Render() {
+    const [k, setK] = React.useState(0);
+    return (
+      <div className="flex flex-col items-start gap-[12px]">
+        <ReplayButton onClick={() => setK((x) => x + 1)} />
+        <div className="flex w-full flex-col gap-[16px]">
+          <Stage theme="light">
+            <TransformGrid playKey={k} />
+          </Stage>
+          <Stage theme="dark">
+            <TransformGrid playKey={k} />
           </Stage>
         </div>
       </div>
