@@ -21,6 +21,7 @@
 @import './effects-pointer.css';
 @import './effects-hover.css';
 @import './effects-follow.css';
+@import './effects-ambient.css';
 
 @source '../components';
 @source '../effects';

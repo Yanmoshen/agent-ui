@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { useComposedRefs } from '../../lib/compose-refs';
 import { clamp } from '../text/shared';
+import { useMotionGate } from '../use-motion-gate';
 import {
   Deco,
   HoverRoot,
@@ -26,6 +27,14 @@ export interface BorderFlowProps extends HoverBaseProps {
   duration?: number;
   /** Size of the soft glow round the card while lit, px. Default 16. */
   glow?: number;
+  /**
+   * Always on: the streak circles the rim all the time (easing in from rest), not only on
+   * hover; it holds off screen and in hidden tabs. Hover then only brightens the glow.
+   * Default false.
+   */
+  always?: boolean;
+  /** With `always`: the streak coasts to a stop and rests on the lit rim. Default false. */
+  paused?: boolean;
 }
 
 /** A conic streak covering the last `length` degrees of the lap, tail to head. */
@@ -47,6 +56,10 @@ type Mode = 'idle' | 'spin' | 'stop';
  * out. The streak is a conic gradient turned by a compositor animation under a ring mask
  * (no border, nothing laid out); it starts on enter and stops after the leave, so a card at
  * rest does no work. Under reduced motion the ring lights without moving.
+ *
+ * 流光边框 (`always`) — the streak circles all the time: it eases in from rest when the
+ * card comes on screen, holds where it is off screen and in hidden tabs, and with `paused`
+ * coasts to a stop on the lit rim; hover only brightens the glow.
  */
 export const BorderFlow = React.forwardRef<HTMLElement, BorderFlowProps>(
   (
@@ -58,6 +71,8 @@ export const BorderFlow = React.forwardRef<HTMLElement, BorderFlowProps>(
       baseColor,
       duration = 900,
       glow = 16,
+      always = false,
+      paused = false,
       children,
       ...props
     },
@@ -95,65 +110,102 @@ export const BorderFlow = React.forwardRef<HTMLElement, BorderFlowProps>(
       return s.anim;
     };
 
+    /** Start the lap: from rest it speeds up over a third of a lap; while coasting it picks up. */
+    const start = () => {
+      const el = spinRef.current;
+      const s = st.current;
+      if (!el || typeof el.animate !== 'function' || reducedMotion()) return;
+      if (s.mode === 'spin' && s.anim) {
+        // held (off screen): carry on from where it stopped
+        if (s.anim.playState === 'paused') s.anim.play();
+        return;
+      }
+      s.lap = lap;
+      const a = angle() % 360;
+      const v = 360 / lap;
+      const loop = (from: number) => {
+        run(el, from, from + 360, { duration: lap, iterations: Infinity });
+      };
+      if (s.mode === 'stop') {
+        // still moving: pick the lap up again from here
+        loop(a);
+      } else {
+        // from rest: speed up over a third of a lap, ending at full speed
+        // (cubic-bezier(0.5, 0, 0.75, 0.5) ends with slope 2: duration = 2·distance / v)
+        const accel = 120;
+        const anim = run(el, a, a + accel, {
+          duration: (2 * accel) / v,
+          easing: 'cubic-bezier(0.5, 0, 0.75, 0.5)',
+          fill: 'forwards',
+        });
+        anim.onfinish = () => {
+          if (st.current.anim === anim && st.current.mode === 'spin') loop(a + accel);
+        };
+      }
+      s.mode = 'spin';
+    };
+    /** Keep the current speed and coast to a stop. */
+    const stop = () => {
+      const el = spinRef.current;
+      const s = st.current;
+      if (!el || s.mode !== 'spin' || !s.anim) return;
+      // an ease-out that starts with slope 2 covers v·duration/2
+      const a = angle() % 360;
+      const v = 360 / s.lap;
+      const coast = (v * duration) / 2;
+      const anim = run(el, a, a + coast, {
+        duration,
+        easing: 'cubic-bezier(0.25, 0.5, 0.5, 1)',
+        fill: 'forwards',
+      });
+      s.mode = 'stop';
+      anim.onfinish = () => {
+        if (st.current.anim !== anim) return;
+        // hand the angle to the static style and drop the animation: nothing runs at rest
+        el.style.transform = `rotate(${Math.round((a + coast) % 360)}deg)`;
+        anim.cancel();
+        st.current.anim = null;
+        st.current.from = st.current.to = (a + coast) % 360;
+        st.current.mode = 'idle';
+      };
+    };
+    /** Hold the lap where it is (off screen, hidden tab): no work until it is back. */
+    const hold = () => {
+      const s = st.current;
+      if (s.anim && s.anim.playState === 'running') s.anim.pause();
+    };
+
     useHoverEvents(
       () => local.current,
       {
         enter() {
-          const el = spinRef.current;
-          const s = st.current;
-          if (!el || typeof el.animate !== 'function' || reducedMotion()) return;
-          s.lap = lap;
-          const a = angle() % 360;
-          const v = 360 / lap;
-          const loop = (from: number) => {
-            run(el, from, from + 360, { duration: lap, iterations: Infinity });
-          };
-          if (s.mode === 'stop') {
-            // still moving: pick the lap up again from here
-            loop(a);
-          } else {
-            // from rest: speed up over a third of a lap, ending at full speed
-            // (cubic-bezier(0.5, 0, 0.75, 0.5) ends with slope 2: duration = 2·distance / v)
-            const accel = 120;
-            const anim = run(el, a, a + accel, {
-              duration: (2 * accel) / v,
-              easing: 'cubic-bezier(0.5, 0, 0.75, 0.5)',
-              fill: 'forwards',
-            });
-            anim.onfinish = () => {
-              if (st.current.anim === anim && st.current.mode === 'spin') loop(a + accel);
-            };
-          }
-          s.mode = 'spin';
+          if (!always) start();
         },
         leave() {
-          const el = spinRef.current;
-          const s = st.current;
-          if (!el || s.mode !== 'spin' || !s.anim) return;
-          // keep the current speed and coast to a stop: an ease-out that starts with
-          // slope 2 covers v·duration/2
-          const a = angle() % 360;
-          const v = 360 / s.lap;
-          const coast = (v * duration) / 2;
-          const anim = run(el, a, a + coast, {
-            duration,
-            easing: 'cubic-bezier(0.25, 0.5, 0.5, 1)',
-            fill: 'forwards',
-          });
-          s.mode = 'stop';
-          anim.onfinish = () => {
-            if (st.current.anim !== anim) return;
-            // hand the angle to the static style and drop the animation: nothing runs at rest
-            el.style.transform = `rotate(${Math.round((a + coast) % 360)}deg)`;
-            anim.cancel();
-            st.current.anim = null;
-            st.current.from = st.current.to = (a + coast) % 360;
-            st.current.mode = 'idle';
-          };
+          if (!always) stop();
         },
       },
-      [lap, duration],
+      [lap, duration, always],
     );
+
+    // always on: run while on screen in a visible tab, hold otherwise, coast when paused
+    const gate = useMotionGate(local, always);
+    const live = always && gate.running;
+    React.useEffect(() => {
+      if (!always) return;
+      if (paused) stop();
+      else if (live) start();
+      else hold();
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [always, paused, live, lap]);
+    // a lap length change restarts the loop at the new speed
+    React.useEffect(() => {
+      const s = st.current;
+      if (!always || s.mode !== 'spin' || !s.anim || s.lap === lap) return;
+      s.mode = 'stop';
+      if (live && !paused) start();
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [lap]);
 
     React.useEffect(
       () => () => {
@@ -166,6 +218,7 @@ export const BorderFlow = React.forwardRef<HTMLElement, BorderFlowProps>(
       <HoverRoot
         ref={ref}
         fx="aui-fx-flow"
+        data-always={always ? '' : undefined}
         vars={{
           '--fx-dur': ms(duration * 0.6),
           '--fx-out': duration / Math.max(1, duration * 0.6),

@@ -236,3 +236,26 @@ export {
 export { HoverReveal, type HoverRevealProps, type RevealDirection } from './follow/hover-reveal';
 export { CardStack, type CardStackProps } from './follow/card-stack';
 export { HoverRipple, type HoverRippleProps, type RippleOn } from './follow/hover-ripple';
+
+/* ---------- phase 4 · batch 8: backgrounds and scroll ---------- */
+export { type BackgroundBaseProps, type BackgroundElement } from './background/shared';
+export { GoldAura, type GoldAuraProps } from './background/gold-aura';
+export { PaperGrain, type GrainBlend, type PaperGrainProps } from './background/paper-grain';
+export {
+  DotGrid,
+  gridFade,
+  gridTile,
+  type DotGridProps,
+  type DotGridVariant,
+} from './background/dot-grid';
+export { ClickRipple, type ClickRippleProps } from './background/click-ripple';
+export {
+  marqueePlan,
+  parallaxShift,
+  revealDelays,
+  viewProgress,
+  type MarqueePlan,
+} from './scroll/math';
+export { Marquee, type MarqueeDirection, type MarqueeProps } from './scroll/marquee';
+export { ScrollReveal, type RevealVariant, type ScrollRevealProps } from './scroll/scroll-reveal';
+export { Parallax, type ParallaxLayerProps, type ParallaxProps } from './scroll/parallax';

@@ -6,7 +6,7 @@ import type { HoverElement } from '../hover/shared';
 import { entrySide, type Side } from './math';
 import { FX_ROOT, useHoverIntent, type LocalPoint } from './shared';
 
-export type FlipTrigger = 'hover' | 'click' | 'focus';
+export type FlipTrigger = 'hover' | 'click' | 'focus' | 'manual';
 export type FlipAxis = 'y' | 'x' | 'auto';
 export type FlipDirection = 'auto' | 'fixed';
 
@@ -19,7 +19,8 @@ export interface FlipCardProps extends Omit<React.HTMLAttributes<HTMLElement>, '
   back: React.ReactNode;
   /**
    * What flips it: `hover` (and keyboard focus), `click` (and Enter / Space) or `focus`
-   * only. A tap always flips it on touch screens. Default `hover`.
+   * only; a tap flips it on touch screens. `manual`: nothing on the card itself, only the
+   * controlled `flipped` prop (a button elsewhere, a quiz's state). Default `hover`.
    */
   trigger?: FlipTrigger;
   /** Turn around the vertical axis (`y`), the horizontal one (`x`) or whichever the entry side suggests (`auto`). Default `y`. */
@@ -124,7 +125,11 @@ export const FlipCard = React.forwardRef<HTMLElement, FlipCardProps>(
         enter: (p, _src, size) => set(true, p, size),
         leave: (p, _src, size) => set(false, p, size),
       },
-      { hover: trigger === 'hover', focus: trigger !== 'click', tapToggle: trigger !== 'click' },
+      {
+        hover: trigger === 'hover',
+        focus: trigger === 'hover' || trigger === 'focus',
+        tapToggle: trigger === 'hover' || trigger === 'focus',
+      },
     );
 
     const click = (e: React.MouseEvent<HTMLElement>) => {
@@ -154,12 +159,13 @@ export const FlipCard = React.forwardRef<HTMLElement, FlipCardProps>(
     return (
       <Comp
         ref={ref}
-        tabIndex={0}
+        tabIndex={trigger === 'manual' ? undefined : 0}
         role={trigger === 'click' ? 'button' : undefined}
         aria-pressed={trigger === 'click' ? on : undefined}
         className={cn(FX_ROOT, 'aui-fx-fc', className)}
         data-on={on ? '' : undefined}
         data-axis={turn.axis}
+        data-trigger={trigger}
         style={fxVars(
           {
             '--fx-sign': turn.sign,
@@ -176,12 +182,20 @@ export const FlipCard = React.forwardRef<HTMLElement, FlipCardProps>(
       >
         <span aria-hidden="true" className="aui-fx-fc-shadow" />
         <div className="aui-fx-fc-inner">
-          <div className="aui-fx-fc-face aui-fx-fc-front" aria-hidden={on || undefined}>
+          <div
+            className="aui-fx-fc-face aui-fx-fc-front"
+            aria-hidden={on || undefined}
+            inert={on || undefined}
+          >
             {front}
             <span aria-hidden="true" className="aui-fx-fc-shade" />
             <span aria-hidden="true" className="aui-fx-fc-shine" />
           </div>
-          <div className="aui-fx-fc-face aui-fx-fc-back" aria-hidden={!on || undefined}>
+          <div
+            className="aui-fx-fc-face aui-fx-fc-back"
+            aria-hidden={!on || undefined}
+            inert={!on || undefined}
+          >
             {back}
             <span aria-hidden="true" className="aui-fx-fc-shade" />
             <span aria-hidden="true" className="aui-fx-fc-shine" />

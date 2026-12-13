@@ -481,6 +481,9 @@
     -webkit-tap-highlight-color: transparent;
     transition: --fx-fc calc(var(--fx-dur, 760ms) * 0.92) var(--aui-fx-ease-flip);
   }
+  .aui-fx-fc[data-trigger='click'] {
+    cursor: pointer;
+  }
   .aui-fx-fc[data-on] {
     --fx-fc: 1;
     transition: --fx-fc var(--fx-dur, 760ms) var(--aui-fx-ease-flip);
