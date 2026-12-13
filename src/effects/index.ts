@@ -149,3 +149,31 @@ export {
   type CircularDirection,
   type CircularTextProps,
 } from './stroke/circular-text';
+
+/* ---------- phase 4 · batch 5: pointer ---------- */
+export {
+  dockShifts,
+  falloff,
+  smoothK,
+  springAtRest,
+  stepSpring,
+  type FalloffCurve,
+  type Spring,
+} from './pointer/engine';
+export { SpotlightText, type SpotlightTextProps } from './pointer/spotlight-text';
+export { ProximityScale, type ProximityScaleProps } from './pointer/proximity-scale';
+export { RepelText, repelTarget, type RepelTextProps } from './pointer/repel-text';
+export {
+  CSS_UNIT_LIMIT,
+  ScrollRevealText,
+  revealRange,
+  unitLight,
+  revealWindows,
+  type ScrollRevealTextProps,
+} from './pointer/scroll-reveal-text';
+export {
+  ImageText,
+  type ImageTextFit,
+  type ImageTextMedia,
+  type ImageTextProps,
+} from './pointer/image-text';

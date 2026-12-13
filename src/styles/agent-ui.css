@@ -18,6 +18,7 @@
 @import './effects-story.css';
 @import './effects-transform.css';
 @import './effects-stroke.css';
+@import './effects-pointer.css';
 
 @source '../components';
 @source '../effects';

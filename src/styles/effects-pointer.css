@@ -1,0 +1,349 @@
+/*
+ * agent-ui effects — pointer effects (phase 4, batch 5).
+ *
+ * SpotlightText, ProximityScale, RepelText and ImageText follow the pointer from one
+ * shared frame loop that writes only transforms, opacity and custom properties (the
+ * scripts in src/effects/pointer); ScrollRevealText is scroll-driven. Everything here is
+ * the static part: layers, tokens, the rest look and the reduced-motion look. Moving
+ * elements start from an identity transform (not `none`), so the first move lays nothing
+ * out. `[data-paused]` holds the CSS loops off screen and in hidden tabs.
+ */
+
+/* ---------- theme defaults (light) ---------- */
+:root,
+:host,
+.light,
+[data-theme='light'] {
+  --aui-fx-spot-hl: #fff3cf;
+  --aui-fx-spot-bloom: rgba(255, 236, 178, 0.55);
+  --aui-fx-spot-rim: #fffbea;
+  --aui-fx-spot-shadow: rgba(92, 62, 8, 0.34);
+  --aui-fx-px-hi: #dca437;
+  --aui-fx-px-glow: rgba(240, 192, 79, 0.45);
+  --aui-fx-repel-wave: #d2a03a;
+  --aui-fx-sr-ink: #4f390c;
+  --aui-fx-sr-hl: #c38c1c;
+  --aui-fx-img-rim: #b9861e;
+  --aui-fx-img-rim-glow: rgba(217, 162, 58, 0.25);
+  --aui-fx-img-glint: #fff6d8;
+  /* video cut-out: white outside, picture inside, then multiplied onto the page */
+  --aui-fx-img-cut-fg: #000;
+  --aui-fx-img-cut-bg: #fff;
+  --aui-fx-img-inner: screen;
+  --aui-fx-img-outer: multiply;
+}
+
+/* ---------- dark ---------- */
+:root.dark,
+:root[data-theme='dark'],
+.dark,
+[data-theme='dark'] {
+  --aui-fx-spot-hl: #fffaf0;
+  --aui-fx-spot-bloom: rgba(255, 226, 150, 0.6);
+  --aui-fx-spot-rim: #fffdf4;
+  --aui-fx-spot-shadow: rgba(0, 0, 0, 0.72);
+  --aui-fx-px-hi: #ffe7a8;
+  --aui-fx-px-glow: rgba(255, 214, 120, 0.5);
+  --aui-fx-repel-wave: #f2c75c;
+  --aui-fx-sr-ink: #f1e0b0;
+  --aui-fx-sr-hl: #ffd56e;
+  --aui-fx-img-rim: #e2b24c;
+  --aui-fx-img-rim-glow: rgba(242, 199, 92, 0.35);
+  --aui-fx-img-glint: #fffaf0;
+  /* black outside, picture inside, then screened onto the page */
+  --aui-fx-img-cut-fg: #fff;
+  --aui-fx-img-cut-bg: #000;
+  --aui-fx-img-inner: multiply;
+  --aui-fx-img-outer: screen;
+}
+
+@layer components {
+  /* ================= shared ================= */
+
+  /* unit positions are measured against the root */
+  .aui-fx-ptr {
+    position: relative;
+  }
+  .aui-fx-ptr .aui-fx-u {
+    position: relative;
+  }
+
+  /* ================= 1 SpotlightText ================= */
+
+  /* the rim layer is split per character; the face is not: keep their advances equal */
+  .aui-fx-spot {
+    font-kerning: none;
+    font-variant-ligatures: none;
+    text-spacing-trim: space-all;
+  }
+  .aui-fx-spot-stack {
+    overflow: clip;
+    overflow-clip-margin: calc(var(--fx-sd-depth, 4px) + var(--fx-sd-blur, 6px) * 2 + 0.12em);
+  }
+  .aui-fx-spot-shadow {
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    text-shadow: 0 0 var(--fx-sd-blur, 6px) var(--fx-shadow, var(--aui-fx-spot-shadow));
+    transform: translate(0, calc(var(--fx-sd-depth, 4px) * 0.5));
+  }
+  /* rims: the bright copy, with a foil cover that slides away from the light on top; the
+     sliver it bares is the edge facing the light. Opacity per character, from script. */
+  .aui-fx-spot-rims .aui-fx-u {
+    opacity: 0;
+    color: var(--fx-rim, var(--aui-fx-spot-rim));
+    -webkit-text-fill-color: var(--fx-rim, var(--aui-fx-spot-rim));
+  }
+  .aui-fx-spot-rims .aui-fx-spot-cover {
+    opacity: 1;
+    background: var(--fx-fill, var(--aui-fx-ramp));
+    background-size: var(--fx-sw, 100%) var(--fx-sh, 100%);
+    background-position: calc(-1 * var(--fx-ux, 0px)) calc(-1 * var(--fx-uy, 0px));
+    background-repeat: no-repeat;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    transform: translate(0, 0);
+  }
+  /* the hotspot: a window masked to a soft disc, moved by transform while the text inside
+     moves back, so only the light travels (no repaint) */
+  .aui-fx-spot-win {
+    margin: calc(-1 * var(--fx-r, 150px));
+    padding: var(--fx-r, 150px);
+    opacity: 0;
+    transform: translate(0, 0);
+    --fx-spot-mask: radial-gradient(
+      circle var(--fx-r, 150px) at 50% 50%,
+      #000 0,
+      #000 var(--fx-core, 24%),
+      rgba(0, 0, 0, var(--fx-mid-a, 0.6)) var(--fx-mid, 46%),
+      transparent 100%
+    );
+    -webkit-mask-image: var(--fx-spot-mask);
+    mask-image: var(--fx-spot-mask);
+  }
+  .aui-fx-spot-glow,
+  .aui-fx-spot-idle-text {
+    display: block;
+    color: var(--fx-hl, var(--aui-fx-spot-hl));
+    -webkit-text-fill-color: var(--fx-hl, var(--aui-fx-spot-hl));
+    text-shadow: 0 0 0.14em var(--aui-fx-spot-bloom);
+  }
+  .aui-fx-spot-glow {
+    transform: translate(0, 0);
+  }
+  /* idle: a faint highlight drifting slowly, compositor only; it fades out under the lamp */
+  .aui-fx-spot-idle {
+    opacity: 0;
+    translate: -20% 0;
+    transition: opacity 0.9s ease;
+    --fx-idle-mask: radial-gradient(ellipse 24% 95% at 50% 50%, #000 0, transparent 100%);
+    -webkit-mask-image: var(--fx-idle-mask);
+    mask-image: var(--fx-idle-mask);
+  }
+  .aui-fx-spot-idle-text {
+    translate: 20% 0;
+  }
+  .aui-fx-spot:is([data-idle], [data-static]):not([data-lit]) .aui-fx-spot-idle {
+    opacity: var(--fx-idle, 0.35);
+  }
+  .aui-fx-spot[data-idle] .aui-fx-spot-idle {
+    animation: aui-fx-spot-drift var(--fx-idle-speed, 9s) ease-in-out infinite alternate;
+  }
+  .aui-fx-spot[data-idle] .aui-fx-spot-idle-text {
+    animation: aui-fx-spot-drift-back var(--fx-idle-speed, 9s) ease-in-out infinite alternate;
+  }
+  .aui-fx-spot[data-paused] :is(.aui-fx-spot-idle, .aui-fx-spot-idle-text) {
+    animation-play-state: paused;
+  }
+  @keyframes aui-fx-spot-drift {
+    from {
+      translate: -42% -8%;
+    }
+    to {
+      translate: 42% 8%;
+    }
+  }
+  @keyframes aui-fx-spot-drift-back {
+    from {
+      translate: 42% 8%;
+    }
+    to {
+      translate: -42% -8%;
+    }
+  }
+
+  /* ================= 2 ProximityScale ================= */
+
+  .aui-fx-px .aui-fx-u {
+    transform-origin: 50% 88%;
+  }
+  .aui-fx-px .aui-fx-px-hi {
+    color: var(--fx-px-hi, var(--aui-fx-px-hi));
+    text-shadow: 0 0 0.28em var(--aui-fx-px-glow);
+  }
+
+  /* ================= 3 RepelText ================= */
+
+  .aui-fx-repel .aui-fx-u {
+    transform-origin: 50% 62%;
+  }
+  /* the shock wave's ring, clipped a little outside the text */
+  .aui-fx-repel-wave {
+    position: absolute;
+    inset: calc(-1 * var(--fx-wave-pad, 30px));
+    overflow: hidden;
+    pointer-events: none;
+    user-select: none;
+  }
+  .aui-fx-repel-ring {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: calc(var(--fx-wave-r, 320px) * 2);
+    height: calc(var(--fx-wave-r, 320px) * 2);
+    border-radius: 50%;
+    border: 1.5px solid var(--fx-wave, var(--aui-fx-repel-wave));
+    box-shadow:
+      0 0 14px 0 var(--fx-wave, var(--aui-fx-repel-wave)),
+      inset 0 0 18px 0 var(--fx-wave, var(--aui-fx-repel-wave));
+    opacity: 0;
+    transform: translate(0, 0) scale(0.04);
+  }
+
+  /* ================= 4 ScrollRevealText ================= */
+
+  /* the paragraph names a view timeline; each unit lights in its slice of the range
+     --fx-from…--fx-to (cover %, from script on resize), its slice --a…--b */
+  .aui-fx-sreveal {
+    color: var(--fx-color, var(--aui-fx-sr-ink));
+    view-timeline-name: --aui-fx-sr;
+    view-timeline-axis: block;
+  }
+  .aui-fx-sr-ink {
+    opacity: var(--fx-dim, 0.16);
+    transform: translateY(var(--fx-rise, 0.08em));
+  }
+  .aui-fx-sreveal[data-native] .aui-fx-sr-ink {
+    --fx-span: calc(var(--fx-to, 60) - var(--fx-from, 10));
+    animation: aui-fx-sr-light linear both;
+    animation-timeline: --aui-fx-sr;
+    animation-range: cover calc((var(--fx-from, 10) + var(--a, 0) * var(--fx-span)) * 1%) cover
+      calc((var(--fx-from, 10) + var(--b, 1) * var(--fx-span)) * 1%);
+  }
+  .aui-fx-sreveal[data-native][data-paused] .aui-fx-sr-ink {
+    animation-play-state: paused;
+  }
+  @keyframes aui-fx-sr-light {
+    0% {
+      opacity: var(--fx-dim, 0.16);
+      transform: translateY(var(--fx-rise, 0.08em));
+    }
+    60% {
+      opacity: 1;
+      color: var(--fx-sr-hl, var(--aui-fx-sr-hl));
+      transform: translateY(0);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  .aui-fx-sreveal[data-reduced] .aui-fx-sr-ink {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* ================= 5 ImageText ================= */
+
+  .aui-fx-img-stack {
+    overflow: clip;
+    overflow-clip-margin: calc(var(--fx-rim-w, 1.5px) * 2 + 0.15em);
+  }
+  /* the picture, clipped to the glyphs; the face's box reaches --fx-pad past the text on
+     every side (margin and padding cancel out), so the drift never shows an edge */
+  .aui-fx-img-face {
+    margin: calc(-1 * var(--fx-pad, 16px));
+    padding: var(--fx-pad, 16px);
+    background-image: var(--fx-pic, var(--aui-fx-ramp));
+    background-size: var(--fx-pic-size, cover);
+    background-position: calc(var(--fx-fx, 50%) + var(--fx-dx, 0px))
+      calc(var(--fx-fy, 50%) + var(--fx-dy, 0px));
+    background-repeat: no-repeat;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+  }
+  /* video: an isolated group, the picture cut out by the text with blend modes */
+  .aui-fx-img-group {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    mix-blend-mode: var(--aui-fx-img-outer);
+  }
+  .aui-fx-img-media {
+    position: absolute;
+    inset: calc(-1 * var(--fx-pad, 16px));
+  }
+  .aui-fx-img-media video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: var(--fx-fit, cover);
+    object-position: var(--fx-fx, 50%) var(--fx-fy, 50%);
+    transform: translate(0, 0);
+  }
+  .aui-fx-img-tint {
+    position: absolute;
+    inset: 0;
+    background: var(--fx-tint);
+  }
+  .aui-fx-img-cut {
+    position: relative;
+    z-index: 1;
+    color: var(--aui-fx-img-cut-fg);
+    -webkit-text-fill-color: var(--aui-fx-img-cut-fg);
+    background: var(--aui-fx-img-cut-bg);
+    mix-blend-mode: var(--aui-fx-img-inner);
+  }
+  /* the foil rim: a stroke on the outline, half in, half out */
+  .aui-fx-img-rim {
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    -webkit-text-stroke: calc(var(--fx-rim-w, 1.5px) * 2) var(--fx-rim, var(--aui-fx-img-rim));
+    filter: drop-shadow(0 0 0.06em var(--aui-fx-img-rim-glow));
+  }
+  .aui-fx-img-win {
+    margin: calc(-1 * var(--fx-glint-r, 120px));
+    padding: var(--fx-glint-r, 120px);
+    opacity: 0;
+    transform: translate(0, 0);
+    --fx-glint-mask: radial-gradient(
+      circle var(--fx-glint-r, 120px) at 50% 50%,
+      #000 0,
+      rgba(0, 0, 0, 0.5) 40%,
+      transparent 100%
+    );
+    -webkit-mask-image: var(--fx-glint-mask);
+    mask-image: var(--fx-glint-mask);
+  }
+  .aui-fx-img-glint {
+    display: block;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    -webkit-text-stroke: calc(var(--fx-rim-w, 1.5px) * 2) var(--aui-fx-img-glint);
+    transform: translate(0, 0);
+  }
+
+  /* ================= reduced motion: the rest look ================= */
+
+  @media (prefers-reduced-motion: reduce) {
+    .aui-fx-spot :is(.aui-fx-spot-idle, .aui-fx-spot-idle-text) {
+      animation: none !important;
+    }
+    .aui-fx-ptr .aui-fx-u {
+      transform: translate(0, 0) !important;
+    }
+  }
+}
