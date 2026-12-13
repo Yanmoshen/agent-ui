@@ -1,0 +1,214 @@
+/*
+ * agent-ui effects — strokes and lines (phase 4, batch 4): HandwriteText, GoldUnderline,
+ * Highlighter, HandAnnotate, LineDraw, CircularText.
+ *
+ * The drawings are SVG over (or, for the marker, behind) real content, `aria-hidden`.
+ * A pen line is a variable-width ribbon in gold foil with a light ridge and darker ink
+ * pools. The finished drawing is static SVG; it draws itself in on a canvas laid over it
+ * (`data-state="play"` hides the SVG meanwhile; a changing SVG dash would lay the SVG out
+ * on every frame), the marker with `clip-path` Web Animations. `data-state="idle"` (a
+ * trigger that has not fired yet) hides the drawing; reduced motion shows the finished
+ * one. Colours come from the `--aui-fx-st-*` tokens below (the canvas reads the same
+ * tokens), or `--fx-*` set from props.
+ */
+
+/* ---------- theme defaults (light) ---------- */
+:root,
+:host,
+.light,
+[data-theme='light'] {
+  /* foil stops: deep, gold, the bright band, gold, deep (repeated along the drawing) */
+  --aui-fx-st-s0: #a8780f;
+  --aui-fx-st-s1: #d2a03a;
+  --aui-fx-st-s2: #f0cd72;
+  --aui-fx-st-s3: #b9861e;
+  --aui-fx-st-s4: #85590a;
+  --aui-fx-st-ridge: rgba(255, 246, 214, 0.75);
+  --aui-fx-st-pool: rgba(110, 70, 4, 0.42);
+  --aui-fx-st-tip: #fff4cc;
+  --aui-fx-st-glow: #e2b24c;
+  --aui-fx-st-marker: #f2c75c;
+  --aui-fx-st-marker-a: 0.5;
+  --aui-fx-st-grain: rgba(185, 134, 30, 0.35);
+  --aui-fx-st-marker-pool: rgba(201, 148, 38, 0.32);
+  --aui-fx-st-shade: rgba(70, 52, 12, 0.3);
+}
+
+/* ---------- dark ---------- */
+:root.dark,
+:root[data-theme='dark'],
+.dark,
+[data-theme='dark'] {
+  --aui-fx-st-s0: #d9a23a;
+  --aui-fx-st-s1: #edc765;
+  --aui-fx-st-s2: #fff0c2;
+  --aui-fx-st-s3: #e2b24c;
+  --aui-fx-st-s4: #b07d18;
+  --aui-fx-st-ridge: rgba(255, 252, 238, 0.7);
+  --aui-fx-st-pool: rgba(143, 100, 16, 0.55);
+  --aui-fx-st-tip: #fffbea;
+  --aui-fx-st-glow: #ffd36e;
+  --aui-fx-st-marker: #e2b24c;
+  --aui-fx-st-marker-a: 0.34;
+  --aui-fx-st-grain: rgba(255, 226, 150, 0.22);
+  --aui-fx-st-marker-pool: rgba(255, 214, 120, 0.2);
+  --aui-fx-st-shade: rgba(0, 0, 0, 0.62);
+}
+
+@layer components {
+  /* ================= shared ================= */
+
+  .aui-fx-st {
+    position: relative;
+  }
+  .aui-fx-st-art {
+    position: absolute;
+    left: 0;
+    top: 0;
+    overflow: visible;
+    pointer-events: none;
+    /* shown and hidden by changing this clip's value: in Chrome that costs no layout, while
+       any change of visibility or opacity on the SVG lays it out */
+    clip-path: inset(-100vmax);
+  }
+  /* a 1 px anchor whose drawing overflows: the line boxes are measured from its corner */
+  .aui-fx-st-pin {
+    width: 1px;
+    height: 1px;
+  }
+  .aui-fx-st[data-state='idle'] > .aui-fx-st-art,
+  .aui-fx-st-cv[data-state='play'] > .aui-fx-st-art {
+    clip-path: inset(50%);
+  }
+  /* the drawing-in: sized and placed from the measured geometry */
+  .aui-fx-st-canvas {
+    position: absolute;
+    pointer-events: none;
+  }
+  .aui-fx-st-s0 {
+    stop-color: var(--aui-fx-st-s0);
+  }
+  .aui-fx-st-s1 {
+    stop-color: var(--aui-fx-st-s1);
+  }
+  .aui-fx-st-s2 {
+    stop-color: var(--aui-fx-st-s2);
+  }
+  .aui-fx-st-s3 {
+    stop-color: var(--aui-fx-st-s3);
+  }
+  .aui-fx-st-s4 {
+    stop-color: var(--aui-fx-st-s4);
+  }
+  .aui-fx-st-ridge {
+    stroke: var(--fx-ridge, var(--aui-fx-st-ridge));
+  }
+  .aui-fx-st-pool {
+    fill: var(--fx-pool, var(--aui-fx-st-pool));
+  }
+  /* ================= HandwriteText ================= */
+
+  .aui-fx-hw {
+    display: inline-block;
+  }
+  /* the real text: in place for layout, selection and screen readers, drawn over */
+  .aui-fx-hw-text {
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+  }
+  .aui-fx-hw-base {
+    display: inline-block;
+    width: 0;
+    height: 0;
+    vertical-align: baseline;
+  }
+  .aui-fx-hw-art {
+    width: 100%;
+    height: 100%;
+  }
+
+  /* ================= GoldUnderline, HandAnnotate ================= */
+
+  .aui-fx-ul,
+  .aui-fx-ann {
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  /* ================= Highlighter ================= */
+
+  /* its own stacking context, so the marks sit behind the text but above the page */
+  .aui-fx-hl {
+    z-index: 0;
+  }
+  .aui-fx-hl > .aui-fx-st-art {
+    z-index: -1;
+  }
+  /* the sweep's clip is always set, so a play only changes its value (no layout) */
+  .aui-fx-hl-sweep {
+    clip-path: inset(-30% -2% -30% -2%);
+  }
+  .aui-fx-hl-ink {
+    fill: var(--fx-marker, var(--aui-fx-st-marker));
+    fill-opacity: var(--fx-marker-a, var(--aui-fx-st-marker-a));
+  }
+  .aui-fx-hl-grain {
+    fill: none;
+    stroke: var(--aui-fx-st-grain);
+    stroke-width: 1.2;
+    stroke-linecap: round;
+  }
+  .aui-fx-hl-pool {
+    fill: var(--aui-fx-st-marker-pool);
+  }
+
+  /* ================= LineDraw ================= */
+
+  .aui-fx-ld {
+    position: relative;
+  }
+  .aui-fx-ld-c {
+    clip-path: inset(-100vmax);
+  }
+  /* your SVG is hidden while the canvas draws it in */
+  .aui-fx-ld:is([data-state='idle'], [data-state='play']) > .aui-fx-ld-c {
+    clip-path: inset(50%);
+  }
+
+  /* ================= CircularText ================= */
+
+  .aui-fx-ct {
+    display: inline-grid;
+    place-items: center;
+    width: var(--fx-ct-w);
+    height: var(--fx-ct-h);
+    vertical-align: middle;
+  }
+  .aui-fx-ct-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .aui-fx-ct-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  /* turning: the canvas shows the letters, the SVG keeps their layout */
+  .aui-fx-ct[data-turning] > .aui-fx-ct-svg {
+    visibility: hidden;
+  }
+  .aui-fx-ct-s {
+    fill: var(--fx-shade, var(--aui-fx-st-shade));
+  }
+  .aui-fx-ct-center {
+    position: relative;
+    display: grid;
+    place-items: center;
+  }
+}

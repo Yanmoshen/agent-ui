@@ -116,3 +116,36 @@ export {
 } from './transform/rotating-words';
 export { MorphWord, morphPlan, type MorphPlan, type MorphWordProps } from './transform/morph-word';
 export { SliceGlitch, type SliceGlitchProps, type SliceTrigger } from './transform/slice-glitch';
+
+/* ---------- phase 4 · batch 4: strokes and lines ---------- */
+export { type StrokeActions, type StrokeOneShotProps, type StrokeTrigger } from './stroke/shared';
+export {
+  annotateStrokes,
+  lineBoxes,
+  penStroke,
+  type AnnotateType,
+  type ArrowFrom,
+  type PenStroke,
+  type UnderlineStyle,
+} from './stroke/geometry';
+export { HandwriteText, type HandwriteTextProps } from './stroke/handwrite-text';
+export { GoldUnderline, type GoldUnderlineProps } from './stroke/gold-underline';
+export { Highlighter, type HighlighterProps } from './stroke/highlighter';
+export {
+  AnnotateGroup,
+  HandAnnotate,
+  type AnnotateGroupProps,
+  type HandAnnotateProps,
+} from './stroke/hand-annotate';
+export {
+  LineDraw,
+  type LineDrawEasing,
+  type LineDrawOrder,
+  type LineDrawProps,
+} from './stroke/line-draw';
+export {
+  CircularText,
+  circlePath,
+  type CircularDirection,
+  type CircularTextProps,
+} from './stroke/circular-text';

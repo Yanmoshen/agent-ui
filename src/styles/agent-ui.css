@@ -17,6 +17,7 @@
 @import './effects-particles.css';
 @import './effects-story.css';
 @import './effects-transform.css';
+@import './effects-stroke.css';
 
 @source '../components';
 @source '../effects';
