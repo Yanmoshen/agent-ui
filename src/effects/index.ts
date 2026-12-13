@@ -177,3 +177,34 @@ export {
   type ImageTextMedia,
   type ImageTextProps,
 } from './pointer/image-text';
+
+/* ---------- phase 4 · batch 6: hover ---------- */
+export { type HoverBaseProps, type HoverElement } from './hover/shared';
+export { HoverLift, type HoverLiftProps } from './hover/hover-lift';
+export { ShineSweep, type ShineSweepProps } from './hover/shine-sweep';
+export { ImageZoom, type ImageZoomProps, type ZoomOrigin } from './hover/image-zoom';
+export { GoldEdgeGlow, type GoldEdgeGlowProps } from './hover/gold-edge-glow';
+export {
+  UnderlineDraw,
+  type UnderlineDrawProps,
+  type UnderlineOrigin,
+} from './hover/underline-draw';
+export { FillSweep, type FillDirection, type FillSweepProps } from './hover/fill-sweep';
+export {
+  IconNudge,
+  nudgeFrames,
+  type IconNudgeProps,
+  type NudgePreset,
+  type NudgeTrigger,
+} from './hover/icon-nudge';
+export { TextRoll, type TextRollDirection, type TextRollProps } from './hover/text-roll';
+export { BorderFlow, flowGradient, type BorderFlowProps } from './hover/border-flow';
+export { HoverHighlight, type HoverHighlightProps } from './hover/hover-highlight';
+export {
+  itemIndexOf,
+  pillInsets,
+  pillTarget,
+  type Box as HighlightBox,
+  type Insets as HighlightInsets,
+  type Padding as HighlightPadding,
+} from './hover/highlight-math';

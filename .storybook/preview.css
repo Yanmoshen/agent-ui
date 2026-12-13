@@ -13,6 +13,7 @@
 @import '../src/styles/effects-transform.css';
 @import '../src/styles/effects-stroke.css';
 @import '../src/styles/effects-pointer.css';
+@import '../src/styles/effects-hover.css';
 @import '../src/showcase/fx-stage.css';
 
 @source '../src';

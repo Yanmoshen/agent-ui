@@ -19,6 +19,7 @@
 @import './effects-transform.css';
 @import './effects-stroke.css';
 @import './effects-pointer.css';
+@import './effects-hover.css';
 
 @source '../components';
 @source '../effects';

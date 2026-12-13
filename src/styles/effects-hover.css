@@ -1,0 +1,791 @@
+/*
+ * agent-ui effects — hover effects (phase 4, batch 6).
+ *
+ * Every hover effect's root carries `.aui-fx-hov`, which owns one switch: `--fx-on` is 0
+ * at rest and 1 while the root is hovered (only where the pointer can hover, so a tap
+ * never leaves it stuck), keyboard-focused (`:focus-visible`, on the root or inside it) or
+ * pressed on a touch screen. Each effect derives its look from that switch with calc(),
+ * and the transitions follow from the computed values changing. The switch also picks
+ * the timing: `--fx-d`/`--fx-e` are the enter duration and curve while on, and a slightly
+ * longer, softer pair while leaving, so leaving eases as well as entering.
+ *
+ * Only transform, opacity, background-position, clip-path, masks and registered custom
+ * properties animate; nothing runs at rest. Decorative layers are absolutely positioned
+ * with a z-index (a stacking context of their own, so an opacity reaching 1 lays nothing
+ * out). Reduced motion keeps the end-state colours and drops the movement.
+ */
+
+/* the sweep and draw positions interpolate, so they are registered */
+@property --fx-ul-g {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+@property --fx-ul-t {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
+@property --fx-fs-g {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+@property --fx-fs-t {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+
+/* ---------- theme defaults (light) ---------- */
+:root,
+:host,
+.light,
+[data-theme='light'] {
+  --aui-fx-ease-in: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --aui-fx-ease-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --aui-fx-ease-sweep: cubic-bezier(0.45, 0.05, 0.25, 1);
+  --aui-fx-ease-zoom: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --aui-fx-ease-back: cubic-bezier(0.34, 1.4, 0.64, 1);
+
+  --aui-fx-lift-1: rgba(70, 52, 12, 0.1);
+  --aui-fx-lift-2: rgba(70, 52, 12, 0.1);
+  --aui-fx-lift-3: rgba(70, 52, 12, 0.16);
+  --aui-fx-lift-4: rgba(70, 52, 12, 0.13);
+  --aui-fx-lift-gold: rgba(226, 178, 76, 0.2);
+  --aui-fx-lift-sheen: rgba(243, 213, 138, 0.16);
+  --aui-fx-lift-line: rgba(217, 162, 58, 0.75);
+  --aui-fx-lift-line-hi: #edc765;
+
+  --aui-fx-ss-gold: rgba(240, 204, 110, 0.5);
+  --aui-fx-ss-core: rgba(255, 252, 240, 0.9);
+  --aui-fx-ss-glow: rgba(255, 244, 214, 0.55);
+
+  --aui-fx-zoom-lift: rgba(255, 238, 200, 1);
+  --aui-fx-zoom-vig: rgba(36, 24, 4, 0.55);
+
+  --aui-fx-edge-ramp: linear-gradient(
+    135deg,
+    #b9861e 0%,
+    #e2b24c 22%,
+    #fff1c4 40%,
+    #d9a23a 55%,
+    #9c6e12 72%,
+    #edc765 88%,
+    #b9861e 100%
+  );
+  --aui-fx-edge-glow: rgba(226, 178, 76, 0.42);
+  --aui-fx-edge-glow-near: rgba(226, 178, 76, 0.28);
+  --aui-fx-edge-inner: rgba(243, 213, 138, 0.3);
+
+  --aui-fx-ul-c1: #d9a23a;
+  --aui-fx-ul-c2: #8f6410;
+  --aui-fx-ul-halo: rgba(217, 162, 58, 0.3);
+
+  --aui-fx-fill-ramp: linear-gradient(
+    90deg,
+    #f9e6ae 0%,
+    #edc765 30%,
+    #d9a23a 62%,
+    #c99426 82%,
+    #b9861e 100%
+  );
+  --aui-fx-fill-ink: #2e1e03;
+  --aui-fx-fill-edge: rgba(255, 250, 232, 0.85);
+
+  --aui-fx-nudge-halo: rgba(226, 178, 76, 0.45);
+
+  --aui-fx-flow-base: rgba(201, 148, 38, 0.28);
+  --aui-fx-flow-tail: rgba(217, 162, 58, 0);
+  --aui-fx-flow-mid: #d9a23a;
+  --aui-fx-flow-head: #fff1c4;
+  --aui-fx-flow-glow: rgba(226, 178, 76, 0.3);
+
+  --aui-fx-hl-fill: linear-gradient(180deg, rgba(243, 213, 138, 0.46), rgba(226, 178, 76, 0.3));
+  --aui-fx-hl-bar: linear-gradient(90deg, #e2b24c, #b9861e 60%, #8f6410);
+}
+
+/* ---------- dark ---------- */
+:root.dark,
+:root[data-theme='dark'],
+.dark,
+[data-theme='dark'] {
+  --aui-fx-lift-1: rgba(0, 0, 0, 0.32);
+  --aui-fx-lift-2: rgba(0, 0, 0, 0.36);
+  --aui-fx-lift-3: rgba(0, 0, 0, 0.55);
+  --aui-fx-lift-4: rgba(0, 0, 0, 0.5);
+  --aui-fx-lift-gold: rgba(226, 178, 76, 0.14);
+  --aui-fx-lift-sheen: rgba(242, 199, 92, 0.1);
+  --aui-fx-lift-line: rgba(226, 178, 76, 0.65);
+  --aui-fx-lift-line-hi: #fbf0cf;
+
+  --aui-fx-ss-gold: rgba(242, 199, 92, 0.32);
+  --aui-fx-ss-core: rgba(255, 246, 214, 0.6);
+  --aui-fx-ss-glow: rgba(242, 199, 92, 0.16);
+
+  --aui-fx-zoom-lift: rgba(255, 232, 180, 1);
+  --aui-fx-zoom-vig: rgba(0, 0, 0, 0.6);
+
+  --aui-fx-edge-ramp: linear-gradient(
+    135deg,
+    #8f6410 0%,
+    #d9a23a 22%,
+    #fff6d8 40%,
+    #edc765 55%,
+    #b9861e 72%,
+    #f9e6ae 88%,
+    #8f6410 100%
+  );
+  --aui-fx-edge-glow: rgba(242, 199, 92, 0.34);
+  --aui-fx-edge-glow-near: rgba(242, 199, 92, 0.22);
+  --aui-fx-edge-inner: rgba(242, 199, 92, 0.12);
+
+  --aui-fx-ul-c1: #f9e6ae;
+  --aui-fx-ul-c2: #d9a23a;
+  --aui-fx-ul-halo: rgba(242, 199, 92, 0.3);
+
+  --aui-fx-fill-ramp: linear-gradient(
+    90deg,
+    #f9e6ae 0%,
+    #edc765 30%,
+    #d9a23a 62%,
+    #c99426 82%,
+    #b9861e 100%
+  );
+  --aui-fx-fill-ink: #2e1e03;
+  --aui-fx-fill-edge: rgba(255, 250, 232, 0.8);
+
+  --aui-fx-nudge-halo: rgba(242, 199, 92, 0.4);
+
+  --aui-fx-flow-base: rgba(226, 178, 76, 0.22);
+  --aui-fx-flow-tail: rgba(226, 178, 76, 0);
+  --aui-fx-flow-mid: #e2b24c;
+  --aui-fx-flow-head: #fffaf0;
+  --aui-fx-flow-glow: rgba(242, 199, 92, 0.22);
+
+  --aui-fx-hl-fill: linear-gradient(180deg, rgba(226, 178, 76, 0.2), rgba(226, 178, 76, 0.12));
+  --aui-fx-hl-bar: linear-gradient(90deg, #f9e6ae, #e2b24c 55%, #b9861e);
+}
+
+@layer components {
+  /* ================= the switch ================= */
+
+  .aui-fx-hov {
+    --fx-on: 0;
+    --fx-dur-out: calc(var(--fx-dur, 360ms) * var(--fx-out, 1.25));
+    --fx-d: var(--fx-dur-out);
+    --fx-e: var(--aui-fx-ease-out);
+  }
+  @media (hover: hover) {
+    .aui-fx-hov:hover {
+      --fx-on: 1;
+      --fx-d: var(--fx-dur, 360ms);
+      --fx-e: var(--aui-fx-ease-in);
+    }
+  }
+  .aui-fx-hov:is(:focus-visible, :has(:focus-visible)) {
+    --fx-on: 1;
+    --fx-d: var(--fx-dur, 360ms);
+    --fx-e: var(--aui-fx-ease-in);
+  }
+  /* touch: the look while pressed, eased back on release */
+  @media (hover: none) {
+    .aui-fx-hov:active {
+      --fx-on: 1;
+      --fx-d: var(--fx-dur, 360ms);
+      --fx-e: var(--aui-fx-ease-in);
+    }
+  }
+
+  /* decorative layers share this */
+  .aui-fx-hov-deco {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  /* ================= 1 HoverLift ================= */
+
+  .aui-fx-lift {
+    --fx-dur: 360ms;
+    position: relative;
+    isolation: isolate;
+    transform: translate3d(0, calc(var(--fx-on) * var(--fx-lift, 6px) * -1), 0);
+    transition: transform var(--fx-d) var(--fx-e);
+  }
+  .aui-fx-lift-shadow {
+    z-index: -1;
+  }
+  .aui-fx-lift-shadow > span {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+    opacity: var(--fx-on);
+    transition: opacity var(--fx-d) var(--fx-e);
+  }
+  /* a tight contact shadow, then a wide soft one that spreads a little later */
+  .aui-fx-lift-near {
+    box-shadow:
+      0 calc(1px + 2px * var(--fx-depth, 1)) calc(2px + 4px * var(--fx-depth, 1)) 0
+        var(--aui-fx-lift-1),
+      0 calc(6px * var(--fx-depth, 1)) calc(16px * var(--fx-depth, 1))
+        calc(-4px * var(--fx-depth, 1)) var(--aui-fx-lift-2);
+  }
+  .aui-fx-lift-shadow > .aui-fx-lift-far {
+    box-shadow:
+      0 calc(16px * var(--fx-depth, 1)) calc(36px * var(--fx-depth, 1))
+        calc(-12px * var(--fx-depth, 1)) var(--aui-fx-lift-3),
+      0 calc(30px * var(--fx-depth, 1)) calc(64px * var(--fx-depth, 1))
+        calc(-24px * var(--fx-depth, 1)) var(--aui-fx-lift-4),
+      0 0 calc(28px * var(--fx-depth, 1)) calc(-6px * var(--fx-depth, 1)) var(--aui-fx-lift-gold);
+    transition: opacity calc(var(--fx-d) * 1.35) var(--fx-e);
+  }
+  /* a faint gold wash and a foil line along the top edge */
+  .aui-fx-lift-sheen {
+    inset: 0 0 auto 0;
+    z-index: 2;
+    height: min(46%, 120px);
+    overflow: hidden;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    background: linear-gradient(180deg, var(--aui-fx-lift-sheen), transparent);
+    opacity: var(--fx-on);
+    transition: opacity var(--fx-d) var(--fx-e);
+  }
+  .aui-fx-lift-line {
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent 4%,
+      var(--aui-fx-lift-line) 28%,
+      var(--aui-fx-lift-line-hi) 50%,
+      var(--aui-fx-lift-line) 72%,
+      transparent 96%
+    );
+    transform: scaleX(calc(0.35 + var(--fx-on) * 0.65));
+    transition: transform calc(var(--fx-d) * 1.4) var(--fx-e);
+  }
+
+  /* ================= 2 ShineSweep ================= */
+
+  .aui-fx-ss {
+    --fx-dur: 850ms;
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+  }
+  .aui-fx-ss-glow {
+    z-index: 1;
+    background: radial-gradient(120% 100% at 50% -10%, var(--aui-fx-ss-glow), transparent 62%);
+    opacity: calc(var(--fx-on) * var(--fx-i, 0.85));
+    transition: opacity var(--fx-d) var(--fx-e);
+  }
+  /* once per hover: the band crosses while on; on leave it fades where it is, then
+     goes back to the start unseen */
+  .aui-fx-ss-track {
+    z-index: 2;
+    transform: translate3d(calc(-110% + var(--fx-on) * 220%), 0, 0);
+    opacity: var(--fx-on);
+    transition:
+      transform calc(var(--fx-on) * var(--fx-dur)) var(--aui-fx-ease-sweep)
+        calc((1 - var(--fx-on)) * var(--fx-fade, 280ms)),
+      opacity calc((1 - var(--fx-on)) * var(--fx-fade, 280ms)) var(--aui-fx-ease-out);
+  }
+  .aui-fx-ss-band {
+    position: absolute;
+    top: -30%;
+    bottom: -30%;
+    left: 50%;
+    width: var(--fx-w, 36%);
+    translate: -50% 0;
+    transform: skewX(calc(var(--fx-angle, 20deg) * -1));
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      var(--fx-ss-gold, var(--aui-fx-ss-gold)) 30%,
+      var(--fx-ss-core, var(--aui-fx-ss-core)) 50%,
+      var(--fx-ss-gold, var(--aui-fx-ss-gold)) 70%,
+      transparent 100%
+    );
+    opacity: var(--fx-i, 0.85);
+  }
+
+  /* ================= 3 ImageZoom ================= */
+
+  .aui-fx-zoom {
+    --fx-dur: 900ms;
+    position: relative;
+    display: block;
+    overflow: hidden;
+    isolation: isolate;
+  }
+  .aui-fx-zoom-media {
+    display: block;
+    width: 100%;
+    height: 100%;
+    transform: scale(calc(1 + var(--fx-on) * (var(--fx-scale, 1.08) - 1)));
+    transform-origin: var(--fx-ox, 50%) var(--fx-oy, 50%);
+    transition: transform var(--fx-d) var(--aui-fx-ease-zoom);
+  }
+  :where(.aui-fx-zoom-media) > :where(img, video, picture, canvas, svg) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .aui-fx-zoom-lift {
+    z-index: 1;
+    background: radial-gradient(
+      120% 90% at var(--fx-ox, 50%) var(--fx-oy, 40%),
+      var(--aui-fx-zoom-lift),
+      transparent 72%
+    );
+    mix-blend-mode: soft-light;
+    opacity: calc(var(--fx-on) * var(--fx-bright, 0.5));
+    transition: opacity var(--fx-d) var(--aui-fx-ease-zoom);
+  }
+  .aui-fx-zoom-vig {
+    z-index: 1;
+    background: radial-gradient(
+      closest-corner at 50% 50%,
+      transparent 58%,
+      var(--aui-fx-zoom-vig) 140%
+    );
+    opacity: calc((1 - var(--fx-on)) * var(--fx-vig, 0.6));
+    transition: opacity var(--fx-d) var(--aui-fx-ease-zoom);
+  }
+
+  /* ================= 4 GoldEdgeGlow ================= */
+
+  .aui-fx-edge {
+    --fx-dur: 420ms;
+    position: relative;
+    isolation: isolate;
+  }
+  /* outer glow and a warm inner haze, under the content */
+  .aui-fx-edge-glow {
+    z-index: -1;
+    box-shadow:
+      0 0 var(--fx-glow, 18px) calc(var(--fx-glow, 18px) * -0.2)
+        var(--fx-glow-c, var(--aui-fx-edge-glow)),
+      0 0 calc(var(--fx-glow, 18px) * 0.35) 0 var(--aui-fx-edge-glow-near),
+      inset 0 0 calc(var(--fx-glow, 18px) * 0.9) calc(var(--fx-glow, 18px) * -0.3)
+        var(--aui-fx-edge-inner);
+    opacity: var(--fx-on);
+    transition: opacity calc(var(--fx-d) * 1.25) var(--fx-e);
+  }
+  /* the foil rim: a ring cut out with a mask, no border; its highlight drifts a little */
+  .aui-fx-edge-rim {
+    z-index: 3;
+    padding: var(--fx-rim, 1.5px);
+    background: var(--fx-ramp, var(--aui-fx-edge-ramp));
+    background-size: 250% 250%;
+    background-position: calc(10% + var(--fx-on) * 70%) 50%;
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+    opacity: var(--fx-on);
+    transition:
+      opacity var(--fx-d) var(--fx-e),
+      background-position calc(var(--fx-d) * 2.2) var(--fx-e);
+  }
+
+  /* ================= 5 UnderlineDraw ================= */
+
+  /*
+   * The line is a background on the inline text itself, so it follows every line box
+   * (box-decoration-break: slice lays the fragments end to end: it draws line by line).
+   * g grows it from the origin; t is where its tail is, 1 at rest so nothing shows. On
+   * enter t drops to 0 at once and g grows; on leave t runs to 1 (the line retracts to the
+   * right) and only then g drops back to 0, unseen.
+   */
+  .aui-fx-ul {
+    --fx-dur: 420ms;
+    --fx-ul-o: 0;
+    --fx-ul-g: var(--fx-on);
+    --fx-ul-t: calc(1 - var(--fx-on));
+    --fx-ul-a: calc(max(var(--fx-ul-o) * (1 - var(--fx-ul-g)), var(--fx-ul-t)) * 100%);
+    --fx-ul-b: calc((var(--fx-ul-o) + (1 - var(--fx-ul-o)) * var(--fx-ul-g)) * 100%);
+    --fx-ul-c1: var(--fx-ul-from, var(--aui-fx-ul-c1));
+    --fx-ul-c2: var(--fx-ul-to, var(--aui-fx-ul-c2));
+    /* the ramp is fixed along the run: each end takes the colour of where it is */
+    --fx-ul-ca: color-mix(in srgb, var(--fx-ul-c2) var(--fx-ul-a), var(--fx-ul-c1));
+    --fx-ul-cb: color-mix(in srgb, var(--fx-ul-c2) var(--fx-ul-b), var(--fx-ul-c1));
+    --fx-ul-h: var(--fx-ul-halo, var(--aui-fx-ul-halo));
+    text-decoration: none;
+    padding-bottom: var(--fx-ul-off, 2px);
+    background-image:
+      linear-gradient(
+        90deg,
+        transparent var(--fx-ul-a),
+        var(--fx-ul-ca) var(--fx-ul-a),
+        var(--fx-ul-cb) var(--fx-ul-b),
+        transparent var(--fx-ul-b)
+      ),
+      linear-gradient(
+        90deg,
+        transparent var(--fx-ul-a),
+        var(--fx-ul-h) var(--fx-ul-a),
+        var(--fx-ul-h) var(--fx-ul-b),
+        transparent var(--fx-ul-b)
+      );
+    background-size:
+      100% var(--fx-ul-th, 2px),
+      100% calc(var(--fx-ul-th, 2px) * 2.4);
+    background-position:
+      0 100%,
+      0 100%;
+    background-repeat: no-repeat;
+    -webkit-box-decoration-break: slice;
+    box-decoration-break: slice;
+    transition:
+      --fx-ul-g calc(var(--fx-on) * var(--fx-dur)) var(--aui-fx-ease-in)
+        calc((1 - var(--fx-on)) * var(--fx-dur-out)),
+      --fx-ul-t calc((1 - var(--fx-on)) * var(--fx-dur-out)) var(--aui-fx-ease-out);
+  }
+  .aui-fx-ul[data-origin='center'] {
+    --fx-ul-o: 0.5;
+  }
+
+  /* ================= 6 FillSweep ================= */
+
+  .aui-fx-fill {
+    --fx-dur: 520ms;
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+  }
+  /*
+   * The fill carries a copy of the content in the ink colour and lays it out exactly like
+   * the real content (same box, padding, alignment), so the colour flips where the fill
+   * passes. g is the front edge, t the tail, as in UnderlineDraw: on leave the fill
+   * leaves through the far side.
+   */
+  .aui-fx-fill-layer {
+    z-index: 1;
+    display: inherit;
+    flex-direction: inherit;
+    flex-wrap: inherit;
+    align-items: inherit;
+    justify-content: inherit;
+    gap: inherit;
+    padding: inherit;
+    color: var(--fx-ink, var(--aui-fx-fill-ink));
+    -webkit-text-fill-color: var(--fx-ink, var(--aui-fx-fill-ink));
+    text-shadow: none;
+    background: var(--fx-ramp, var(--aui-fx-fill-ramp));
+    --fx-fs-g: var(--fx-on);
+    --fx-fs-t: calc(1 - var(--fx-on));
+    clip-path: inset(0 calc((1 - var(--fx-fs-g)) * 100%) 0 calc(var(--fx-fs-t) * 100%));
+    transition:
+      --fx-fs-g calc(var(--fx-on) * var(--fx-dur)) var(--aui-fx-ease-in)
+        calc((1 - var(--fx-on)) * var(--fx-dur-out)),
+      --fx-fs-t calc((1 - var(--fx-on)) * var(--fx-dur-out)) var(--aui-fx-ease-out);
+  }
+  .aui-fx-fill[data-dir='right'] > .aui-fx-fill-layer {
+    clip-path: inset(0 calc(var(--fx-fs-t) * 100%) 0 calc((1 - var(--fx-fs-g)) * 100%));
+  }
+  .aui-fx-fill[data-dir='down'] > .aui-fx-fill-layer {
+    clip-path: inset(calc(var(--fx-fs-t) * 100%) 0 calc((1 - var(--fx-fs-g)) * 100%) 0);
+  }
+  .aui-fx-fill[data-dir='up'] > .aui-fx-fill-layer {
+    clip-path: inset(calc((1 - var(--fx-fs-g)) * 100%) 0 calc(var(--fx-fs-t) * 100%) 0);
+  }
+  /* a bright leading edge while the fill grows; gone once it is full */
+  .aui-fx-fill-edge {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      transparent calc(100% - var(--fx-edge-w, 22px)),
+      var(--aui-fx-fill-edge) calc(100% - 1px),
+      transparent 100%
+    );
+    opacity: min(1, calc((1 - var(--fx-fs-g)) * 4));
+    transform: translate3d(calc((var(--fx-fs-g) - 1) * 100%), 0, 0);
+  }
+  .aui-fx-fill[data-dir='right'] .aui-fx-fill-edge {
+    transform: translate3d(calc((1 - var(--fx-fs-g)) * 100%), 0, 0) scaleX(-1);
+  }
+  .aui-fx-fill[data-dir='down'] .aui-fx-fill-edge,
+  .aui-fx-fill[data-dir='up'] .aui-fx-fill-edge {
+    background: linear-gradient(
+      180deg,
+      transparent calc(100% - var(--fx-edge-w, 22px)),
+      var(--aui-fx-fill-edge) calc(100% - 1px),
+      transparent 100%
+    );
+    transform: translate3d(0, calc((var(--fx-fs-g) - 1) * 100%), 0);
+  }
+  .aui-fx-fill[data-dir='up'] .aui-fx-fill-edge {
+    transform: translate3d(0, calc((1 - var(--fx-fs-g)) * 100%), 0) scaleY(-1);
+  }
+  .aui-fx-fill-layer > :not(.aui-fx-fill-edge) {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ================= 7 IconNudge ================= */
+
+  .aui-fx-nudge {
+    --fx-dur: 600ms;
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    line-height: 0;
+    vertical-align: middle;
+    /* the identity, not none: starting a transform animation from none lays out once */
+    transform: translate(0, 0);
+  }
+  .aui-fx-nudge > svg {
+    display: block;
+  }
+  .aui-fx-nudge[data-preset='bell'] {
+    transform-origin: 50% 12%;
+  }
+  /* the gear turns while on and turns back on leave */
+  .aui-fx-nudge[data-preset='gear'] {
+    transform: rotate(calc(var(--fx-n, 0) * var(--fx-angle, 90deg)));
+    transition: transform calc(var(--fx-dur) * 1.3) var(--aui-fx-ease-out);
+  }
+  .aui-fx-nudge[data-preset='gear'][data-on] {
+    --fx-n: 1;
+    transition: transform var(--fx-dur) var(--aui-fx-ease-back);
+  }
+  /* a soft gold halo the heart and the copy icon pulse */
+  .aui-fx-nudge::after {
+    content: '';
+    position: absolute;
+    inset: -45%;
+    z-index: -1;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, var(--aui-fx-nudge-halo), transparent);
+    opacity: 0;
+    transform: scale(0.5);
+    pointer-events: none;
+  }
+
+  /* ================= 8 TextRoll ================= */
+
+  .aui-fx-roll {
+    --fx-dur: 420ms;
+    --fx-roll-dir: -1;
+    display: inline-block;
+    white-space: nowrap;
+  }
+  /* a label inside a link, button or hover effect rolls with it */
+  @media (hover: hover) {
+    :is(a, button, [role='button'], [data-fx-hover-group], .aui-fx-hov):hover
+      .aui-fx-roll[data-group] {
+      --fx-on: 1;
+      --fx-d: var(--fx-dur, 360ms);
+      --fx-e: var(--aui-fx-ease-in);
+    }
+  }
+  :is(a, button, [role='button'], [data-fx-hover-group], .aui-fx-hov):is(
+      :focus-visible,
+      :has(:focus-visible)
+    )
+    .aui-fx-roll[data-group] {
+    --fx-on: 1;
+    --fx-d: var(--fx-dur, 360ms);
+    --fx-e: var(--aui-fx-ease-in);
+  }
+  .aui-fx-roll[data-dir='down'] {
+    --fx-roll-dir: 1;
+  }
+  /* both rows in one grid cell: the box fits the wider one, so nothing shifts */
+  .aui-fx-roll-stack {
+    display: inline-grid;
+    vertical-align: top;
+    clip-path: inset(0 -0.3em);
+  }
+  .aui-fx-roll-row {
+    grid-area: 1 / 1;
+    display: block;
+    white-space: pre;
+  }
+  .aui-fx-roll-b {
+    color: var(--fx-alt-color, inherit);
+  }
+  .aui-fx-roll-c {
+    display: inline-block;
+    white-space: pre;
+    transition:
+      transform var(--fx-d) var(--fx-e) calc(var(--i, 0) * var(--fx-stagger, 0ms)),
+      opacity var(--fx-d) var(--fx-e) calc(var(--i, 0) * var(--fx-stagger, 0ms));
+  }
+  .aui-fx-roll-a .aui-fx-roll-c {
+    transform: translate3d(0, calc(var(--fx-on) * var(--fx-roll-dir) * 100%), 0);
+    opacity: calc(0.99 - var(--fx-on) * 0.74);
+  }
+  .aui-fx-roll-b .aui-fx-roll-c {
+    transform: translate3d(0, calc((1 - var(--fx-on)) * var(--fx-roll-dir) * -100%), 0);
+    opacity: calc(0.25 + var(--fx-on) * 0.74);
+  }
+
+  /* ================= 9 BorderFlow ================= */
+
+  .aui-fx-flow {
+    --fx-dur: 700ms;
+    position: relative;
+    isolation: isolate;
+  }
+  .aui-fx-flow-glow {
+    z-index: -1;
+    box-shadow: 0 0 var(--fx-flow-glow, 16px) 0 var(--aui-fx-flow-glow);
+    opacity: var(--fx-on);
+    transition: opacity var(--fx-d) var(--fx-e);
+  }
+  /* the rim: a faint gold ring with the streak turning under its mask */
+  .aui-fx-flow-ring {
+    z-index: 3;
+    padding: var(--fx-rim, 1.5px);
+    overflow: hidden;
+    container-type: size;
+    background: var(--fx-flow-base, var(--aui-fx-flow-base));
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+    opacity: var(--fx-on);
+    transition: opacity var(--fx-d) var(--fx-e);
+  }
+  .aui-fx-flow-spin {
+    --fx-side: calc(100cqw + 100cqh);
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: var(--fx-side);
+    height: var(--fx-side);
+    margin: calc(var(--fx-side) / -2) 0 0 calc(var(--fx-side) / -2);
+    background: var(
+      --fx-flow,
+      conic-gradient(
+        from 0deg,
+        transparent 0deg,
+        var(--aui-fx-flow-tail) calc(360deg - var(--fx-len, 110deg)),
+        var(--aui-fx-flow-mid) calc(360deg - var(--fx-len, 110deg) * 0.3),
+        var(--aui-fx-flow-head) 358deg,
+        transparent 360deg
+      )
+    );
+    transform: rotate(-40deg);
+  }
+
+  /* ================= 10 HoverHighlight ================= */
+
+  .aui-fx-hl {
+    --fx-dur: 320ms;
+    position: relative;
+    isolation: isolate;
+  }
+  .aui-fx-hl-layer {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    --hl-s: 0.94;
+    opacity: 0;
+    transition: opacity calc(var(--fx-dur) * 1.3) var(--aui-fx-ease-out);
+  }
+  .aui-fx-hl-layer[data-show] {
+    --hl-s: 1;
+    opacity: 1;
+    transition-duration: calc(var(--fx-dur) * 0.8);
+  }
+  /* one clip-path per change: it moves and resizes at once, and the round corners keep
+     their radius at any size */
+  .aui-fx-hl-layer > span {
+    position: absolute;
+    inset: 0;
+    transform: scale(var(--hl-s));
+    transform-origin: calc(var(--hl-l, 0px) + (100% - var(--hl-l, 0px) - var(--hl-r, 0px)) / 2)
+      calc(var(--hl-t, 0px) + (100% - var(--hl-t, 0px) - var(--hl-b, 0px)) / 2);
+    transition:
+      clip-path var(--fx-dur) var(--aui-fx-ease-in),
+      transform calc(var(--fx-dur) * 1.2) var(--aui-fx-ease-in);
+  }
+  .aui-fx-hl-layer[data-snap] > span {
+    transition: transform calc(var(--fx-dur) * 1.2) var(--aui-fx-ease-in);
+  }
+  .aui-fx-hl-pill {
+    background: var(--fx-hl-fill, var(--aui-fx-hl-fill));
+    clip-path: inset(
+      var(--hl-t, 0px) var(--hl-r, 100%) var(--hl-b, 0px) var(--hl-l, 0px) round
+        var(--fx-radius, 10px)
+    );
+  }
+  .aui-fx-hl-bar {
+    background: var(--aui-fx-hl-bar);
+    clip-path: inset(
+      calc(100% - var(--hl-b, 0px) - var(--fx-bar, 2px))
+        calc(var(--hl-r, 100%) + var(--fx-radius, 10px) * 0.9) var(--hl-b, 0px)
+        calc(var(--hl-l, 0px) + var(--fx-radius, 10px) * 0.9) round 2px
+    );
+  }
+
+  /* ================= reduced motion: end-state colours, no movement ================= */
+
+  @media (prefers-reduced-motion: reduce) {
+    .aui-fx-lift {
+      transform: none;
+    }
+    .aui-fx-lift-line {
+      transform: none;
+    }
+    .aui-fx-ss-track {
+      display: none;
+    }
+    .aui-fx-zoom-media {
+      transform: none;
+    }
+    .aui-fx-edge-rim {
+      transition: opacity var(--fx-d) var(--fx-e);
+    }
+    .aui-fx-ul {
+      transition: none;
+    }
+    .aui-fx-fill-layer {
+      clip-path: none;
+      opacity: var(--fx-on);
+      transition: opacity var(--fx-d) var(--fx-e);
+    }
+    .aui-fx-fill-edge {
+      display: none;
+    }
+    .aui-fx-nudge[data-preset='gear'] {
+      transform: none;
+    }
+    .aui-fx-roll-a .aui-fx-roll-c {
+      transform: none;
+      opacity: calc(0.99 - var(--fx-on) * 0.99);
+    }
+    .aui-fx-roll-b .aui-fx-roll-c {
+      transform: none;
+      opacity: var(--fx-on);
+    }
+    .aui-fx-hl-layer > span,
+    .aui-fx-hl-layer[data-snap] > span {
+      transform: none;
+      transition: none;
+    }
+  }
+}
