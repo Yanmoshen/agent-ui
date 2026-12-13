@@ -60,7 +60,15 @@ import {
   Magnifier,
   Spotlight,
   Tilt3D,
+  ClickRipple,
+  DotGrid,
+  GoldAura,
+  Marquee,
+  PaperGrain,
+  Parallax,
+  ScrollReveal,
 } from './index';
+import { BRANDS, BrandMark, RIDGES, Ridge, RidgeDefs } from '../showcase/ambient-kit';
 
 const meta = {
   title: 'Effects/Overview',
@@ -69,7 +77,7 @@ const meta = {
     docs: {
       description: {
         component:
-          '各组效果并排，亮色与暗色各一份：八种光影质感字、五种金粉粒子（Particles）、五种故事感效果（Story）、六种文字变换（Transform）、六种笔画线条（Stroke）、五种跟着鼠标的字（Pointer）、十种悬停效果（Hover）、八种跟随鼠标的悬停效果（HoverPointer）。',
+          '各组效果并排，亮色与暗色各一份：八种光影质感字、五种金粉粒子（Particles）、五种故事感效果（Story）、六种文字变换（Transform）、六种笔画线条（Stroke）、五种跟着鼠标的字（Pointer）、十种悬停效果（Hover）、八种跟随鼠标的悬停效果（HoverPointer）、九种背景与滚动效果（Background / Scroll）。',
       },
     },
   },
@@ -692,6 +700,123 @@ export const HoverPointer: Story = {
         </Stage>
         <Stage theme="dark">
           <HoverPointerGrid />
+        </Stage>
+      </div>
+    </div>
+  ),
+};
+
+/* ---------- batch 8: backgrounds and scroll ---------- */
+function AmbientGrid() {
+  const face =
+    'flex h-[110px] flex-col items-center justify-center rounded-[14px] bg-linear-to-b from-surface to-surface-tint text-[13px] font-[650] text-fg shadow-elev-1';
+  return (
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-[12px]">
+      <Tile zh="金色光晕背景" en="GoldAura">
+        <GoldAura className="grid h-[140px] w-full place-items-center rounded-[12px] bg-surface">
+          <span className="text-[22px] font-[800]">琥珀之光</span>
+        </GoldAura>
+      </Tile>
+      <Tile zh="颗粒纸感" en="PaperGrain">
+        <PaperGrain
+          flecks={0.6}
+          amount={0.5}
+          className="grid h-[140px] w-full place-items-center rounded-[12px] bg-surface-tint"
+        >
+          <span className="text-[15px] text-fg">见字如面</span>
+        </PaperGrain>
+      </Tile>
+      <Tile zh="点阵网格背景" en="DotGrid">
+        <DotGrid className="grid h-[140px] w-full place-items-center rounded-[12px] bg-surface">
+          <span className="text-[15px] font-[700]">从一个点开始</span>
+        </DotGrid>
+      </Tile>
+      <Tile zh="流光边框" en="BorderFlow always">
+        <BorderFlow always speed={3.4} asChild>
+          <div className="rounded-[14px] bg-surface px-[18px] py-[14px] text-[14px] font-[700] shadow-elev-1">
+            专业版 · 推荐
+          </div>
+        </BorderFlow>
+      </Tile>
+      <Tile zh="跑马灯" en="Marquee">
+        <Marquee speed={36} gap={28} fadeWidth={40} className="w-full" aria-label="合作品牌">
+          {BRANDS.slice(0, 5).map((b) => (
+            <BrandMark key={b.name} {...b} />
+          ))}
+        </Marquee>
+      </Tile>
+      <Tile zh="滚动进场" en="ScrollReveal">
+        <ScrollReveal once={false} className="grid w-full grid-cols-3 gap-[8px]">
+          {['纸', '墨', '金'].map((t) => (
+            <div
+              key={t}
+              className="grid h-[70px] place-items-center rounded-[12px] bg-surface-2 text-[22px] font-[800] text-ink"
+            >
+              {t}
+            </div>
+          ))}
+        </ScrollReveal>
+      </Tile>
+      <Tile zh="视差层" en="Parallax">
+        <Parallax
+          pointer
+          className="h-[140px] w-full rounded-[12px] bg-linear-to-b from-[#fbf0cf] to-[#edc765]"
+        >
+          <Parallax.Layer depth={0.7} className="absolute inset-0">
+            <Ridge tone="far" d={RIDGES.far} />
+          </Parallax.Layer>
+          <Parallax.Layer depth={0.3} className="absolute inset-0">
+            <Ridge tone="mid" d={RIDGES.mid} />
+          </Parallax.Layer>
+          <Parallax.Layer depth={-0.3} className="absolute inset-0">
+            <Ridge tone="near" d={RIDGES.near} />
+          </Parallax.Layer>
+        </Parallax>
+      </Tile>
+      <Tile zh="卡片翻面（点击）" en="FlipCard click">
+        <FlipCard
+          trigger="click"
+          className="w-[150px]"
+          radius={14}
+          aria-label="单词卡：琥珀"
+          front={
+            <div className={face}>
+              <span className="text-[30px] text-ink">琥珀</span>点击翻面
+            </div>
+          }
+          back={
+            <div className={face}>
+              <span className="text-[14px] text-ink">hǔ pò</span>
+              <span className="mt-[4px] text-[11.5px] text-fg-muted">松柏树脂的化石</span>
+            </div>
+          }
+        />
+      </Tile>
+      <Tile zh="点击波纹" en="ClickRipple">
+        <ClickRipple asChild>
+          <button type="button" className={`${btn.base} ${btn.solid}`}>
+            点我试试
+          </button>
+        </ClickRipple>
+      </Tile>
+    </div>
+  );
+}
+
+/** The nine background and scroll effects, on the light page and on the dark page. */
+export const Ambient: Story = {
+  render: () => (
+    <div className="flex flex-col items-start gap-[4px]">
+      <RidgeDefs />
+      <PointerHint>
+        背景会自己慢慢动；把鼠标移到点阵和视差上，点击翻面卡片和按钮；滚动页面让“滚动进场”重新播放。
+      </PointerHint>
+      <div className="flex w-full flex-col gap-[16px]">
+        <Stage theme="light">
+          <AmbientGrid />
+        </Stage>
+        <Stage theme="dark">
+          <AmbientGrid />
         </Stage>
       </div>
     </div>

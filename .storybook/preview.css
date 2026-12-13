@@ -15,6 +15,7 @@
 @import '../src/styles/effects-pointer.css';
 @import '../src/styles/effects-hover.css';
 @import '../src/styles/effects-follow.css';
+@import '../src/styles/effects-ambient.css';
 @import '../src/showcase/fx-stage.css';
 
 @source '../src';

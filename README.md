@@ -242,6 +242,32 @@ look without the movement (`FlipCard` cross-fades). `entrySide`, `tiltAngles`, `
 <CardStack layout="fan">{cards}</CardStack>
 ```
 
+Backgrounds and scroll: `GoldAura` (two to five large soft gold glows wandering behind the
+content like light through amber, leaning toward the pointer), `PaperGrain` (film grain and
+paper mottle over or under the content, optional gold-leaf fibres, optional low-fps flicker;
+textures drawn once per page and tiled), `DotGrid` (dots, lines or crosses fading toward the
+edges; points near the pointer warm to gold and swell), `BorderFlow always` (流光边框: the
+streak circles all the time and eases in and out), `Marquee` (seamless logo or text scroller
+at a speed in px/s, edge fades, eased pause on hover or focus, optional reverse row),
+`ScrollReveal` (items fade up, slide, zoom, sharpen or are wiped in with a gold edge as they
+scroll into view, staggered in document order; one IntersectionObserver per group),
+`Parallax` with `Parallax.Layer depth` (scroll-driven CSS on a view timeline where
+supported, a frame-loop fallback only while on screen; optional pointer lean), `FlipCard`
+with `trigger="click"` or `"manual"` and the controlled `flipped` prop (flashcards, pricing)
+and `ClickRipple` (two soft gold rings from the press point over a held glow; keyboard
+activation ripples from the centre). Background layers are `aria-hidden` and never take the
+pointer; loops hold off screen and in hidden tabs; reduced motion keeps backgrounds still,
+shows reveals at once and stops the marquee (it stays scrollable by hand). `marqueePlan`,
+`revealDelays`, `parallaxShift` and `viewProgress` are exported.
+
+```tsx
+<GoldAura><PaperGrain flecks={0.5}><Hero /></PaperGrain></GoldAura>
+<Marquee speed={48} reverseRow>{logos}</Marquee>
+<ScrollReveal variant="fade-up" stagger={90}>{cards}</ScrollReveal>
+<Parallax pointer><Parallax.Layer depth={0.6}><Hills /></Parallax.Layer></Parallax>
+<ClickRipple asChild><button>领取礼包</button></ClickRipple>
+```
+
 `InkText` gets stroke order from `agent-ui/effects/strokes`: data for about 9,500 common
 Chinese characters, split into 100 chunks that load on demand (only the chunk a character
 falls in), with no network access. Characters without data are drawn as a whole-glyph ink
@@ -260,7 +286,7 @@ pnpm lint             # ESLint + Prettier check
 pnpm typecheck
 pnpm build            # dist/index.js, dist/effects/index.js, dist/effects/strokes/, dist/*.d.ts, dist/agent-ui.css, dist/theme.css
 pnpm build-storybook  # static Storybook in storybook-static/
-node scripts/perf-effects.mjs --prefix effects-text- --out .perf/report.md  # effect perf (CDP, 4× CPU; entrances: --prefix effects-entrance-, strokes: --prefix effects-stroke-, pointer: --prefix effects-pointer-, hover: --prefix effects-hover-, pointer-following hover: --prefix effects-hoverpointer-)
+node scripts/perf-effects.mjs --prefix effects-text- --out .perf/report.md  # effect perf (CDP, 4× CPU; entrances: --prefix effects-entrance-, strokes: --prefix effects-stroke-, pointer: --prefix effects-pointer-, hover: --prefix effects-hover-, pointer-following hover: --prefix effects-hoverpointer-, backgrounds and scroll: --prefix effects-background- / effects-scroll-)
 ```
 
 The stroke-order chunks in `src/effects/strokes/data/` are generated, not committed:
