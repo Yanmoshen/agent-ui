@@ -1,6 +1,12 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import {
+  FlapDisplay,
+  MorphWord,
+  NumberRoll,
+  RotatingWords,
+  ScrambleText,
+  SliceGlitch,
   ChampagneProgress,
   GoldStamp,
   InkText,
@@ -158,5 +164,29 @@ describe('story effects (smoke)', () => {
     container
       .querySelectorAll('canvas')
       .forEach((c) => expect(c.closest('[aria-hidden="true"]')).not.toBeNull());
+  });
+});
+
+describe('text transforms (smoke)', () => {
+  it('render all six: the final text read once, the moving parts hidden', () => {
+    render(
+      <div>
+        <NumberRoll as="h4" value={1234} locale="en-US" />
+        <FlapDisplay as="h4" value="GATE 8" />
+        <ScrambleText as="h4">解码 DECODE</ScrambleText>
+        <RotatingWords as="h4" before="帮你" words={['写周报', '改简历']} />
+        <MorphWord as="h4" words={['春风', '秋雨']} />
+        <SliceGlitch as="h4">AURUM</SliceGlitch>
+      </div>,
+    );
+    const names = ['1,234', 'GATE 8', '解码 DECODE', '帮你写周报 / 改简历', '春风 / 秋雨', 'AURUM'];
+    for (const name of names) {
+      const h = screen.getByRole('heading', { level: 4, name });
+      expect(h).toHaveClass('aui-fx', 'aui-fx-tf');
+      expect(h.querySelectorAll('.aui-fx-sr')).toHaveLength(1);
+      const visual = [...h.children].filter((c) => !c.classList.contains('aui-fx-sr'));
+      expect(visual.length).toBeGreaterThan(0);
+      for (const v of visual) expect(v).toHaveAttribute('aria-hidden', 'true');
+    }
   });
 });
