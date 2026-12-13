@@ -13,7 +13,14 @@
  *   off screen  scroll the effect out of view and sample again: a paused effect should
  *               leave task time near zero and no running animations
  *
- * Headless Chrome paints few frames here, so FPS is not used.
+ * Headless Chrome paints few frames here, so FPS is not used. Instead every
+ * requestAnimationFrame callback is counted (an init script wraps rAF): "frames" is how
+ * many ran while on screen, "task ms/frame" the task time spent per such frame, and
+ * "rAF off" how many still ran off screen (a stopped loop runs none).
+ *
+ * Some stories need their own trigger (ACTIONS below: a pointer path for CursorTrail,
+ * entering the cards for HoverSplash) or a longer on-screen window (ON_MS: one-shot
+ * scenes are measured until they have finished, so "off screen" starts from rest).
  *
  * Usage:
  *   pnpm build-storybook
@@ -32,6 +39,7 @@
  *   --max-off <ms/s>   pass limit for off-screen task time (default 5: a static page idles
  *                      at 1–4 ms/s here at 4×, from the Storybook runtime and GC)
  *   --max-layout <n>   pass limit for layouts during the on-screen window (default 1)
+ *   --max-raf-off <n>  pass limit for rAF callbacks off screen (default 0)
  *
  * Exits 1 when any story fails, so it can gate a batch.
  */
@@ -60,6 +68,67 @@ const onMs = Number(opt('on', 3000));
 const offMs = Number(opt('off', 2000));
 const maxOff = Number(opt('max-off', 5));
 const maxLayout = Number(opt('max-layout', 1));
+const maxRafOff = Number(opt('max-raf-off', 0));
+
+/* ---------- per-story triggers and windows ---------- */
+/** Pointer path through every box matching `sel`, spread over `ms`. */
+async function pointerPath(page, sel, ms) {
+  const boxes = await page.$$eval(sel, (els) =>
+    els.map((e) => {
+      const r = e.getBoundingClientRect();
+      return { x: r.x, y: r.y, w: r.width, h: r.height };
+    }),
+  );
+  const per = ms / Math.max(1, boxes.length);
+  for (const b of boxes) {
+    const n = Math.max(10, Math.round(per / 25));
+    for (let i = 0; i <= n; i++) {
+      const u = i / n;
+      await page.mouse.move(
+        b.x + b.w * (0.08 + 0.84 * u),
+        b.y + b.h * (0.5 + 0.3 * Math.sin(u * Math.PI * 2.3)),
+      );
+      await wait(per / n);
+    }
+    await page.mouse.move(1, 1);
+  }
+}
+const ACTIONS = {
+  // the pointer draws a wave through each trail area for the first two thirds
+  'effects-particles-cursortrail--playground': async (page, ms) => {
+    await pointerPath(page, '.aui-fx-trail', (ms * 2) / 3);
+    await wait(ms / 3);
+  },
+  // the pointer enters every card from its left edge, one after another
+  'effects-particles-hoversplash--playground': async (page, ms) => {
+    const boxes = await page.$$eval('.aui-fx-splash', (els) =>
+      els.map((e) => {
+        const r = e.getBoundingClientRect();
+        return { x: r.x, y: r.y, h: r.height };
+      }),
+    );
+    const per = ms / (boxes.length + 1);
+    for (const b of boxes) {
+      await page.mouse.move(b.x - 6, b.y + b.h * 0.45);
+      await page.mouse.move(b.x + 10, b.y + b.h * 0.45, { steps: 2 });
+      await wait(per);
+    }
+    await page.mouse.move(1, 1);
+    await wait(per);
+  },
+};
+/**
+ * Layout allowance per story where the trigger itself lays out once: Celebrate's two
+ * buttons each squeeze (any transform animation on the foil button costs one layout, in
+ * the sample too) and the page overlay is sized on the first burst. Flat while animating.
+ */
+const LAYOUT_ALLOW = {
+  'effects-particles-celebrate--playground': 3,
+};
+/** On-screen window per story: one-shots run to their end before the off-screen part. */
+const ON_MS = {
+  'effects-particles-celebrate--playground': 6000,
+};
 
 /* ---------- static server ---------- */
 const types = {
@@ -128,28 +197,49 @@ const runningAnimations = (page) =>
 
 async function sample(page, cdp, ms, during) {
   const m0 = await metrics(cdp);
+  const r0 = await page.evaluate(() => window.__auiRaf);
   const t0 = await page.evaluate(() => performance.now());
   if (during) await during(ms);
   else await wait(ms);
   const m1 = await metrics(cdp);
+  const r1 = await page.evaluate(() => window.__auiRaf);
   const t1 = await page.evaluate(() => performance.now());
-  const longTasks = await page.evaluate(
-    ([a, b]) => window.__auiLongTasks.filter((t) => t.start >= a && t.start <= b).length,
+  const long = await page.evaluate(
+    ([a, b]) =>
+      window.__auiLongTasks
+        .filter((t) => t.start >= a && t.start <= b)
+        .map((t) => ({ at: t.start - a, ms: t.duration })),
     [t0, t1],
   );
+  const longTasks = long.length;
+  const longest = long.length ? Math.max(...long.map((t) => t.ms)) : 0;
+  // when each long task started in the window, for the console log (finding the cause)
+  const longAt = long.map((t) => `${Math.round(t.ms)} ms @${Math.round(t.at)}`);
   const secs = (t1 - t0) / 1000;
+  const frames = r1 - r0;
   return {
+    frames,
+    taskPerFrame: frames ? ((m1.TaskDuration - m0.TaskDuration) * 1000) / frames : 0,
     layout: m1.LayoutCount - m0.LayoutCount,
     style: m1.RecalcStyleCount - m0.RecalcStyleCount,
     scriptPerSec: ((m1.ScriptDuration - m0.ScriptDuration) * 1000) / secs,
     taskPerSec: ((m1.TaskDuration - m0.TaskDuration) * 1000) / secs,
     longTasks,
+    longest,
+    longAt,
   };
 }
 
 async function measure(context, base, story) {
   const page = await context.newPage();
   await page.addInitScript(() => {
+    window.__auiRaf = 0;
+    const raf = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (cb) =>
+      raf((t) => {
+        window.__auiRaf++;
+        cb(t);
+      });
     window.__auiLongTasks = [];
     try {
       new PerformanceObserver((list) => {
@@ -174,7 +264,12 @@ async function measure(context, base, story) {
   // entrances: a story with a 重播 button is replayed at the start of the window
   const replay = (await page.$('[data-fx-replay]')) !== null;
   let animsOn = await runningAnimations(page);
-  const on = await sample(page, cdp, onMs, async (ms) => {
+  const action = ACTIONS[story.id];
+  const on = await sample(page, cdp, ON_MS[story.id] ?? onMs, async (ms) => {
+    if (action) {
+      await action(page, ms);
+      return;
+    }
     if (replay) {
       await page.evaluate(() => document.querySelector('[data-fx-replay]').click());
       await wait(300);
@@ -206,12 +301,14 @@ async function measure(context, base, story) {
 
   const pass =
     hidden &&
+    off.frames <= maxRafOff &&
     animsOff === 0 &&
     on.longTasks === 0 &&
     off.longTasks === 0 &&
-    on.layout <= maxLayout &&
+    on.layout <= (LAYOUT_ALLOW[story.id] ?? maxLayout) &&
     off.taskPerSec <= maxOff;
-  return { ...story, replay, on, off, hidden, animsOn, animsOff, pass };
+  const trigger = action ? 'pointer' : replay ? 'replay' : 'hover';
+  return { ...story, replay, trigger, on, off, hidden, animsOn, animsOff, pass };
 }
 
 /* ---------- report ---------- */
@@ -225,18 +322,19 @@ function report(rows) {
       `On screen: ${onMs / 1000} s; stories with a 重播 button are replayed at its start ` +
       `(the "on screen" column says "replay"), the others get the pointer over the effect for the middle third. ` +
       `Off screen: ${offMs / 1000} s after scrolling the effect out of view. ` +
-      `Pass: no long tasks, layouts ≤ ${maxLayout} while on screen, off-screen task time ≤ ${maxOff} ms/s ` +
-      `and no effect animation still running off screen. "animations on → off" counts running ` +
+      `Pass: no long tasks, layouts ≤ ${maxLayout} while on screen, off-screen task time ≤ ${maxOff} ms/s, ` +
+      `no rAF callback off screen (≤ ${maxRafOff}) and no effect animation still running off screen. ` +
+      `"frames" counts rAF callbacks while on screen and "task ms/frame" is the task time per such frame. "animations on → off" counts running ` +
       `animations inside the effects (each Playground shows the effect twice: light and dark stage); ` +
       `0 → 0 means a static effect. A static page idles at about 1–4 ms/s of task time here, ` +
       `so the off-screen limit sits just above that floor.`,
     '',
-    '| effect | on screen | layout count | style recalcs | script ms/s | task ms/s | long tasks | off-screen task ms/s | animations on → off | pass |',
-    '| --- | :---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: | :---: |',
+    '| effect | on screen | layout count | style recalcs | script ms/s | task ms/s | frames | task ms/frame | long tasks | off-screen task ms/s | rAF off | animations on → off | pass |',
+    '| --- | :---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: | :---: |',
     ...rows.map(
       (r) =>
-        `| ${r.name} | ${r.replay ? 'replay' : 'hover'} | ${r.on.layout} | ${r.on.style} | ${f1(r.on.scriptPerSec)} | ${f1(r.on.taskPerSec)} | ` +
-        `${r.on.longTasks + r.off.longTasks} | ${f1(r.off.taskPerSec)} | ${r.animsOn} → ${r.animsOff} | ${r.pass ? 'pass' : 'FAIL'} |`,
+        `| ${r.name} | ${r.trigger} | ${r.on.layout} | ${r.on.style} | ${f1(r.on.scriptPerSec)} | ${f1(r.on.taskPerSec)} | ` +
+        `${r.on.frames} | ${f1(r.on.taskPerFrame)} | ${r.on.longTasks + r.off.longTasks} | ${f1(r.off.taskPerSec)} | ${r.off.frames} | ${r.animsOn} → ${r.animsOff} | ${r.pass ? 'pass' : 'FAIL'} |`,
     ),
     '',
     `Generated ${new Date().toISOString()} by scripts/perf-effects.mjs.`,
@@ -273,8 +371,8 @@ try {
     rows.push(r);
     console.log(
       `${r.pass ? 'pass' : 'FAIL'}  ${r.name.padEnd(16)} layout ${r.on.layout}  style ${r.on.style}  ` +
-        `script ${f1(r.on.scriptPerSec)}  task ${f1(r.on.taskPerSec)} ms/s  long ${r.on.longTasks + r.off.longTasks}  ` +
-        `off ${f1(r.off.taskPerSec)} ms/s  anims ${r.animsOn}→${r.animsOff}${r.hidden ? '' : '  (effect still visible!)'}`,
+        `script ${f1(r.on.scriptPerSec)}  task ${f1(r.on.taskPerSec)} ms/s  frames ${r.on.frames} (${f1(r.on.taskPerFrame)} ms/f)  long ${r.on.longTasks + r.off.longTasks} (max ${Math.round(Math.max(r.on.longest, r.off.longest))} ms)${r.on.longAt.length ? ` [on: ${r.on.longAt.join(', ')}]` : ''}${r.off.longAt.length ? ` [off: ${r.off.longAt.join(', ')}]` : ''}  ` +
+        `off ${f1(r.off.taskPerSec)} ms/s  rAF off ${r.off.frames}  anims ${r.animsOn}→${r.animsOff}${r.hidden ? '' : '  (effect still visible!)'}`,
     );
   }
 } finally {
