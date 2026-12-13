@@ -2,8 +2,9 @@
  * agent-ui effects — pointer-following hover effects (phase 4, batch 7).
  *
  * Tilt3D, Magnetic, Spotlight and Magnifier are written from the shared frame loop of the
- * pointer effects (src/effects/follow): a few custom properties on the root per frame,
- * only while the pointer is near or a spring settles. FlipCard, HoverReveal and CardStack
+ * pointer effects (src/effects/follow): a few custom properties on the root per frame
+ * (Spotlight: transforms of pre-rendered light layers), only while the pointer is near or a
+ * spring settles. FlipCard, HoverReveal and CardStack
  * flip a data attribute per event and the CSS below eases the rest (registered custom
  * properties for the flip and the reveal); HoverRipple animates pooled rings with the Web
  * Animations API. Only transform, opacity, background-position, masks and custom
@@ -284,64 +285,69 @@
 
   /* ================= 3 Spotlight ================= */
 
+  /* the light is pre-rendered: radial glows moved by transform from the shared loop (the
+     page glow, and in each card the light reaches a surface glow and a rim glow); the
+     script writes only their transforms and opacities, so nothing is repainted per frame */
   .aui-fx-sl {
-    --fx-sx: -9999px;
-    --fx-sy: -9999px;
-    --fx-so: 0;
     --fx-sl: var(--fx-sl-c, var(--aui-fx-hp-light));
     position: relative;
     isolation: isolate;
   }
-  .aui-fx-sl-floor {
+  .aui-fx-sl-floor,
+  .aui-fx-sl-lamp,
+  .aui-fx-sl-rim {
     position: absolute;
     inset: 0;
-    z-index: -1;
+    overflow: hidden;
     border-radius: inherit;
     pointer-events: none;
+  }
+  .aui-fx-sl-floor {
+    z-index: -1;
+  }
+  .aui-fx-sl-g {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border-radius: 50%;
+    pointer-events: none;
+    will-change: transform;
+  }
+  .aui-fx-sl-floor > .aui-fx-sl-g {
+    width: calc(var(--fx-r, 240px) * 2.3);
+    height: calc(var(--fx-r, 240px) * 2.3);
+    opacity: 0;
+    will-change: transform, opacity;
     background: radial-gradient(
-      calc(var(--fx-r, 240px) * 1.15) circle at var(--fx-sx) var(--fx-sy),
+      closest-side,
       color-mix(in srgb, var(--fx-sl) 26%, transparent),
       transparent 70%
     );
-    opacity: clamp(0, calc(var(--fx-so) * var(--fx-floor, 0.5) * var(--fx-i, 0.7)), 0.99);
   }
   :where(.aui-fx-sl [data-aui-sl]) {
     position: relative;
     isolation: isolate;
   }
   /* the light on each card's surface, under its content */
-  .aui-fx-sl [data-aui-sl]::before {
-    content: '';
-    position: absolute;
-    inset: 0;
+  .aui-fx-sl-lamp {
     z-index: -1;
-    border-radius: inherit;
-    pointer-events: none;
+    opacity: 0;
+  }
+  .aui-fx-sl-lamp > .aui-fx-sl-g {
+    width: calc(var(--fx-r, 240px) * 2);
+    height: calc(var(--fx-r, 240px) * 2);
     background: radial-gradient(
-      var(--fx-r, 240px) circle at calc(var(--fx-sx) - var(--fx-ix, 0px))
-        calc(var(--fx-sy) - var(--fx-iy, 0px)),
+      closest-side,
       color-mix(in srgb, var(--fx-sl) 36%, transparent) 0%,
       color-mix(in srgb, var(--fx-sl) 12%, transparent) 42%,
       transparent 72%
     );
-    opacity: clamp(0, calc(var(--fx-so) * var(--fx-i, 0.7)), 0.99);
   }
-  /* the rim light: a ring cut out with a mask, bright only near the light */
-  .aui-fx-sl[data-rim] [data-aui-sl]::after {
-    content: '';
-    position: absolute;
-    inset: 0;
+  /* the rim light: a ring cut out with a mask, a bright glow moving under it */
+  .aui-fx-sl-rim {
     z-index: 2;
     padding: var(--fx-rw, 1.5px);
-    border-radius: inherit;
-    pointer-events: none;
-    background: radial-gradient(
-      calc(var(--fx-r, 240px) * 0.8) circle at calc(var(--fx-sx) - var(--fx-ix, 0px))
-        calc(var(--fx-sy) - var(--fx-iy, 0px)),
-      color-mix(in srgb, var(--fx-sl), var(--aui-fx-hp-light-hi) 60%) 0%,
-      var(--fx-sl) 30%,
-      transparent 74%
-    );
+    opacity: 0;
     -webkit-mask:
       linear-gradient(#000 0 0) content-box,
       linear-gradient(#000 0 0);
@@ -349,7 +355,19 @@
     mask:
       linear-gradient(#000 0 0) content-box exclude,
       linear-gradient(#000 0 0);
-    opacity: clamp(0, calc(var(--fx-so) * (0.45 + var(--fx-i, 0.7) * 0.55)), 0.99);
+  }
+  .aui-fx-sl:not([data-rim]) .aui-fx-sl-rim {
+    display: none;
+  }
+  .aui-fx-sl-rim > .aui-fx-sl-g {
+    width: calc(var(--fx-r, 240px) * 1.6);
+    height: calc(var(--fx-r, 240px) * 1.6);
+    background: radial-gradient(
+      closest-side,
+      color-mix(in srgb, var(--fx-sl), var(--aui-fx-hp-light-hi) 60%) 0%,
+      var(--fx-sl) 30%,
+      transparent 74%
+    );
   }
 
   /* ================= 4 Magnifier ================= */

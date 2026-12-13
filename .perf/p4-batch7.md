@@ -10,7 +10,7 @@ Chrome headless, CPU throttled 4×, Playground stories from storybook-static. On
 | HoverRipple | hover in/out + click | 0 | 312 | 20.1 | 186.0 | 72 | 11.7 | 0 | 1.3 | 0 | 1.4 | 0 | 3 → 0 | pass |
 | Magnetic | hover in/out | 0 | 484 | 80.1 | 879.4 | 558 | 7.3 | 0 | 0.8 | 0 | 1.4 | 0 | 0 → 0 | pass |
 | Magnifier | hover in/out | 0 | 430 | 60.1 | 552.0 | 517 | 4.7 | 0 | 1.6 | 0 | 1.2 | 0 | 0 → 0 | pass |
-| Spotlight | hover in/out | 0 | 387 | 42.5 | 927.5 | 452 | 9.2 | 0 | 1.3 | 0 | 1.1 | 0 | 0 → 0 | pass |
+| Spotlight | hover in/out | 0 | 489 | 74.4 | 655.8 | 553 | 5.0 | 0 | 1.5 | 0 | 1.3 | 0 | 0 → 0 | pass |
 | Tilt3D | hover in/out | 0 | 467 | 58.4 | 750.3 | 555 | 5.6 | 0 | 1.4 | 0 | 1.0 | 0 | 0 → 0 | pass |
 
 Generated 2026-12-13T12:13:23.237Z by scripts/perf-effects.mjs.
@@ -24,6 +24,12 @@ Generated 2026-12-13T12:13:23.237Z by scripts/perf-effects.mjs.
 - FlipCard, HoverReveal and CardStack are event-driven: one data attribute per entry or exit,
   then CSS transitions (registered custom properties for the flip and the reveal); HoverRipple
   animates pooled rings with the Web Animations API. "frames" there is Storybook's own rAF.
-- Spotlight has the highest task time (it repaints the radial light on every card each frame);
-  it is paint only and stays well under a long task.
+- Spotlight (re-measured in batch 8, row above): it used to repaint radial gradients driven by
+  custom properties on the group every frame (the whole group restyled, every card's light and
+  rim and the page glow repainted): 891–928 ms/s at 4×. It now moves pre-rendered light layers
+  by transform (a page glow, and per card a surface glow and a rim glow under a ring mask),
+  updates only the cards the light reaches and writes nothing on the group: 604–656 ms/s over
+  two runs, the same look. With the light turned off entirely (intensity 0, no floor, no rim)
+  the same sweep costs about 450 ms/s (pointer events, hover styles, the loop), so the light's
+  own share fell from about 450 to about 160–200 ms/s.
 - No fixes were needed after the first run.
