@@ -1,6 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import * as React from 'react';
+import { ReplayButton } from '../showcase/effects-kit';
 import { Stage } from '../showcase/story-kit';
 import {
+  CelebrateButton,
+  CursorTrail,
+  DustText,
+  GoldDust,
+  HoverSplash,
   DebossText,
   EmbossText,
   ExtrudeText,
@@ -15,7 +22,12 @@ const meta = {
   title: 'Effects/Overview',
   parameters: {
     layout: 'padded',
-    docs: { description: { component: '八种光影质感字并排，亮色与暗色各一份。' } },
+    docs: {
+      description: {
+        component:
+          '各组效果并排，亮色与暗色各一份：八种光影质感字、五种金粉粒子（Particles）、五种故事感效果（Story）。',
+      },
+    },
   },
 } satisfies Meta;
 
@@ -70,4 +82,70 @@ export const Overview: Story = {
       </Stage>
     </div>
   ),
+};
+
+/* ---------- batch 9: gold-dust particles ---------- */
+function Tile({ zh, en, children }: { zh: string; en: string; children: React.ReactNode }) {
+  return (
+    <figure className="m-0 flex min-h-[200px] flex-col overflow-hidden rounded-card bg-linear-to-b from-surface to-surface-tint px-[16px] pt-[12px] pb-[16px] shadow-elev-1">
+      <figcaption className="flex items-baseline gap-[6px] text-[12.5px] font-[650] text-fg">
+        {zh}
+        <span className="text-[11px] font-medium text-fg-faint">{en}</span>
+      </figcaption>
+      <div className="flex flex-1 items-center justify-center pt-[10px]">{children}</div>
+    </figure>
+  );
+}
+
+function ParticleGrid({ playKey }: { playKey: number }) {
+  return (
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-[12px]">
+      <Tile zh="金粉微粒" en="GoldDust">
+        <GoldDust className="grid h-[150px] w-full place-items-center rounded-[10px]">
+          <div className="fx-brand text-[30px]!">AURUM</div>
+        </GoldDust>
+      </Tile>
+      <Tile zh="撒金粉庆祝" en="Celebrate">
+        <div className="fx-stage fx-floor h-[150px]! w-full">
+          <CelebrateButton floor="parent">提交成功</CelebrateButton>
+        </div>
+      </Tile>
+      <Tile zh="金粉光标拖尾" en="CursorTrail">
+        <CursorTrail className="fx-stage h-[150px]! w-full">
+          <span className="text-[12px] text-fg-faint">在这里移动鼠标</span>
+        </CursorTrail>
+      </Tile>
+      <Tile zh="金粉溅起" en="HoverSplash">
+        <div className="flex gap-[10px]">
+          <HoverSplash className="fx-card">方案 A</HoverSplash>
+          <HoverSplash className="fx-card">方案 B</HoverSplash>
+        </div>
+      </Tile>
+      <Tile zh="金粉聚字" en="DustText">
+        <DustText playKey={playKey} className="h-[150px]! w-full rounded-[10px]">
+          金粉聚字
+        </DustText>
+      </Tile>
+    </div>
+  );
+}
+
+/** The five gold-dust particle effects, on the light page and on the dark page. */
+export const Particles: Story = {
+  render: function Render() {
+    const [k, setK] = React.useState(0);
+    return (
+      <div className="flex flex-col items-start gap-[12px]">
+        <ReplayButton onClick={() => setK((x) => x + 1)} />
+        <div className="flex w-full flex-col gap-[16px]">
+          <Stage theme="light">
+            <ParticleGrid playKey={k} />
+          </Stage>
+          <Stage theme="dark">
+            <ParticleGrid playKey={k} />
+          </Stage>
+        </div>
+      </div>
+    );
+  },
 };

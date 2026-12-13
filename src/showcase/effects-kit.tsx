@@ -155,3 +155,45 @@ export const easingArgType = {
   control: 'select',
   options: ['smooth', 'out', 'inOut', 'back', 'linear'],
 } as const;
+
+/** The same scene on a light and a dark stage (particle and story effects). */
+export function SceneThemes({
+  children,
+  className,
+}: {
+  children: (theme: 'light' | 'dark') => React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(420px,100%),1fr))] gap-[16px]">
+      {(['light', 'dark'] as const).map((t) => (
+        <Stage key={t} theme={t} className={cn('px-[16px] pb-[18px]', className)}>
+          {children(t)}
+        </Stage>
+      ))}
+    </div>
+  );
+}
+
+/** A 重播 button (and optional extra buttons) above light and dark scenes. */
+export function SceneReplay({
+  onReplay,
+  tools,
+  children,
+}: {
+  onReplay?: () => void;
+  tools?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col items-start gap-[12px]">
+      {onReplay || tools ? (
+        <div className="flex flex-wrap items-center gap-[8px]">
+          {onReplay ? <ReplayButton onClick={onReplay} /> : null}
+          {tools}
+        </div>
+      ) : null}
+      <div className="w-full">{children}</div>
+    </div>
+  );
+}

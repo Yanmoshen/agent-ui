@@ -1,0 +1,80 @@
+/*
+ * Story-only stages for the particle and story effects (not part of the library): the
+ * approved samples' demo stage, floor and props (brand word, cards), so the effects are
+ * reviewed on the same ground they were approved on.
+ */
+.fx-stage {
+  --fx-stage-bg: #f3f0e9;
+  --fx-stage-inset: inset 0 1px 2px rgba(70, 52, 12, 0.07);
+  --fx-floor: rgba(70, 52, 12, 0.06);
+  --fx-floor-line: rgba(255, 255, 255, 0.7);
+  position: relative;
+  height: 230px;
+  border-radius: 10px;
+  background: var(--fx-stage-bg);
+  box-shadow: var(--fx-stage-inset);
+  overflow: hidden;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+}
+:is(.dark, [data-theme='dark']) .fx-stage {
+  --fx-stage-bg: #151410;
+  --fx-stage-inset: inset 0 1px 3px rgba(0, 0, 0, 0.5);
+  --fx-floor: rgba(0, 0, 0, 0.35);
+  --fx-floor-line: rgba(255, 255, 255, 0.06);
+}
+:is(.light, [data-theme='light']) .fx-stage {
+  --fx-stage-bg: #f3f0e9;
+  --fx-stage-inset: inset 0 1px 2px rgba(70, 52, 12, 0.07);
+  --fx-floor: rgba(70, 52, 12, 0.06);
+  --fx-floor-line: rgba(255, 255, 255, 0.7);
+}
+.fx-stage.fx-floor::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 34px;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent, var(--fx-floor));
+  border-bottom: 1px solid var(--fx-floor-line);
+}
+.fx-brand {
+  font:
+    800 44px/1 var(--font-aui),
+    sans-serif;
+  letter-spacing: 0.06em;
+  background: linear-gradient(
+    115deg,
+    #f9e3a3 0%,
+    #e8bc55 30%,
+    #c99426 52%,
+    #e6b64f 74%,
+    #f7e09e 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.fx-card {
+  width: 104px;
+  height: 128px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, var(--color-surface), var(--color-surface-tint));
+  box-shadow: var(--shadow-elev-1);
+  display: grid;
+  place-items: center;
+  /* its own layer from the start: lifting on hover then costs no layout */
+  will-change: transform;
+  font-weight: 650;
+  color: var(--color-ink);
+  transition:
+    transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.fx-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-elev-2);
+}

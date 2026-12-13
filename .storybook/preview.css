@@ -8,6 +8,8 @@
 @import '../src/styles/layout.css';
 @import '../src/styles/effects.css';
 @import '../src/styles/effects-entrance.css';
+@import '../src/styles/effects-particles.css';
+@import '../src/showcase/fx-stage.css';
 
 @source '../src';
 
