@@ -205,3 +205,78 @@ export function Kpi({
     </div>
   );
 }
+
+/* ---------- phase 5 · batch 2: round and share charts ---------- */
+
+/** 渠道销售占比（万元）: two small channels merge into 其他 at 3%. */
+export const CHANNEL_SHARE = [
+  { name: '线上直营', value: 3860 },
+  { name: '天猫旗舰店', value: 2140 },
+  { name: '京东自营', value: 1520 },
+  { name: '线下门店', value: 1280 },
+  { name: '抖音直播', value: 760 },
+  { name: '拼多多', value: 240 },
+  { name: '企业团购', value: 120 },
+  { name: '小程序', value: 80 },
+];
+
+/** 产品构成（万元）. */
+export const PRODUCT_MIX = [
+  { 品类: '护肤', 销售额: 4210 },
+  { 品类: '彩妆', 销售额: 2680 },
+  { 品类: '香氛', 销售额: 1350 },
+  { 品类: '个护', 销售额: 980 },
+  { 品类: '礼盒', 销售额: 620 },
+];
+
+/** 地区销售（万元）, from REGIONS. */
+export const REGION_SHARE = REGIONS.map((r) => ({ name: r.地区, value: r.营收 }));
+
+/** 城市门店营收（万元）, largest first: the rose. */
+export const CITY_SALES = [
+  { 城市: '上海', 营收: 980 },
+  { 城市: '北京', 营收: 860 },
+  { 城市: '深圳', 营收: 720 },
+  { 城市: '广州', 营收: 610 },
+  { 城市: '杭州', 营收: 540 },
+  { 城市: '成都', 营收: 470 },
+  { 城市: '武汉', 营收: 380 },
+  { 城市: '南京', 营收: 330 },
+  { 城市: '西安', 营收: 260 },
+  { 城市: '重庆', 营收: 230 },
+];
+
+/** 客户满意度（分）by dimension: 本季度、上季度、行业均值. */
+export const SATISFACTION = [
+  { 维度: '产品质量', 本季度: 92, 上季度: 86, 行业均值: 80 },
+  { 维度: '物流时效', 本季度: 85, 上季度: 78, 行业均值: 82 },
+  { 维度: '客服响应', 本季度: 88, 上季度: 80, 行业均值: 76 },
+  { 维度: '价格满意', 本季度: 74, 上季度: 72, 行业均值: 78 },
+  { 维度: '包装体验', 本季度: 90, 上季度: 84, 行业均值: 75 },
+  { 维度: '售后保障', 本季度: 82, 上季度: 75, 行业均值: 79 },
+];
+export const SATISFACTION_SERIES = [
+  { key: '本季度' },
+  { key: '上季度' },
+  { key: '行业均值' },
+] as const;
+
+/** 月度订单（千单）by channel: the polar bars. */
+export const MONTHLY_ORDERS = MONTHS.map((月份, i) => ({
+  月份,
+  线上: [32, 28, 35, 38, 42, 46, 44, 48, 52, 58, 72, 86][i]!,
+  门店: [18, 16, 20, 21, 22, 24, 23, 22, 25, 27, 30, 36][i]!,
+  批发: [9, 8, 10, 11, 12, 12, 11, 12, 13, 14, 16, 19][i]!,
+}));
+export const ORDER_SERIES = [{ key: '线上' }, { key: '门店' }, { key: '批发' }] as const;
+
+/** 完成率 thresholds: behind, close, reached. */
+export const GAUGE_BANDS = [
+  { value: 60, color: 'var(--aui-chart-3)', label: '落后' },
+  { value: 85, color: 'var(--aui-chart-5)', label: '接近目标' },
+  { value: 100, color: 'var(--aui-chart-2)', label: '达标' },
+];
+
+/** A random number between `min` and `max`, rounded to `digits`. */
+export const randomBetween = (min: number, max: number, digits = 1) =>
+  Math.round((min + Math.random() * (max - min)) * 10 ** digits) / 10 ** digits;

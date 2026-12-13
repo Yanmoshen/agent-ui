@@ -4,6 +4,14 @@ import { Shuffle } from 'lucide-react';
 import { Button } from '../../components/button/button';
 import { ReplayButton } from '../../showcase/effects-kit';
 import {
+  CHANNEL_SHARE,
+  CITY_SALES,
+  GAUGE_BANDS,
+  MONTHLY_ORDERS,
+  ORDER_SERIES,
+  PRODUCT_MIX,
+  SATISFACTION,
+  SATISFACTION_SERIES,
   CHANNELS,
   CHANNEL_SERIES,
   DAILY,
@@ -14,14 +22,22 @@ import {
   PROFIT_SERIES,
   REGIONS,
   jitter,
+  randomBetween,
 } from '../../showcase/chart-kit';
 import { formatPercent } from '../core/format';
 import {
   AreaChart,
   BarChart,
   ComboChart,
+  DonutChart,
+  GaugeChart,
   HorizontalBarChart,
   LineChart,
+  LiquidFillChart,
+  PieChart,
+  PolarBarChart,
+  RadarChart,
+  RoseChart,
   SparkBar,
   Sparkline,
   StackedAreaChart,
@@ -35,7 +51,7 @@ const meta = {
     docs: {
       description: {
         component:
-          '九种基础图表放在一张经营看板上：指标卡里的迷你趋势线和迷你柱状，折线、柱线组合、堆叠柱状、横向条形、面积、百分比堆叠面积和分组柱状。用工具栏切换亮色/暗色；“随机更新数据”看所有图表从旧值平滑过渡到新值。',
+          '十六种图表放在一张经营看板上：指标卡里的迷你趋势线和迷你柱状，折线、柱线组合、堆叠柱状、横向条形、面积、百分比堆叠面积和分组柱状；“占比与达成”一栏是环形、饼图、玫瑰图、雷达、极坐标柱状、仪表盘和水球图。用工具栏切换亮色/暗色；“随机更新数据”看所有图表从旧值平滑过渡到新值。',
       },
     },
   },
@@ -59,6 +75,13 @@ const INITIAL = {
   regions: REGIONS,
   daily: DAILY,
   traffic,
+  share: CHANNEL_SHARE,
+  product: PRODUCT_MIX,
+  city: CITY_SALES.slice(0, 8),
+  satisfaction: SATISFACTION,
+  orders: MONTHLY_ORDERS,
+  done: 78.4,
+  budget: 0.62,
 };
 
 function randomize(d: typeof INITIAL): typeof INITIAL {
@@ -72,6 +95,18 @@ function randomize(d: typeof INITIAL): typeof INITIAL {
     regions: jitter(d.regions, 0.3),
     daily: d.daily.map((v) => Math.round(v * (0.8 + Math.random() * 0.4) * 10) / 10),
     traffic: jitter(d.traffic),
+    share: jitter(d.share, 0.35),
+    product: jitter(d.product, 0.3),
+    city: jitter(d.city, 0.3),
+    satisfaction: jitter(d.satisfaction, 0.1).map((r) => ({
+      ...r,
+      本季度: Math.min(100, r.本季度),
+      上季度: Math.min(100, r.上季度),
+      行业均值: Math.min(100, r.行业均值),
+    })),
+    orders: jitter(d.orders, 0.25),
+    done: randomBetween(40, 100),
+    budget: randomBetween(0.15, 0.95, 2),
   };
 }
 
@@ -212,6 +247,72 @@ function Dashboard() {
           x="月份"
           series={[{ key: '搜索' }, { key: '社交' }, { key: '直接访问' }]}
           playKey={playKey}
+        />
+      </div>
+      <h3 className="m-0 mt-[4px] text-[15px] font-[600]">占比与达成</h3>
+      <div className="grid grid-cols-1 gap-[16px] md:grid-cols-2 xl:grid-cols-4">
+        <DonutChart
+          title="渠道销售占比"
+          description="万元"
+          data={d.share}
+          otherThreshold={0.03}
+          playKey={playKey}
+        />
+        <GaugeChart
+          title="销售目标完成率"
+          value={d.done}
+          label="年度目标完成率"
+          thresholds={GAUGE_BANDS}
+          valueFormat={{ suffix: '%', digits: 1 }}
+          playKey={playKey}
+          height={250}
+        />
+        <LiquidFillChart
+          title="年度预算执行"
+          value={d.budget}
+          label="预算使用"
+          playKey={playKey}
+          height={250}
+        />
+        <RadarChart
+          title="客户满意度"
+          description="分"
+          data={d.satisfaction}
+          x="维度"
+          series={SATISFACTION_SERIES.slice(0, 2)}
+          max={100}
+          playKey={playKey}
+          height={250}
+        />
+      </div>
+      <div className="grid grid-cols-1 gap-[16px] md:grid-cols-2 xl:grid-cols-3">
+        <PieChart
+          title="产品构成"
+          description="万元"
+          data={d.product}
+          nameKey="品类"
+          valueKey="销售额"
+          playKey={playKey}
+        />
+        <RoseChart
+          title="城市门店营收"
+          description="万元"
+          data={d.city}
+          nameKey="城市"
+          valueKey="营收"
+          labelContent="name"
+          playKey={playKey}
+          height={280}
+        />
+        <PolarBarChart
+          title="月度订单 · 渠道堆叠"
+          description="千单"
+          data={d.orders}
+          x="月份"
+          series={ORDER_SERIES}
+          stacked
+          playKey={playKey}
+          height={280}
         />
       </div>
     </div>

@@ -305,6 +305,21 @@ pointer or the arrow keys, `loading` / `error` / empty states, and an `aria-labe
 with `abbreviate`). Every size, duration and opacity is a prop. Under
 `prefers-reduced-motion` charts show their final state.
 
+Seven round and share charts take the same frame props: `PieChart` (outside labels on
+leader lines that never overlap, small slices merged into 其他 by `otherThreshold`),
+`DonutChart` (the total in the centre, the hovered slice on hover, or `centerContent`),
+`RoseChart` (Nightingale, by area or radius), `PolarBarChart` (grouped or `stacked`),
+`RadarChart` (polygon or circle grid, `max` shared or per axis), `GaugeChart` (threshold
+bands, with or without a needle) and `LiquidFillChart` (two waves, the percentage turns
+light under the liquid; the waves run on transforms only and pause off screen).
+
+```tsx
+import { DonutChart, GaugeChart } from 'agent-ui/charts';
+
+<DonutChart title="渠道占比" data={[{ name: '线上', value: 3860 }, { name: '门店', value: 1280 }]} />
+<GaugeChart value={78.4} label="完成率" thresholds={[{ value: 60, color: 'var(--aui-chart-3)' }, { value: 100, color: 'var(--aui-chart-2)' }]} />
+```
+
 ## Development
 
 ```bash
