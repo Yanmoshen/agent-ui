@@ -3,6 +3,11 @@ import { describe, expect, it } from 'vitest';
 import {
   AnnotateGroup,
   CircularText,
+  ImageText,
+  ProximityScale,
+  RepelText,
+  ScrollRevealText,
+  SpotlightText,
   GoldUnderline,
   HandAnnotate,
   HandwriteText,
@@ -241,5 +246,47 @@ describe('stroke effects (smoke)', () => {
       .querySelectorAll('.aui-fx-st-art, .aui-fx-ct-svg')
       .forEach((svg) => expect(svg).toHaveAttribute('aria-hidden', 'true'));
     expect(container.querySelectorAll('.aui-fx-st-art')).toHaveLength(4);
+  });
+});
+
+describe('pointer effects (smoke)', () => {
+  it('render all five: text read once, split and decorative layers hidden', () => {
+    const { container } = render(
+      <div>
+        <SpotlightText as="h2" data-testid="spot">
+          流金 Gold
+        </SpotlightText>
+        <ProximityScale data-testid="px">附近放大</ProximityScale>
+        <RepelText data-testid="repel">别碰我</RepelText>
+        <ScrollRevealText data-testid="sr">金箔薄到可以透光。</ScrollRevealText>
+        <ImageText as="h3" src="/dunes.jpg" data-testid="img">
+          沙海
+        </ImageText>
+      </div>,
+    );
+    // SpotlightText and ImageText: one real face, the rest aria-hidden
+    expect(screen.getByRole('heading', { level: 2, name: '流金 Gold' })).toHaveClass('aui-fx-spot');
+    expect(screen.getByRole('heading', { level: 3, name: '沙海' })).toHaveClass('aui-fx-img');
+    for (const id of ['spot', 'img']) {
+      const root = screen.getByTestId(id);
+      expect(root.querySelectorAll('.aui-fx-face')).toHaveLength(1);
+      root
+        .querySelectorAll('.aui-fx-deco')
+        .forEach((el) => expect(el).toHaveAttribute('aria-hidden', 'true'));
+    }
+    // the split ones: one visually hidden copy, the units hidden
+    for (const [id, t] of [
+      ['px', '附近放大'],
+      ['repel', '别碰我'],
+      ['sr', '金箔薄到可以透光。'],
+    ] as const) {
+      const root = screen.getByTestId(id);
+      expect(root.querySelectorAll('.aui-fx-sr')).toHaveLength(1);
+      expect(root.querySelector('.aui-fx-sr')).toHaveTextContent(t);
+      expect(root.querySelector('.aui-fx-split')).toHaveAttribute('aria-hidden', 'true');
+      expect(root.querySelectorAll('.aui-fx-u').length).toBeGreaterThan(0);
+    }
+    expect(screen.getByTestId('sr').tagName).toBe('P');
+    expect(container.querySelector('.aui-fx-repel-wave')).toHaveAttribute('aria-hidden', 'true');
   });
 });

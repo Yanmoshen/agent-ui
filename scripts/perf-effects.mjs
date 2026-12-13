@@ -18,6 +18,13 @@
  * many ran while on screen, "task ms/frame" the task time spent per such frame, and
  * "rAF off" how many still ran off screen (a stopped loop runs none).
  *
+ * Pointer effects (batch 5) get a scripted pointer sweep through every effect on the
+ * page for the whole window (RepelText also a click, for its shock wave) and
+ * ScrollRevealText a scripted scroll down and back; after it, with the pointer parked
+ * away (or the page still), a "pointer away" window checks that the shared loop has
+ * stopped: no rAF callback and task time near the idle floor. Before the window the
+ * pointer is moved along the page's top edge once (see the warm-up note in measure()).
+ *
  * Some stories need their own trigger (ACTIONS below: a pointer path for CursorTrail,
  * entering the cards for HoverSplash, 模拟导入 for ChampagneProgress, open then close for
  * WaxSeal) or a longer on-screen window (ON_MS: one-shot
@@ -73,7 +80,7 @@ const maxRafOff = Number(opt('max-raf-off', 0));
 
 /* ---------- per-story triggers and windows ---------- */
 /** Pointer path through every box matching `sel`, spread over `ms`. */
-async function pointerPath(page, sel, ms) {
+async function pointerPath(page, sel, ms, onBox) {
   const boxes = await page.$$eval(sel, (els) =>
     els.map((e) => {
       const r = e.getBoundingClientRect();
@@ -84,6 +91,7 @@ async function pointerPath(page, sel, ms) {
   for (const b of boxes) {
     const n = Math.max(10, Math.round(per / 25));
     for (let i = 0; i <= n; i++) {
+      if (onBox && i === Math.round(n / 2)) await onBox(b);
       const u = i / n;
       await page.mouse.move(
         b.x + b.w * (0.08 + 0.84 * u),
@@ -94,7 +102,43 @@ async function pointerPath(page, sel, ms) {
     await page.mouse.move(1, 1);
   }
 }
+/** Pointer sweep through every pointer effect on the page, for the whole window. */
+const sweep = (click) => async (page, ms) =>
+  pointerPath(
+    page,
+    '.aui-fx-ptr',
+    ms,
+    click ? (b) => page.mouse.click(b.x + b.w * 0.5, b.y + b.h * 0.5) : undefined,
+  );
+/** Scroll down through the page and back up again with the wheel. */
+async function scrollThrough(page, ms) {
+  const steps = Math.round(ms / 50);
+  const total = await page.evaluate(
+    () => document.scrollingElement.scrollHeight - window.innerHeight,
+  );
+  const per = (2 * total) / steps;
+  await page.mouse.move(640, 400);
+  for (let i = 0; i < steps; i++) {
+    await page.mouse.wheel(0, i < steps / 2 ? per : -per);
+    await wait(ms / steps);
+  }
+}
+/** Stories measured with the pointer (or scroll) away after their window. */
+const AWAY = new Set([
+  'effects-pointer-spotlighttext--playground',
+  'effects-pointer-proximityscale--playground',
+  'effects-pointer-repeltext--playground',
+  'effects-pointer-imagetext--playground',
+  'effects-pointer-scrollrevealtext--playground',
+]);
+const awaySettle = 2000;
+const awayMs = 1500;
 const ACTIONS = {
+  'effects-pointer-spotlighttext--playground': sweep(false),
+  'effects-pointer-proximityscale--playground': sweep(false),
+  'effects-pointer-repeltext--playground': sweep(true),
+  'effects-pointer-imagetext--playground': sweep(false),
+  'effects-pointer-scrollrevealtext--playground': scrollThrough,
   // the pointer draws a wave through each trail area for the first two thirds
   'effects-particles-cursortrail--playground': async (page, ms) => {
     await pointerPath(page, '.aui-fx-trail', (ms * 2) / 3);
@@ -289,6 +333,16 @@ async function measure(context, base, story) {
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: throttle });
   await wait(500);
 
+  // pointer stories: the page's first pointer events compile React's delegated
+  // pointerover handling and Storybook's mousemove listener (30–130 ms at 4×, before any
+  // effect code runs); a real visitor has moved the mouse before, so move it along the
+  // top edge first, away from the effects
+  if (AWAY.has(story.id)) {
+    for (let x = 4; x <= 400; x += 40) await page.mouse.move(x, 4);
+    await page.mouse.move(1, 1);
+    await wait(500);
+  }
+
   const box = await page.locator('#storybook-root .aui-fx').first().boundingBox();
   // entrances: a story with a 重播 button is replayed at the start of the window
   const replay = (await page.$('[data-fx-replay]')) !== null;
@@ -314,6 +368,14 @@ async function measure(context, base, story) {
     await wait(ms / 3);
   });
 
+  // pointer away: the loop must have stopped once everything settled
+  let away = null;
+  if (AWAY.has(story.id)) {
+    await page.mouse.move(1, 1);
+    await wait(awaySettle);
+    away = await sample(page, cdp, awayMs);
+  }
+
   await page.evaluate(() => {
     const spacer = document.createElement('div');
     spacer.style.height = '400vh';
@@ -336,9 +398,18 @@ async function measure(context, base, story) {
     off.longTasks === 0 &&
     on.layout <=
       (LAYOUT_ALLOW[story.id] ?? maxLayout) + (LAYOUT_PER_FRAME(story.id) ? on.frames + 2 : 0) &&
-    off.taskPerSec <= maxOff;
-  const trigger = action ? 'pointer' : replay ? 'replay' : 'hover';
-  return { ...story, replay, trigger, on, off, hidden, animsOn, animsOff, pass };
+    off.taskPerSec <= maxOff &&
+    (!away || (away.frames <= maxRafOff && away.longTasks === 0 && away.taskPerSec <= maxOff));
+  const trigger = story.id.includes('scrollreveal')
+    ? 'scroll'
+    : story.id.startsWith('effects-pointer-')
+      ? 'sweep'
+      : action
+        ? 'pointer'
+        : replay
+          ? 'replay'
+          : 'hover';
+  return { ...story, replay, trigger, on, off, away, hidden, animsOn, animsOff, pass };
 }
 
 /* ---------- report ---------- */
@@ -351,6 +422,8 @@ function report(rows) {
     `Chrome headless, CPU throttled ${throttle}×, Playground stories from storybook-static. ` +
       `On screen: ${onMs / 1000} s; stories with a 重播 button are replayed at its start ` +
       `(the "on screen" column says "replay"), the others get the pointer over the effect for the middle third. ` +
+      `Pointer effects: "sweep" moves the pointer through every effect on the page for the whole window (RepelText also clicks once per effect), "scroll" wheels the page down and back; ` +
+      `then, ${awaySettle / 1000} s after the pointer left (or the scroll stopped), a ${awayMs / 1000} s "away" window: the shared loop must have stopped (rAF 0) with task time near the idle floor. ` +
       `Off screen: ${offMs / 1000} s after scrolling the effect out of view. ` +
       `Pass: no long tasks, layouts ≤ ${maxLayout} while on screen, off-screen task time ≤ ${maxOff} ms/s, ` +
       `no rAF callback off screen (≤ ${maxRafOff}) and no effect animation still running off screen. ` +
@@ -360,12 +433,12 @@ function report(rows) {
       `so the off-screen limit sits just above that floor. Storybook's highlight overlay is switched off in the measured page ` +
       `(it restyles the whole page after every DOM mutation, which is preview tooling and not part of an effect).`,
     '',
-    '| effect | on screen | layout count | style recalcs | script ms/s | task ms/s | frames | task ms/frame | long tasks | off-screen task ms/s | rAF off | animations on → off | pass |',
-    '| --- | :---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: | :---: |',
+    '| effect | on screen | layout count | style recalcs | script ms/s | task ms/s | frames | task ms/frame | long tasks | away task ms/s | rAF away | off-screen task ms/s | rAF off | animations on → off | pass |',
+    '| --- | :---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: | :---: |',
     ...rows.map(
       (r) =>
         `| ${r.name} | ${r.trigger} | ${r.on.layout} | ${r.on.style} | ${f1(r.on.scriptPerSec)} | ${f1(r.on.taskPerSec)} | ` +
-        `${r.on.frames} | ${f1(r.on.taskPerFrame)} | ${r.on.longTasks + r.off.longTasks} | ${f1(r.off.taskPerSec)} | ${r.off.frames} | ${r.animsOn} → ${r.animsOff} | ${r.pass ? 'pass' : 'FAIL'} |`,
+        `${r.on.frames} | ${f1(r.on.taskPerFrame)} | ${r.on.longTasks + r.off.longTasks + (r.away?.longTasks ?? 0)} | ${r.away ? f1(r.away.taskPerSec) : '—'} | ${r.away ? r.away.frames : '—'} | ${f1(r.off.taskPerSec)} | ${r.off.frames} | ${r.animsOn} → ${r.animsOff} | ${r.pass ? 'pass' : 'FAIL'} |`,
     ),
     '',
     `Generated ${new Date().toISOString()} by scripts/perf-effects.mjs.`,
@@ -403,7 +476,7 @@ try {
     console.log(
       `${r.pass ? 'pass' : 'FAIL'}  ${r.name.padEnd(16)} layout ${r.on.layout}  style ${r.on.style}  ` +
         `script ${f1(r.on.scriptPerSec)}  task ${f1(r.on.taskPerSec)} ms/s  frames ${r.on.frames} (${f1(r.on.taskPerFrame)} ms/f)  long ${r.on.longTasks + r.off.longTasks} (max ${Math.round(Math.max(r.on.longest, r.off.longest))} ms)${r.on.longAt.length ? ` [on: ${r.on.longAt.join(', ')}]` : ''}${r.off.longAt.length ? ` [off: ${r.off.longAt.join(', ')}]` : ''}  ` +
-        `off ${f1(r.off.taskPerSec)} ms/s  rAF off ${r.off.frames}  anims ${r.animsOn}→${r.animsOff}${r.hidden ? '' : '  (effect still visible!)'}`,
+        `${r.away ? `away ${f1(r.away.taskPerSec)} ms/s rAF ${r.away.frames}${r.away.longAt.length ? ` [away: ${r.away.longAt.join(', ')}]` : ''}  ` : ''}off ${f1(r.off.taskPerSec)} ms/s  rAF off ${r.off.frames}  anims ${r.animsOn}→${r.animsOff}${r.hidden ? '' : '  (effect still visible!)'}`,
     );
   }
 } finally {
