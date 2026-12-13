@@ -1,6 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import {
+  ChampagneProgress,
+  GoldStamp,
+  InkText,
+  PourText,
+  WaxSeal,
   BounceIn,
   CelebrateButton,
   CursorTrail,
@@ -120,5 +125,38 @@ describe('particle effects (smoke)', () => {
       .querySelectorAll('canvas')
       .forEach((c) => expect(c).toHaveAttribute('aria-hidden', 'true'));
     expect(container.querySelectorAll('canvas')).toHaveLength(2);
+  });
+});
+
+describe('story effects (smoke)', () => {
+  it('render all five: text read once, drawings decorative', () => {
+    const noData = () => Promise.resolve(null);
+    const { container } = render(
+      <div>
+        <PourText text="干杯" />
+        <InkText text="流金" getStrokes={noData} />
+        <ChampagneProgress value={42} label="正在导入" />
+        <GoldStamp data-testid="stamp" autoPlay={false}>
+          <p>荣誉证书</p>
+        </GoldStamp>
+        <WaxSeal monogram="A">
+          <p>亲启的信</p>
+        </WaxSeal>
+      </div>,
+    );
+    expect(screen.getByRole('img', { name: '干杯' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: '流金' })).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: '正在导入' })).toHaveAttribute(
+      'aria-valuenow',
+      '42',
+    );
+    expect(screen.getByTestId('stamp')).toHaveTextContent('荣誉证书');
+    // the sealed letter is out of reach until opened; the seal is the button that opens it
+    expect(screen.getByRole('button', { name: '拆封' })).toBeInTheDocument();
+    expect(screen.queryByText('亲启的信')).not.toBeNull();
+    expect(screen.getByText('亲启的信').closest('[inert]')).not.toBeNull();
+    container
+      .querySelectorAll('canvas')
+      .forEach((c) => expect(c.closest('[aria-hidden="true"]')).not.toBeNull());
   });
 });
