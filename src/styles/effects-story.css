@@ -1,0 +1,407 @@
+/*
+ * agent-ui effects — story effects (phase 4, batch 10): PourText, InkText,
+ * ChampagneProgress, GoldStamp, WaxSeal.
+ *
+ * The scenes are drawn in SVG by src/effects/story/*; this file holds what the approved
+ * sample drew with CSS: the stages, the glass and tube colours per theme, the rolling
+ * digits, the stamp's paper layers and the envelope.
+ */
+
+/* ---------- theme defaults ---------- */
+:root,
+:host,
+.light,
+[data-theme='light'] {
+  --aui-fx-story-stage: #f3f0e9;
+  --aui-fx-glass: rgba(255, 255, 255, 0.55);
+  --aui-fx-glass-edge: rgba(133, 87, 10, 0.32);
+  --aui-fx-tube: rgba(70, 52, 12, 0.07);
+  --aui-fx-pour-glow: rgba(226, 178, 76, 0.18);
+  --aui-fx-pour-floor: rgba(70, 52, 12, 0.05);
+}
+:root.dark,
+:root[data-theme='dark'],
+.dark,
+[data-theme='dark'] {
+  --aui-fx-story-stage: #151410;
+  --aui-fx-glass: rgba(255, 255, 255, 0.06);
+  --aui-fx-glass-edge: rgba(243, 213, 138, 0.38);
+  --aui-fx-tube: rgba(0, 0, 0, 0.4);
+  --aui-fx-pour-glow: rgba(226, 178, 76, 0.12);
+  --aui-fx-pour-floor: rgba(255, 255, 255, 0.04);
+}
+
+@layer components {
+  /* paper grain (the sample's --noise) */
+  .aui-fx-ink,
+  .aui-fx-seal {
+    --aui-fx-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9 .06' numOctaves='2' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .32 0 0 0 0 .18 .55 0 0 0 -.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* ---------- PourText ---------- */
+  .aui-fx-pour,
+  .aui-fx-ink {
+    position: relative;
+    height: 300px;
+    overflow: hidden;
+    isolation: isolate;
+    border-radius: 10px;
+  }
+  .aui-fx-pour[data-backdrop] {
+    background:
+      radial-gradient(55% 60% at 50% 78%, var(--aui-fx-pour-glow), transparent 70%),
+      linear-gradient(180deg, transparent 72%, var(--aui-fx-pour-floor) 72.4%, transparent 100%),
+      var(--aui-fx-story-stage);
+    box-shadow: inset 0 1px 2px rgba(70, 52, 12, 0.07);
+  }
+  :is(.dark, [data-theme='dark']) .aui-fx-pour[data-backdrop] {
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
+  }
+  .aui-fx-pour > svg,
+  .aui-fx-ink > svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .aui-fx-pour-glass {
+    fill: var(--aui-fx-glass);
+    stroke: var(--aui-fx-glass-edge);
+    stroke-width: 1.3;
+  }
+
+  /* ---------- InkText: rice paper in both themes ---------- */
+  .aui-fx-ink {
+    height: 260px;
+  }
+  .aui-fx-ink > svg {
+    overflow: visible;
+  }
+  .aui-fx-ink[data-backdrop] {
+    background:
+      var(--aui-fx-noise),
+      radial-gradient(70% 90% at 25% 0%, rgba(255, 255, 255, 0.6), transparent 60%),
+      linear-gradient(180deg, #f7f1e2, #eee4cd);
+  }
+
+  /* ---------- ChampagneProgress ---------- */
+  .aui-fx-champagne {
+    width: 100%;
+  }
+  .aui-fx-champagne-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 12.5px;
+    color: var(--color-fg-muted);
+    margin-bottom: 10px;
+  }
+  .aui-fx-roll {
+    display: inline-flex;
+    font: 650 15px/1.25 var(--font-aui-mono);
+    color: var(--color-ink);
+    height: 1.25em;
+    overflow: hidden;
+  }
+  .aui-fx-roll-col {
+    display: inline-block;
+    overflow: hidden;
+    height: 1.25em;
+    width: 0.62em;
+    transition: width 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .aui-fx-roll-strip {
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .aui-fx-roll-strip i {
+    font-style: normal;
+    height: 1.25em;
+    display: block;
+    text-align: center;
+  }
+  .aui-fx-champagne-bar {
+    position: relative;
+    height: 46px;
+  }
+  .aui-fx-champagne-bar > svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    display: block;
+  }
+  .aui-fx-bar-back {
+    fill: var(--aui-fx-tube);
+  }
+
+  /* ---------- GoldStamp ---------- */
+  .aui-fx-stamp {
+    position: relative;
+    --aui-fx-stamp-size: 130px;
+  }
+  .aui-fx-stamp-paper {
+    position: relative;
+  }
+  .aui-fx-stamp-imprint,
+  .aui-fx-stamp-press,
+  .aui-fx-stamp-anchor {
+    position: absolute;
+    pointer-events: none;
+  }
+  .aui-fx-stamp-imprint {
+    width: var(--aui-fx-stamp-size);
+    height: var(--aui-fx-stamp-size);
+    opacity: 0;
+    overflow: visible;
+    display: block;
+  }
+  /* the press ring: the imprint box grown by 5/130 of its size each side */
+  .aui-fx-stamp-press {
+    --aui-fx-stamp-grow: calc(var(--aui-fx-stamp-size) * 5 / 130);
+    width: calc(var(--aui-fx-stamp-size) + 2 * var(--aui-fx-stamp-grow));
+    height: calc(var(--aui-fx-stamp-size) + 2 * var(--aui-fx-stamp-grow));
+    margin: calc(-1 * var(--aui-fx-stamp-grow));
+    border-radius: 50%;
+    background: radial-gradient(
+      closest-side,
+      transparent 78%,
+      rgba(90, 60, 15, 0.14) 88%,
+      transparent 100%
+    );
+    opacity: 0;
+  }
+  .aui-fx-stamp-anchor {
+    width: var(--aui-fx-stamp-size);
+    height: var(--aui-fx-stamp-size);
+    z-index: 1;
+  }
+  /* placement: 19/130 and 13/130 of the size from the edges, as in the sample */
+  .aui-fx-stamp {
+    --aui-fx-stamp-dx: calc(var(--aui-fx-stamp-size) * 19 / 130);
+    --aui-fx-stamp-dy: calc(var(--aui-fx-stamp-size) * 13 / 130);
+  }
+  .aui-fx-stamp[data-placement='bottom-right']
+    :is(.aui-fx-stamp-imprint, .aui-fx-stamp-press, .aui-fx-stamp-anchor) {
+    right: var(--aui-fx-stamp-dx);
+    bottom: var(--aui-fx-stamp-dy);
+  }
+  .aui-fx-stamp[data-placement='bottom-left']
+    :is(.aui-fx-stamp-imprint, .aui-fx-stamp-press, .aui-fx-stamp-anchor) {
+    left: var(--aui-fx-stamp-dx);
+    bottom: var(--aui-fx-stamp-dy);
+  }
+  .aui-fx-stamp[data-placement='top-right']
+    :is(.aui-fx-stamp-imprint, .aui-fx-stamp-press, .aui-fx-stamp-anchor) {
+    right: var(--aui-fx-stamp-dx);
+    top: var(--aui-fx-stamp-dy);
+  }
+  .aui-fx-stamp[data-placement='top-left']
+    :is(.aui-fx-stamp-imprint, .aui-fx-stamp-press, .aui-fx-stamp-anchor) {
+    left: var(--aui-fx-stamp-dx);
+    top: var(--aui-fx-stamp-dy);
+  }
+  .aui-fx-stamp[data-placement='center']
+    :is(.aui-fx-stamp-imprint, .aui-fx-stamp-press, .aui-fx-stamp-anchor) {
+    left: calc(50% - var(--aui-fx-stamp-size) / 2);
+    top: calc(50% - var(--aui-fx-stamp-size) / 2);
+  }
+  .aui-fx-stamp-fx,
+  .aui-fx-stamp-tool {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    pointer-events: none;
+    overflow: visible;
+    display: block;
+  }
+  .aui-fx-stamp-fx {
+    width: var(--aui-fx-stamp-box);
+    height: var(--aui-fx-stamp-box);
+    margin: calc(var(--aui-fx-stamp-box) / -2);
+  }
+  .aui-fx-stamp-tool {
+    width: var(--aui-fx-stamp-tool);
+    height: var(--aui-fx-stamp-tool);
+    margin: calc(var(--aui-fx-stamp-tool) / -2);
+    opacity: 0;
+  }
+
+  /* ---------- WaxSeal: the envelope (paper tones in both themes) ---------- */
+  .aui-fx-seal {
+    position: relative;
+    width: 300px;
+    padding-top: 136px;
+  }
+  .aui-fx-seal-env {
+    position: relative;
+    width: 300px;
+    height: 190px;
+    perspective: 1100px;
+  }
+  .aui-fx-seal-back {
+    position: absolute;
+    inset: 0;
+    border-radius: 6px;
+    background: var(--aui-fx-noise), linear-gradient(180deg, #d6c49e, #cbb68a);
+    box-shadow:
+      0 18px 34px -16px rgba(60, 40, 10, 0.55),
+      0 2px 4px rgba(60, 40, 10, 0.15);
+  }
+  .aui-fx-seal-letter {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    top: 10px;
+    height: 168px;
+    z-index: 1;
+    border-radius: 3px;
+    background: var(--aui-fx-noise), linear-gradient(180deg, #fffdf6, #f7f0de);
+    box-shadow:
+      inset 0 0 0 7px #fffdf6,
+      inset 0 0 0 8px rgba(201, 148, 38, 0.45),
+      0 2px 6px rgba(60, 40, 10, 0.2);
+    text-align: center;
+    padding: 18px 20px;
+    color: #7a7160;
+    font-size: 11.5px;
+    line-height: 1.6;
+    --aui-fx-seal-sx: -40;
+  }
+  /* the sample's letter: kicker, title with a sheen, rule, lines, signature */
+  .aui-fx-seal-kicker {
+    display: block;
+    font: 600 9.5px var(--font-aui-mono);
+    letter-spacing: 0.32em;
+    color: #b9861e;
+  }
+  .aui-fx-seal-title {
+    display: block;
+    font-size: 20px;
+    font-weight: 700;
+    margin: 7px 0 6px;
+    letter-spacing: 0.02em;
+    background: linear-gradient(
+      100deg,
+      #d9a23a 0%,
+      #b9861e 30%,
+      rgba(255, 250, 225, 1) calc(var(--aui-fx-seal-sx) * 1%),
+      #c99426 calc(var(--aui-fx-seal-sx) * 1% + 14%),
+      #8f6410 100%
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .aui-fx-seal-rule {
+    display: block;
+    width: 46px;
+    height: 1.5px;
+    margin: 0 auto 8px;
+    background: linear-gradient(
+      90deg,
+      #f9e6ae 0%,
+      #edc765 30%,
+      #d9a23a 60%,
+      #b9861e 82%,
+      #8f6410 100%
+    );
+  }
+  .aui-fx-seal-sig {
+    display: block;
+    margin-top: 10px;
+    font:
+      italic 12px Georgia,
+      serif;
+    color: #a0835a;
+  }
+  .aui-fx-seal-front {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .aui-fx-seal-flap {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 114px;
+    z-index: 3;
+    transform-origin: 50% 0;
+    transform-style: preserve-3d;
+  }
+  .aui-fx-seal-flap > div {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+  .aui-fx-seal-flap-out {
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    background: var(--aui-fx-noise), linear-gradient(180deg, #e9dab8, #d8c49a);
+  }
+  .aui-fx-seal-flap-out::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 70%, rgba(90, 60, 20, 0.12));
+  }
+  .aui-fx-seal-flap-in {
+    transform: rotateX(180deg);
+    clip-path: polygon(50% 0, 0 100%, 100% 100%);
+    background:
+      radial-gradient(circle, rgba(232, 188, 85, 0.75) 0 1.6px, transparent 2.2px) 0 0 / 14px 14px,
+      radial-gradient(circle, rgba(232, 188, 85, 0.35) 0 1px, transparent 1.5px) 7px 7px / 14px 14px,
+      linear-gradient(180deg, #3a3020, #26201a);
+  }
+  .aui-fx-seal-wax {
+    position: absolute;
+    left: 90px;
+    top: 54px;
+    width: 120px;
+    height: 120px;
+    z-index: 5;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .aui-fx-seal-tools {
+    position: absolute;
+    left: 0;
+    top: -116px;
+    width: 300px;
+    height: 300px;
+    z-index: 6;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .aui-fx-seal-button {
+    position: absolute;
+    left: 115px;
+    top: 79px;
+    width: 70px;
+    height: 70px;
+    z-index: 7;
+    border: 0;
+    padding: 0;
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+  }
+  .aui-fx-seal-button:focus-visible {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .aui-fx-roll-col,
+    .aui-fx-roll-strip {
+      transition: none;
+    }
+  }
+}

@@ -5,3 +5,4 @@ design
 .screenshots
 pnpm-lock.yaml
 .perf
+src/effects/strokes/data

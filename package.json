@@ -8,7 +8,8 @@
     "**/*.css"
   ],
   "files": [
-    "dist"
+    "dist",
+    "NOTICE"
   ],
   "main": "./dist/index.js",
   "module": "./dist/index.js",
@@ -22,21 +23,25 @@
       "types": "./dist/effects/index.d.ts",
       "import": "./dist/effects/index.js"
     },
+    "./effects/strokes": {
+      "types": "./dist/effects/strokes/index.d.ts",
+      "import": "./dist/effects/strokes/index.js"
+    },
     "./styles.css": "./dist/agent-ui.css",
     "./agent-ui.css": "./dist/agent-ui.css",
     "./theme.css": "./dist/theme.css",
     "./package.json": "./package.json"
   },
   "scripts": {
-    "dev": "storybook dev -p 6006",
-    "storybook": "storybook dev -p 6006",
-    "build": "vite build && node scripts/copy-theme.mjs",
-    "build-storybook": "storybook build -o storybook-static",
-    "test": "vitest run",
-    "test:watch": "vitest",
+    "dev": "node scripts/build-strokes.mjs && storybook dev -p 6006",
+    "storybook": "node scripts/build-strokes.mjs && storybook dev -p 6006",
+    "build": "node scripts/build-strokes.mjs && vite build && node scripts/copy-theme.mjs",
+    "build-storybook": "node scripts/build-strokes.mjs && storybook build -o storybook-static",
+    "test": "node scripts/build-strokes.mjs && vitest run",
+    "test:watch": "node scripts/build-strokes.mjs && vitest",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "node scripts/build-strokes.mjs && tsc -p tsconfig.json --noEmit"
   },
   "peerDependencies": {
     "react": "^19.0.0",
@@ -85,6 +90,7 @@
     "eslint-plugin-react-refresh": "^0.5.8",
     "eslint-plugin-storybook": "^11.0.3",
     "globals": "^17.15.0",
+    "hanzi-writer-data": "^2.0.1",
     "jsdom": "^31.0.1",
     "lucide-react": "^1.89.0",
     "playwright": "^1.66.0",

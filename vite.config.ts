@@ -35,6 +35,7 @@ export default defineConfig({
       entry: {
         index: resolve(import.meta.dirname, 'src/index.ts'),
         'effects/index': resolve(import.meta.dirname, 'src/effects/index.ts'),
+        'effects/strokes/index': resolve(import.meta.dirname, 'src/effects/strokes/index.ts'),
       },
       formats: ['es'],
       fileName: (_format, entryName) => `${entryName}.js`,
@@ -44,6 +45,13 @@ export default defineConfig({
     sourcemap: true,
     rollupOptions: {
       external: isExternal,
+      output: {
+        // InkText's stroke data: one file per chunk next to its loader, named by first code point
+        chunkFileNames: (chunk) =>
+          chunk.facadeModuleId?.includes('/effects/strokes/data/')
+            ? 'effects/strokes/data/[name]-[hash].js'
+            : '[name]-[hash].js',
+      },
     },
   },
   test: {

@@ -60,3 +60,22 @@ export {
 export { CursorTrail, type CursorTrailProps } from './particles/cursor-trail';
 export { HoverSplash, type HoverSplashProps } from './particles/hover-splash';
 export { DustText, type DustTextActions, type DustTextProps } from './particles/dust-text';
+
+/* ---------- phase 4 · batch 10: story effects ---------- */
+export {
+  PourText,
+  WINES,
+  type PourTextActions,
+  type PourTextProps,
+  type WineColors,
+} from './story/pour-text';
+export { InkText, type InkTextActions, type InkTextProps } from './story/ink-text';
+export { ChampagneProgress, type ChampagneProgressProps } from './story/champagne-progress';
+export {
+  GoldStamp,
+  type GoldStampActions,
+  type GoldStampPlacement,
+  type GoldStampProps,
+} from './story/gold-stamp';
+export { WaxSeal, WAXES, type WaxColors, type WaxSealProps } from './story/wax-seal';
+export type { StrokeData } from './strokes';

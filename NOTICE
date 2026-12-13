@@ -1,0 +1,23 @@
+agent-ui
+========
+
+This package includes third-party data.
+
+Stroke-order data (dist/effects/strokes, the `agent-ui/effects/strokes` entry)
+------------------------------------------------------------------------------
+
+The stroke outlines and medians used by InkText come from the Make Me a Hanzi project
+(https://github.com/skishore/makemeahanzi), as packaged by hanzi-writer-data 2.0.1
+(https://github.com/chanind/hanzi-writer-data). Make Me a Hanzi extracted them from fonts
+by Arphic Technology Co., Ltd.
+
+Copyright (C) 1999 Arphic Technology Co., Ltd.
+
+This data is redistributed and modified under the terms of the Arphic Public License.
+The full license text is in dist/effects/strokes/ARPHICPL.TXT (in the source tree:
+src/effects/strokes/ARPHICPL.TXT).
+
+Changes made to the data: only the "strokes" and "medians" fields are kept; stroke paths
+are rewritten with relative commands (the shapes are unchanged, which the build script
+checks); the characters are grouped by code point into 100 chunks. The script that does
+this is scripts/build-strokes.mjs.
