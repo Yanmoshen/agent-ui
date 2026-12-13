@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import {
   AnnotateGroup,
@@ -71,6 +71,17 @@ import {
   Parallax,
   ScrollReveal,
 } from '../index';
+import {
+  AreaChart,
+  BarChart,
+  ComboChart,
+  HorizontalBarChart,
+  LineChart,
+  SparkBar,
+  Sparkline,
+  StackedAreaChart,
+  StackedBarChart,
+} from '../../charts';
 
 const effects = [
   FoilText,
@@ -529,5 +540,102 @@ describe('background and scroll effects (smoke)', () => {
     expect(rip).toHaveClass('aui-fx-rip', 'aui-fx-crip');
     expect(rip.querySelector('.aui-fx-rip-clip')).toHaveAttribute('aria-hidden', 'true');
     expect(container.querySelectorAll('.aui-fx-rip-ring').length).toBeGreaterThan(0);
+  });
+});
+
+const months = ['1月', '2月', '3月', '4月'];
+const rows = months.map((m, i) => ({ m, 营收: 40 + i * 6, 成本: 30 + i * 2, 利润: 10 + i * 4 }));
+const three = [{ key: '营收' }, { key: '成本' }, { key: '利润' }] as const;
+
+describe('charts (smoke)', () => {
+  it('render all nine: an image with a summary, a legend, a keyboard tooltip', () => {
+    const { container } = render(
+      <div>
+        <LineChart title="折线" data={rows} x="m" series={three} width={480} dataTable />
+        <AreaChart title="面积" data={rows} x="m" series={three} width={480} />
+        <StackedAreaChart title="堆叠面积" data={rows} x="m" series={three} width={480} normalize />
+        <BarChart title="柱状" data={rows} x="m" series={three} width={480} />
+        <StackedBarChart title="堆叠柱状" data={rows} x="m" series={three} width={480} />
+        <HorizontalBarChart
+          title="条形"
+          data={rows}
+          x="m"
+          series={[{ key: '营收' }]}
+          width={480}
+          sort="desc"
+        />
+        <ComboChart
+          title="组合"
+          data={rows}
+          x="m"
+          series={[
+            { key: '营收', type: 'bar' },
+            { key: '利润', type: 'line' },
+          ]}
+          width={480}
+        />
+        <Sparkline data={[3, 5, 4, 8]} minMax />
+        <SparkBar data={[3, 5, -2, 8]} />
+      </div>,
+    );
+    const imgs = screen.getAllByRole('img');
+    expect(imgs).toHaveLength(9);
+    imgs.forEach((img) => expect(img.getAttribute('aria-label')!.length).toBeGreaterThan(10));
+    expect(
+      screen.getByRole('img', { name: /^折线，折线图，营收、成本、利润，共 4 项（1月 至 4月）/ }),
+    ).toBeInTheDocument();
+    // jsdom has no IntersectionObserver: the entrance plays at once
+    container
+      .querySelectorAll('.aui-chart')
+      .forEach((c) => expect(c).toHaveAttribute('data-enter', 'play'));
+    // the hidden data table
+    const table = container.querySelector('table.aui-chart-sr')!;
+    expect(
+      within(table as HTMLElement).getByRole('rowheader', { name: '3月' }),
+    ).toBeInTheDocument();
+    // HorizontalBarChart sorted descending: the biggest first
+    const hbar = screen.getByRole('img', { name: /^条形/ });
+    expect(hbar.getAttribute('aria-label')).toContain('最高 58（4月）');
+    // keyboard: arrows switch the pre-rendered tooltip
+    const line = screen.getAllByRole('group', { name: /^折线：用方向键/ })[0]!;
+    fireEvent.keyDown(line, { key: 'ArrowRight' });
+    const chart = line.closest('.aui-chart')!;
+    const on = chart.querySelector('.aui-chart-tip-panel.is-on')!;
+    expect(on).toHaveTextContent('1月');
+    expect(on).toHaveTextContent('营收40');
+    fireEvent.keyDown(line, { key: 'End' });
+    expect(chart.querySelector('.aui-chart-tip-panel.is-on')).toHaveTextContent('4月');
+    expect(chart.querySelector('[aria-live]')).toHaveTextContent('4月营收58成本36利润22');
+    fireEvent.keyDown(line, { key: 'Escape' });
+    expect(chart.querySelector('.aui-chart-tip-panel.is-on')).toBeNull();
+    // legend: hide a series, but never the last one
+    const legend = within(chart as HTMLElement).getByRole('group', { name: '图例' });
+    const btn = within(legend).getByRole('button', { name: '成本' });
+    expect(btn).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(btn);
+    expect(btn).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('show loading, error and empty states', () => {
+    const retry = { n: 0 };
+    render(
+      <div>
+        <LineChart data={rows} x="m" series={three} width={300} loading />
+        <BarChart
+          data={rows}
+          x="m"
+          series={three}
+          width={300}
+          error="加载失败"
+          onRetry={() => retry.n++}
+        />
+        <AreaChart data={[]} x="m" series={three} width={300} emptyText="本月暂无数据" />
+      </div>,
+    );
+    expect(screen.getByRole('status', { name: '图表加载中' })).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('加载失败');
+    fireEvent.click(screen.getByRole('button', { name: '重试' }));
+    expect(retry.n).toBe(1);
+    expect(screen.getByText('本月暂无数据')).toBeInTheDocument();
   });
 });

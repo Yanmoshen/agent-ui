@@ -48,10 +48,21 @@
  * WaxSeal) or a longer on-screen window (ON_MS: one-shot
  * scenes are measured until they have finished, so "off screen" starts from rest).
  *
+ * Charts (phase 5, `--prefix charts-`): each Playground (and LineChart's 5,000-point
+ * LargeData story) gets four windows in turn: "entrance" (重播 at its start, 3 s), "sweep"
+ * (the pointer crosses every chart's hit area on the page, 3 s), "update" (随机更新数据, 2 s)
+ * and "idle" (1.5 s, 1.5 s after the update: no rAF callback, task time at the idle floor),
+ * then off screen as above. Hover must not lay out: up to 60 points every tooltip is
+ * rendered once and hover only switches between them, so the sweep allows 1 layout; above
+ * that one tooltip is filled per point, so the 5,000-point line allows at most one layout
+ * per rAF frame (no forced or extra layouts). Entrances and updates change SVG geometry
+ * (one SVG relayout per frame, like the story effects): there the rule is no long task.
+ *
  * Usage:
  *   pnpm build-storybook
  *   node scripts/perf-effects.mjs --prefix effects-text- --out .perf/p4-batch1.md
  *   node scripts/perf-effects.mjs --story effects-text-foiltext--playground --story …
+ *   node scripts/perf-effects.mjs --prefix charts- --out .perf/p5-batch1.md
  *
  * Options (all optional):
  *   --prefix <id>      story-id prefix; every matching "--playground" story is measured
@@ -209,6 +220,7 @@ async function hoverInOut(page, ms, click = false) {
     await wait(per * 0.45);
   }
 }
+const isChart = (id) => id.startsWith('charts-');
 const isHover = (id) => id.startsWith('effects-hover-') || id.startsWith('effects-hoverpointer-');
 const isAmbient = (id) => id.startsWith('effects-background-') || id.startsWith('effects-scroll-');
 
@@ -366,10 +378,18 @@ async function stories() {
     ? explicit
     : entries
         .filter(
-          (e) => e.type === 'story' && e.id.startsWith(prefix) && e.id.endsWith('--playground'),
+          (e) =>
+            e.type === 'story' &&
+            e.id.startsWith(prefix) &&
+            (e.id.endsWith('--playground') || (isChart(e.id) && e.id.endsWith('--large-data'))),
         )
         .map((e) => e.id);
-  return ids.map((id) => ({ id, name: byId.get(id)?.title?.split('/').pop() ?? id }));
+  return ids.map((id) => ({
+    id,
+    name:
+      (byId.get(id)?.title?.split('/').pop() ?? id) +
+      (id.endsWith('--large-data') ? ' (5,000 points)' : ''),
+  }));
 }
 
 /* ---------- measuring ---------- */
@@ -389,7 +409,9 @@ const runningAnimations = (page) =>
     () =>
       document
         .getAnimations()
-        .filter((a) => a.playState === 'running' && a.effect?.target?.closest?.('.aui-fx')).length,
+        .filter(
+          (a) => a.playState === 'running' && a.effect?.target?.closest?.('.aui-fx, .aui-chart'),
+        ).length,
   );
 
 async function sample(page, cdp, ms, during) {
@@ -555,6 +577,143 @@ async function measure(context, base, story) {
   return { ...story, replay, trigger, on, off, away, hidden, animsOn, animsOff, pass };
 }
 
+/* ---------- charts (phase 5) ---------- */
+/** Layouts allowed in the sweep: 1, or one per rAF frame for tooltips filled per point. */
+const CHART_FILLED = new Set(['charts-linechart--large-data']);
+
+async function measureChart(context, base, story) {
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    globalThis.__STORYBOOK_HIGHLIGHT_INITIALIZED = true;
+    window.__auiRaf = 0;
+    const raf = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (cb) =>
+      raf((t) => {
+        window.__auiRaf++;
+        cb(t);
+      });
+    window.__auiLongTasks = [];
+    try {
+      new PerformanceObserver((list) => {
+        for (const e of list.getEntries())
+          window.__auiLongTasks.push({ start: e.startTime, duration: e.duration });
+      }).observe({ type: 'longtask', buffered: true });
+    } catch {
+      /* longtask unsupported */
+    }
+  });
+  await page.goto(`${base}/iframe.html?id=${story.id}&viewMode=story`, { waitUntil: 'load' });
+  await page.waitForSelector('#storybook-root .aui-chart-hit', { timeout: 20000 });
+  await page.evaluate(() => document.fonts?.ready);
+  await wait(2500);
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('Performance.enable', { timeMode: 'threadTicks' });
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: throttle });
+  await wait(500);
+  // warm up the page's first pointer events away from the charts (see measure())
+  for (let x = 4; x <= 400; x += 40) await page.mouse.move(x, 4);
+  await page.mouse.move(1, 1);
+  await wait(500);
+
+  const points = await page.evaluate(
+    () => document.querySelectorAll('#storybook-root .aui-chart-tip-panel').length,
+  );
+  const click = (sel) => page.evaluate((s) => document.querySelector(s)?.click(), sel);
+
+  // entrance: 重播 at the start of the window
+  let anims = 0;
+  const entrance = await sample(page, cdp, onMs, async (ms) => {
+    await click('[data-fx-replay]');
+    await wait(250);
+    anims = await runningAnimations(page);
+    await wait(ms - 250);
+  });
+  // sweep: through every chart's hit area on the page
+  const sweepRes = await sample(page, cdp, onMs, (ms) => pointerPath(page, '.aui-chart-hit', ms));
+  await page.mouse.move(1, 1);
+  await wait(400);
+  // data update
+  const update = await sample(page, cdp, 2000, async (ms) => {
+    await click('[data-chart-update]');
+    await wait(ms);
+  });
+  // idle: nothing may run
+  await wait(1500);
+  const idle = await sample(page, cdp, 1500);
+
+  await page.evaluate(() => {
+    const spacer = document.createElement('div');
+    spacer.style.height = '400vh';
+    document.body.appendChild(spacer);
+    window.scrollTo(0, document.scrollingElement.scrollHeight);
+  });
+  await wait(600);
+  const hidden = await page.evaluate(() =>
+    [...document.querySelectorAll('.aui-chart')].every(
+      (el) => el.getBoundingClientRect().bottom < 0,
+    ),
+  );
+  const off = await sample(page, cdp, offMs);
+  const animsOff = await runningAnimations(page);
+  await page.close();
+
+  const filled = CHART_FILLED.has(story.id);
+  const sweepLimit = filled ? sweepRes.frames + 2 : maxLayout;
+  const long =
+    entrance.longTasks + sweepRes.longTasks + update.longTasks + idle.longTasks + off.longTasks;
+  const pass =
+    hidden &&
+    long === 0 &&
+    sweepRes.layout <= sweepLimit &&
+    idle.frames <= maxRafOff &&
+    idle.taskPerSec <= maxOff &&
+    off.frames <= maxRafOff &&
+    off.taskPerSec <= maxOff &&
+    animsOff === 0;
+  return {
+    ...story,
+    points,
+    filled,
+    entrance,
+    sweep: sweepRes,
+    update,
+    idle,
+    off,
+    hidden,
+    anims,
+    animsOff,
+    long,
+    pass,
+  };
+}
+
+function chartReport(rows) {
+  const lines = [
+    `# ${title}`,
+    '',
+    `Chrome headless, CPU throttled ${throttle}×, Playground stories from storybook-static (each shows the chart on a light and a dark stage), plus LineChart's 5,000-point LargeData story. ` +
+      `Four windows in turn: "entrance" (${onMs / 1000} s, 重播 clicked at its start), "sweep" (${onMs / 1000} s, the pointer crosses every chart's hit area on the page), ` +
+      `"update" (2 s, 随机更新数据 clicked at its start) and "idle" (1.5 s, starting 1.5 s after the update ended), then "off screen" (${offMs / 1000} s after scrolling the charts out of view). ` +
+      `Pass: no long task in any window; sweep layouts ≤ ${maxLayout} (pre-rendered tooltips) or ≤ one per rAF frame for the 5,000-point line (one tooltip filled per point); ` +
+      `idle and off screen: no rAF callback and task time ≤ ${maxOff} ms/s (a static page idles at 1–4 ms/s here); no chart animation still running off screen. ` +
+      `Entrances and updates change SVG geometry, which Chrome lays out once per frame; there the rule is no long task. ` +
+      `"tooltips" is the number of pre-rendered tooltip bodies on the page ("filled" = one tooltip filled per point).`,
+    '',
+    '| chart | tooltips | entrance task ms/s | entrance rAF | entrance layouts | sweep layouts | sweep style recalcs | sweep task ms/s | sweep rAF | update task ms/s | update rAF | long tasks | idle task ms/s | idle rAF | off-screen task ms/s | off rAF | animations at entrance → off | pass |',
+    '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: | :---: |',
+    ...rows.map(
+      (r) =>
+        `| ${r.name} | ${r.filled ? 'filled' : r.points} | ${f1(r.entrance.taskPerSec)} | ${r.entrance.frames} | ${r.entrance.layout} | ` +
+        `${r.sweep.layout} | ${r.sweep.style} | ${f1(r.sweep.taskPerSec)} | ${r.sweep.frames} | ${f1(r.update.taskPerSec)} | ${r.update.frames} | ` +
+        `${r.long} | ${f1(r.idle.taskPerSec)} | ${r.idle.frames} | ${f1(r.off.taskPerSec)} | ${r.off.frames} | ${r.anims} → ${r.animsOff} | ${r.pass ? 'pass' : 'FAIL'} |`,
+    ),
+    '',
+    `Generated ${new Date().toISOString()} by scripts/perf-effects.mjs.`,
+    '',
+  ];
+  return lines.join('\n');
+}
+
 /* ---------- report ---------- */
 const f1 = (n) => n.toFixed(1);
 
@@ -616,6 +775,18 @@ const context = await browser.newContext({
 const rows = [];
 try {
   for (const s of list) {
+    if (isChart(s.id)) {
+      const r = await measureChart(context, base, s);
+      rows.push(r);
+      const la = (w) => (w.longAt.length ? ` [${w.longAt.join(', ')}]` : '');
+      console.log(
+        `${r.pass ? 'pass' : 'FAIL'}  ${r.name.padEnd(20)} entrance ${f1(r.entrance.taskPerSec)} ms/s layout ${r.entrance.layout}${la(r.entrance)}  ` +
+          `sweep layout ${r.sweep.layout} style ${r.sweep.style} ${f1(r.sweep.taskPerSec)} ms/s frames ${r.sweep.frames}${la(r.sweep)}  ` +
+          `update ${f1(r.update.taskPerSec)} ms/s${la(r.update)}  idle ${f1(r.idle.taskPerSec)} ms/s rAF ${r.idle.frames}  ` +
+          `off ${f1(r.off.taskPerSec)} ms/s rAF ${r.off.frames}  anims ${r.anims}→${r.animsOff}${r.hidden ? '' : '  (chart still visible!)'}`,
+      );
+      continue;
+    }
     const r = await measure(context, base, s);
     rows.push(r);
     console.log(
@@ -630,6 +801,6 @@ try {
 }
 
 await mkdir(dirname(outFile), { recursive: true });
-await writeFile(outFile, report(rows));
+await writeFile(outFile, rows.every((r) => isChart(r.id)) ? chartReport(rows) : report(rows));
 console.log(`wrote ${outFile}`);
 process.exit(rows.every((r) => r.pass) ? 0 : 1);
