@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import * as React from 'react';
-import { ReplayButton } from '../showcase/effects-kit';
+import dunes from '../showcase/assets/gilded-dunes.jpg';
+import { PointerHint, ReplayButton } from '../showcase/effects-kit';
 import { Stage } from '../showcase/story-kit';
 import {
   AnnotateGroup,
@@ -34,6 +35,11 @@ import {
   LongShadowText,
   OutlineText,
   ShineText,
+  ImageText,
+  ProximityScale,
+  RepelText,
+  ScrollRevealText,
+  SpotlightText,
 } from './index';
 
 const meta = {
@@ -43,7 +49,7 @@ const meta = {
     docs: {
       description: {
         component:
-          '各组效果并排，亮色与暗色各一份：八种光影质感字、五种金粉粒子（Particles）、五种故事感效果（Story）、六种文字变换（Transform）、六种笔画线条（Stroke）。',
+          '各组效果并排，亮色与暗色各一份：八种光影质感字、五种金粉粒子（Particles）、五种故事感效果（Story）、六种文字变换（Transform）、六种笔画线条（Stroke）、五种跟着鼠标的字（Pointer）。',
       },
     },
   },
@@ -394,4 +400,48 @@ export const Stroke: Story = {
       </div>
     );
   },
+};
+
+/* ---------- batch 5: pointer ---------- */
+function PointerGrid() {
+  return (
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-[12px]">
+      <Tile zh="鼠标光照反光字" en="SpotlightText">
+        <SpotlightText className="text-[52px] font-[850]">流金岁月</SpotlightText>
+      </Tile>
+      <Tile zh="鼠标附近放大" en="ProximityScale">
+        <ProximityScale className="text-[30px] font-[750]">鼠标靠近就放大</ProximityScale>
+      </Tile>
+      <Tile zh="字母避让" en="RepelText">
+        <RepelText className="text-[34px] font-[800]">别碰我 AURUM</RepelText>
+      </Tile>
+      <Tile zh="滚动点亮文字" en="ScrollRevealText">
+        <ScrollRevealText start={100} end={30} className="m-0 text-[15px] leading-[1.8] font-[550]">
+          滚动页面时，这段文字会按阅读顺序一个词一个词亮起来，正在点亮的词会稍微更亮一点。
+        </ScrollRevealText>
+      </Tile>
+      <Tile zh="图片透字" en="ImageText">
+        <ImageText src={dunes} focusY={60} className="text-[72px] leading-none font-[900]">
+          沙海
+        </ImageText>
+      </Tile>
+    </div>
+  );
+}
+
+/** The five pointer effects, on the light page and on the dark page. */
+export const Pointer: Story = {
+  render: () => (
+    <div className="flex flex-col items-start gap-[4px]">
+      <PointerHint>把鼠标移到各个效果上，滚动页面看「滚动点亮文字」。</PointerHint>
+      <div className="flex w-full flex-col gap-[16px]">
+        <Stage theme="light">
+          <PointerGrid />
+        </Stage>
+        <Stage theme="dark">
+          <PointerGrid />
+        </Stage>
+      </div>
+    </div>
+  ),
 };

@@ -169,6 +169,26 @@ Triggers: `mount`, `inView`, `hover`, `manual`; `playKey`, `actionRef.replay()`,
 <CircularText text="LIMITED EDITION · 典藏 · " fit><Star /></CircularText>
 ```
 
+Pointer effects: `SpotlightText` (gold foil under a lamp that follows the pointer: a soft
+hotspot, a thin rim on the stroke edges facing the light, a shadow leaning away),
+`ProximityScale` (dock-style: characters near the pointer grow, lift and brighten, their
+neighbours eased aside), `RepelText` (characters slide away and spring back with a little
+overshoot; a click or tap sends a shock wave), `ScrollRevealText` (a paragraph lights word
+by word, in reading order, as it scrolls through the viewport; reversible) and `ImageText`
+(an image, video or gradient seen through big letters, drifting after the pointer, with an
+optional gold rim). Pointer effects share one frame loop that runs only while the pointer
+is near or a spring is settling, cache positions on resize and scroll (no layout read per
+frame), write only transforms, opacity and custom properties, and do nothing on touch-only
+devices beyond a static look (RepelText answers taps). Every number is a prop
+(`falloff`, `stepSpring` and `dockShifts` are exported).
+
+```tsx
+<SpotlightText as="h1">流金岁月</SpotlightText>
+<ProximityScale split="word">首页 作品 典藏</ProximityScale>
+<ScrollRevealText>{longParagraph}</ScrollRevealText>
+<ImageText src={poster} as="h1">沙海</ImageText>
+```
+
 `InkText` gets stroke order from `agent-ui/effects/strokes`: data for about 9,500 common
 Chinese characters, split into 100 chunks that load on demand (only the chunk a character
 falls in), with no network access. Characters without data are drawn as a whole-glyph ink
@@ -187,7 +207,7 @@ pnpm lint             # ESLint + Prettier check
 pnpm typecheck
 pnpm build            # dist/index.js, dist/effects/index.js, dist/effects/strokes/, dist/*.d.ts, dist/agent-ui.css, dist/theme.css
 pnpm build-storybook  # static Storybook in storybook-static/
-node scripts/perf-effects.mjs --prefix effects-text- --out .perf/report.md  # effect perf (CDP, 4× CPU; entrances: --prefix effects-entrance-, strokes: --prefix effects-stroke-)
+node scripts/perf-effects.mjs --prefix effects-text- --out .perf/report.md  # effect perf (CDP, 4× CPU; entrances: --prefix effects-entrance-, strokes: --prefix effects-stroke-, pointer: --prefix effects-pointer-)
 ```
 
 The stroke-order chunks in `src/effects/strokes/data/` are generated, not committed:

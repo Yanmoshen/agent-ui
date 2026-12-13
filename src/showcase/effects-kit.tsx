@@ -197,3 +197,18 @@ export function SceneReplay({
     </div>
   );
 }
+
+/** A one-line hint above a pointer effect's stages (move the mouse here, scroll down…). */
+export function PointerHint({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="m-0 mb-[10px] flex items-center gap-[6px] text-[12.5px] text-fg-muted">
+      <span aria-hidden="true">👆</span>
+      {children}
+    </p>
+  );
+}
+
+export const falloffArgType = {
+  control: 'inline-radio',
+  options: ['smooth', 'gaussian', 'cosine', 'linear', 'quad'],
+} as const;
