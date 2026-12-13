@@ -1,6 +1,13 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import {
+  AnnotateGroup,
+  CircularText,
+  GoldUnderline,
+  HandAnnotate,
+  HandwriteText,
+  Highlighter,
+  LineDraw,
   FlapDisplay,
   MorphWord,
   NumberRoll,
@@ -188,5 +195,51 @@ describe('text transforms (smoke)', () => {
       expect(visual.length).toBeGreaterThan(0);
       for (const v of visual) expect(v).toHaveAttribute('aria-hidden', 'true');
     }
+  });
+});
+
+describe('stroke effects (smoke)', () => {
+  it('render all six: content and text read once, drawings decorative', () => {
+    const noData = () => null;
+    const { container } = render(
+      <div>
+        <HandwriteText as="h5" getStrokes={noData}>
+          流金 Gold
+        </HandwriteText>
+        <p>
+          前文
+          <GoldUnderline data-testid="ul">金线下划线</GoldUnderline>
+          <Highlighter data-testid="hl">荧光笔</Highlighter>
+        </p>
+        <AnnotateGroup>
+          <HandAnnotate type="circle" data-testid="ann">
+            ¥ 1,299
+          </HandAnnotate>
+        </AnnotateGroup>
+        <LineDraw data-testid="ld">
+          <svg role="img" aria-label="香槟杯">
+            <path d="M0 0 L10 10" />
+          </svg>
+        </LineDraw>
+        <CircularText text="AGENT · UI · " data-testid="ct">
+          <span>A</span>
+        </CircularText>
+      </div>,
+    );
+    const h = screen.getByRole('heading', { level: 5, name: '流金 Gold' });
+    expect(h).toHaveClass('aui-fx', 'aui-fx-hw');
+    expect(screen.getByTestId('ul')).toHaveTextContent('金线下划线');
+    expect(screen.getByTestId('hl')).toHaveTextContent('荧光笔');
+    expect(screen.getByTestId('ann')).toHaveTextContent('¥ 1,299');
+    // LineDraw leaves the SVG (and its label) as given
+    expect(screen.getByRole('img', { name: '香槟杯' })).toBeInTheDocument();
+    // CircularText: the text once for screen readers, the drawing hidden
+    const ct = screen.getByTestId('ct');
+    expect(ct.querySelectorAll('.aui-fx-sr')).toHaveLength(1);
+    expect(ct.querySelector('.aui-fx-sr')).toHaveTextContent('AGENT · UI ·');
+    container
+      .querySelectorAll('.aui-fx-st-art, .aui-fx-ct-svg')
+      .forEach((svg) => expect(svg).toHaveAttribute('aria-hidden', 'true'));
+    expect(container.querySelectorAll('.aui-fx-st-art')).toHaveLength(4);
   });
 });
