@@ -78,3 +78,45 @@ export { HorizontalBarChart, type HorizontalBarChartProps } from './horizontal-b
 export type { BarStyleProps } from './bar-family';
 export { ComboChart, type ComboChartProps, type ComboSeriesSpec } from './combo-chart';
 export { Sparkline, SparkBar, type SparklineProps, type SparkBarProps } from './spark';
+
+/* ---------- phase 5 · batch 2: round and share charts ---------- */
+export {
+  TAU,
+  arcPath,
+  arcBounds,
+  axisAngle,
+  equalAngles,
+  gaugeAngle,
+  inSpan,
+  layoutLabels,
+  mergeSmall,
+  normAngle,
+  pieAngles,
+  polarPoint,
+  polygonPath,
+  radarPoints,
+  roseRadius,
+  spanAt,
+  spreadColumn,
+  toPolar,
+  type ArcSpan,
+  type LabelSpot,
+  type PieItem,
+  type PlacedLabel,
+} from './core/polar';
+export { PolarHover, type PolarHoverProps } from './core/polar-hover';
+export type { ChartFrameProps } from './core/types';
+export { PieChart, type PieChartProps } from './pie-chart';
+export { DonutChart, type DonutChartProps } from './donut-chart';
+export { RoseChart, type RoseChartProps } from './rose-chart';
+export type {
+  CenterProps,
+  PieActive,
+  PieLabelContent,
+  PieStyleProps,
+  RoseStyleProps,
+} from './pie-family';
+export { PolarBarChart, type PolarBarChartProps, type PolarBarStyleProps } from './polar-bar-chart';
+export { RadarChart, type RadarChartProps, type RadarStyleProps } from './radar-chart';
+export { GaugeChart, thresholdAt, type GaugeChartProps, type GaugeThreshold } from './gauge-chart';
+export { LiquidFillChart, waveMask, type LiquidFillChartProps } from './liquid-fill-chart';

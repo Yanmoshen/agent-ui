@@ -97,3 +97,31 @@ export interface ChartBaseProps {
   className?: string;
   style?: React.CSSProperties;
 }
+
+/**
+ * Props every chart shares, cartesian or round: the card, states, legend, tooltip, motion
+ * and accessibility (all visual numbers have defaults).
+ */
+export type ChartFrameProps = Pick<
+  ChartBaseProps,
+  | 'title'
+  | 'description'
+  | 'card'
+  | 'height'
+  | 'width'
+  | 'legend'
+  | 'tooltip'
+  | 'valueFormat'
+  | 'loading'
+  | 'error'
+  | 'onRetry'
+  | 'emptyText'
+  | 'ariaLabel'
+  | 'dataTable'
+  | 'animate'
+  | 'playKey'
+  | 'updateMs'
+  | 'onActiveChange'
+  | 'className'
+  | 'style'
+>;

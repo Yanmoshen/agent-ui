@@ -48,6 +48,17 @@
   --aui-chart-sheen: #ffffff;
   --aui-chart-skeleton: rgba(150, 120, 60, 0.1);
   --aui-chart-skeleton-hi: rgba(255, 250, 235, 0.9);
+  --aui-chart-other: #cfc3ad;
+  --aui-chart-track: rgba(150, 120, 60, 0.12);
+  --aui-chart-band: rgba(150, 120, 60, 0.045);
+  --aui-chart-on-fill: #fffdf8;
+  --aui-chart-liquid-glass: radial-gradient(
+    circle at 32% 26%,
+    rgba(255, 248, 225, 0.9),
+    rgba(251, 244, 228, 0.5) 60%,
+    rgba(236, 222, 190, 0.45)
+  );
+  --aui-chart-liquid-back: #e2bd6a;
 }
 
 :root.dark,
@@ -76,6 +87,17 @@
   --aui-chart-sheen: #fff6dc;
   --aui-chart-skeleton: rgba(240, 210, 140, 0.07);
   --aui-chart-skeleton-hi: rgba(240, 210, 140, 0.16);
+  --aui-chart-other: #5e574b;
+  --aui-chart-track: rgba(240, 210, 140, 0.09);
+  --aui-chart-band: rgba(240, 210, 140, 0.03);
+  --aui-chart-on-fill: #1a1610;
+  --aui-chart-liquid-glass: radial-gradient(
+    circle at 32% 26%,
+    rgba(70, 60, 40, 0.55),
+    rgba(32, 28, 22, 0.6) 60%,
+    rgba(24, 21, 17, 0.7)
+  );
+  --aui-chart-liquid-back: #9c7a2c;
 }
 
 /* ---------- card and frame ---------- */
@@ -560,11 +582,418 @@
   }
 }
 
+/* ---------- round charts (phase 5 · batch 2) ---------- */
+/*
+ * Slices (pie, donut, rose) and the gauge's progress arc are each their own SVG layer, so
+ * hover lifts or dims one by transform and opacity alone. On entry each layer is revealed
+ * by a conic mask that sweeps from the slice's start angle: `--aui-k` (registered, so it
+ * animates) runs 0 → 1; at rest it is 2, which opens the mask fully (no clipped glow).
+ */
+@property --aui-k {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 2;
+}
+.aui-chart-slice,
+.aui-chart-plabels,
+.aui-chart-rlabels {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  overflow: visible;
+  pointer-events: none;
+}
+.aui-chart-slice {
+  will-change: transform;
+  transition:
+    transform 0.28s cubic-bezier(0.3, 1.4, 0.5, 1),
+    opacity 0.22s var(--ease-smooth, ease);
+}
+[data-enter='wait'] .aui-chart-sweep,
+[data-enter='play'] .aui-chart-sweep {
+  -webkit-mask-image: conic-gradient(
+    from var(--a0) at var(--cx) var(--cy),
+    #000 calc(var(--span) * var(--aui-k) + max(0, var(--aui-k) - 1) * 360deg),
+    transparent calc(var(--span) * var(--aui-k) + max(0, var(--aui-k) - 1) * 360deg + 0.6deg)
+  );
+  mask-image: conic-gradient(
+    from var(--a0) at var(--cx) var(--cy),
+    #000 calc(var(--span) * var(--aui-k) + max(0, var(--aui-k) - 1) * 360deg),
+    transparent calc(var(--span) * var(--aui-k) + max(0, var(--aui-k) - 1) * 360deg + 0.6deg)
+  );
+  animation: aui-chart-sweep var(--dur, 900ms) cubic-bezier(0.5, 0, 0.2, 1)
+    calc(var(--delay, 100ms) + var(--i, 0) * var(--stagger, 70ms)) both;
+}
+@keyframes aui-chart-sweep {
+  from {
+    --aui-k: 0;
+  }
+  99.9% {
+    --aui-k: 1;
+  }
+  /* rest fully open (2), so a glow or a later, wider arc is never clipped */
+  to {
+    --aui-k: 2;
+  }
+}
+/* labels, centre, glow and gauge number fade in once the sweep is under way. Entrance
+   animations fill 'both' so that 重播 (which rewinds the chart's animations in place) finds them. */
+[data-enter='wait'] .aui-chart-lfade,
+[data-enter='play'] .aui-chart-lfade {
+  animation: aui-chart-lfade 0.5s ease-out var(--after, 600ms) both;
+}
+@keyframes aui-chart-lfade {
+  from {
+    opacity: 0;
+  }
+}
+.aui-chart-gridline.is-round {
+  fill: none;
+  shape-rendering: auto;
+}
+.aui-chart-spoke {
+  stroke: var(--aui-chart-grid);
+  stroke-width: 1;
+}
+.aui-chart-band {
+  fill: var(--aui-chart-band);
+  stroke: none;
+}
+.aui-chart-ring-in {
+  fill: none;
+  stroke-width: 1.2;
+  opacity: 0.8;
+}
+.aui-chart-halo {
+  paint-order: stroke;
+  stroke: var(--aui-chart-ring);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+.aui-chart-axname {
+  fill: var(--aui-chart-ink) !important;
+  opacity: 0.78;
+}
+
+/* pie labels */
+.aui-chart-leader {
+  fill: none;
+  stroke-width: 1;
+  opacity: 0.7;
+}
+.aui-chart-plabel {
+  fill: var(--aui-chart-ink);
+  font-variant-numeric: tabular-nums;
+}
+.aui-chart-plabel .is-lead {
+  fill: var(--aui-chart-sub);
+}
+.aui-chart-plabel .is-main {
+  font-weight: 600;
+}
+.aui-chart-plabel.is-in {
+  fill: var(--aui-chart-on-fill);
+  font-weight: 600;
+}
+.aui-chart-plabel.is-in.is-gold {
+  fill: #2e1e03;
+}
+
+/* donut centre, gauge number */
+.aui-chart-center,
+.aui-chart-gauge-value {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  text-align: center;
+}
+.aui-chart-center-panel {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  min-width: 0;
+  max-width: 100%;
+  visibility: hidden;
+}
+.aui-chart-center-panel.is-on {
+  visibility: visible;
+}
+.aui-chart-center-label {
+  font-size: 11.5px;
+  color: var(--aui-chart-sub);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.aui-chart-center-value {
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--aui-chart-ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.aui-chart-center-sub {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--aui-chart-1);
+  font-variant-numeric: tabular-nums;
+}
+.aui-chart-gauge-value {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.aui-chart-tip-title .aui-chart-swatch {
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+.aui-chart-tip-members {
+  display: block;
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px dashed var(--aui-chart-grid);
+  font-size: 11.5px;
+}
+
+/* polar bars: bloom from the hub; the hover veil is a conic wedge turned by transform */
+[data-enter='wait'] .aui-chart-pbar,
+[data-enter='play'] .aui-chart-pbar {
+  animation: aui-chart-bloom var(--dur, 760ms) cubic-bezier(0.3, 0.7, 0.3, 1)
+    calc(var(--delay, 120ms) + var(--i, 0) * var(--stagger, 45ms)) both;
+}
+@keyframes aui-chart-bloom {
+  0% {
+    transform: scale(0);
+  }
+  75% {
+    transform: scale(var(--over, 1.03));
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.aui-chart-pveil {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+  pointer-events: none;
+  background: conic-gradient(
+    from calc(var(--half) * -1),
+    transparent 0 var(--band),
+    var(--aui-chart-veil) var(--band) 360deg
+  );
+  opacity: 0;
+  transition: opacity 0.15s;
+  will-change: transform, opacity;
+}
+.aui-chart-pveil.is-active {
+  opacity: 1;
+}
+
+/* radar: each series grows out of the centre (a transform on its own layer) */
+.aui-chart-radar {
+  will-change: transform;
+}
+[data-enter='wait'] .aui-chart-radar,
+[data-enter='play'] .aui-chart-radar {
+  animation: aui-chart-grow-c var(--dur, 900ms) cubic-bezier(0.3, 0.8, 0.3, 1)
+    calc(var(--delay, 100ms) + var(--i, 0) * var(--stagger, 140ms)) both;
+}
+@keyframes aui-chart-grow-c {
+  from {
+    transform: scale(0);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+.aui-chart-pspoke {
+  position: absolute;
+  display: block;
+  width: 0;
+  border-left: 1px dashed var(--aui-chart-cross);
+  transform-origin: 0 100%;
+  will-change: transform;
+}
+
+/* gauge */
+.aui-chart-track {
+  fill: var(--aui-chart-track);
+}
+.aui-chart-tick {
+  stroke: var(--aui-chart-axis);
+  stroke-width: 1;
+  opacity: 0.55;
+  stroke-linecap: round;
+}
+.aui-chart-tick.is-major {
+  stroke-width: 1.5;
+  opacity: 0.9;
+}
+.aui-chart-needle,
+.aui-chart-needle-in {
+  position: absolute;
+  display: block;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+.aui-chart-needle {
+  will-change: transform;
+}
+.aui-chart-needle svg {
+  position: absolute;
+  overflow: visible;
+}
+.aui-chart-needle-body {
+  fill: var(--aui-chart-ink);
+  opacity: 0.86;
+}
+.aui-chart-hub {
+  stroke: var(--aui-chart-ring);
+  stroke-width: 1.5;
+}
+.aui-chart-hub-dot {
+  fill: var(--aui-chart-ring);
+}
+[data-enter='wait'] .aui-chart-needle-in,
+[data-enter='play'] .aui-chart-needle-in {
+  animation: aui-chart-needle var(--dur, 1100ms) cubic-bezier(0.5, 0, 0.2, 1) var(--delay, 150ms)
+    both;
+}
+@keyframes aui-chart-needle {
+  from {
+    transform: rotate(var(--from, 0deg));
+  }
+}
+
+/* liquid fill: waves slide by transform; the level is a translateY */
+.aui-chart-liquid {
+  position: absolute;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--aui-chart-liquid-glass);
+  box-shadow:
+    inset 0 1px 2px rgba(255, 255, 255, 0.35),
+    inset 0 -6px 14px rgba(120, 90, 20, 0.08);
+  pointer-events: none;
+}
+.aui-chart-liquid-rim {
+  fill: none;
+}
+.aui-chart-liquid-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  line-height: 1;
+}
+.aui-chart-liquid-text .aui-chart-center-value {
+  font-size: 1em;
+}
+.aui-chart-liquid-text.is-inv .aui-chart-center-value,
+.aui-chart-liquid-text.is-inv .aui-chart-liquid-label {
+  color: var(--aui-chart-on-fill);
+}
+.aui-chart-liquid-label {
+  font-size: max(11px, 0.32em);
+  color: var(--aui-chart-sub);
+}
+.aui-chart-liquid-level,
+.aui-chart-liquid-hold {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  will-change: transform;
+  transition: transform var(--move, 900ms) cubic-bezier(0.45, 0, 0.2, 1);
+}
+.aui-chart-liquid-level {
+  width: 100%;
+  height: 100%;
+}
+.aui-chart-wave {
+  position: absolute;
+  left: 0;
+  display: block;
+  will-change: transform;
+  animation: aui-liquid-wave var(--wave, 3.6s) linear infinite;
+}
+.aui-chart-wave.is-front {
+  background: linear-gradient(
+    115deg,
+    var(--aui-chart-foil-0),
+    var(--aui-chart-foil-1) 30%,
+    var(--aui-chart-foil-2) 55%,
+    var(--aui-chart-foil-3) 78%,
+    var(--aui-chart-foil-4)
+  );
+}
+.aui-chart-wave.is-back {
+  background: var(--aui-chart-liquid-back);
+  animation-direction: reverse;
+}
+.aui-chart-liquid-holdx {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  will-change: transform;
+  animation: aui-liquid-hold var(--wave, 3.6s) linear infinite;
+}
+[data-wave='pause'] .aui-chart-wave,
+[data-wave='pause'] .aui-chart-liquid-holdx {
+  animation-play-state: paused;
+}
+@keyframes aui-liquid-wave {
+  to {
+    transform: translate3d(calc(var(--p) * -1), 0, 0);
+  }
+}
+@keyframes aui-liquid-hold {
+  to {
+    transform: translate3d(var(--p), 0, 0);
+  }
+}
+[data-enter='wait'] .aui-chart-liquid-level,
+[data-enter='play'] .aui-chart-liquid-level,
+[data-enter='wait'] .aui-chart-liquid-hold,
+[data-enter='play'] .aui-chart-liquid-hold {
+  animation: aui-chart-liquid-rise var(--rise, 1400ms) cubic-bezier(0.3, 0.7, 0.3, 1)
+    var(--delay, 120ms) both;
+}
+@keyframes aui-chart-liquid-rise {
+  from {
+    transform: translate3d(0, var(--empty), 0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .aui-chart-anim,
-  .aui-chart-skeleton > span {
+  .aui-chart-skeleton > span,
+  .aui-chart-wave,
+  .aui-chart-liquid-holdx {
     animation: none !important;
   }
+  .aui-chart-slice,
+  .aui-chart-pveil,
+  .aui-chart-liquid-level,
+  .aui-chart-liquid-hold,
   .aui-chart-series,
   .aui-chart-hover,
   .aui-chart-tip-in {
