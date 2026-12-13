@@ -79,3 +79,40 @@ export {
 } from './story/gold-stamp';
 export { WaxSeal, WAXES, type WaxColors, type WaxSealProps } from './story/wax-seal';
 export type { StrokeData } from './strokes';
+
+/* ---------- phase 4 · batch 3: text transforms ---------- */
+export { type TransformActions, type TransformBaseProps } from './transform/shared';
+export { type MotionEasing } from './transform/motion';
+export {
+  NumberRoll,
+  numberCells,
+  reelTravel,
+  type NumberCell,
+  type NumberRollFormat,
+  type NumberRollProps,
+  type RollDirection,
+  type RollLeading,
+} from './transform/number-roll';
+export {
+  FlapDisplay,
+  FLAP_CHARSETS,
+  flapSequence,
+  type FlapCellStyle,
+  type FlapCharset,
+  type FlapDisplayProps,
+} from './transform/flap-display';
+export {
+  ScrambleText,
+  GLYPH_POOLS,
+  type GlyphPool,
+  type ScrambleOrder,
+  type ScrambleTextProps,
+  type ScrambleTrigger,
+} from './transform/scramble-text';
+export {
+  RotatingWords,
+  type RotateTransition,
+  type RotatingWordsProps,
+} from './transform/rotating-words';
+export { MorphWord, morphPlan, type MorphPlan, type MorphWordProps } from './transform/morph-word';
+export { SliceGlitch, type SliceGlitchProps, type SliceTrigger } from './transform/slice-glitch';

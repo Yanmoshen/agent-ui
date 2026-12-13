@@ -13,7 +13,8 @@ ${read('layout.css')}
 ${read('effects.css')}
 ${read('effects-entrance.css')}
 ${read('effects-particles.css')}
-${read('effects-story.css')}`;
+${read('effects-story.css')}
+${read('effects-transform.css')}`;
 const header = `/*
  * agent-ui/theme.css — for projects that already use Tailwind CSS v4:
  *

@@ -1,0 +1,558 @@
+/*
+ * agent-ui effects — text transforms (phase 4, batch 3): NumberRoll, FlapDisplay,
+ * ScrambleText, RotatingWords, MorphWord, SliceGlitch.
+ *
+ * Everything is laid out once at its final size; the effects then move it with Web
+ * Animations (transform and opacity only) and flip a few attributes. Glyphs that change
+ * are strips of every glyph a cell can show, moved by `transform`. Sizes, speeds and
+ * colours arrive as `--fx-*` custom properties from props; the `--aui-fx-tf-*` tokens
+ * below are the theme defaults (the shared gold tokens come from effects.css and
+ * effects-entrance.css).
+ */
+
+/* ---------- theme defaults (light) ---------- */
+:root,
+:host,
+.light,
+[data-theme='light'] {
+  /* a vertical foil: lit top edge, gold body, deep foot; one per glyph line */
+  --aui-fx-tf-foil: linear-gradient(180deg, #dcae4a 0%, #c99426 38%, #a8780f 72%, #85590a 100%);
+  --aui-fx-tf-flash: #ffe7a0;
+  --aui-fx-tf-glow: rgba(226, 178, 76, 0.5);
+  --aui-fx-tf-drop: rgba(70, 52, 12, 0.3);
+  --aui-fx-tf-shade-ink: rgba(74, 46, 0, 0.85);
+  --aui-fx-tf-bar: linear-gradient(90deg, #d9a23a, #b9861e);
+}
+
+/* ---------- dark ---------- */
+:root.dark,
+:root[data-theme='dark'],
+.dark,
+[data-theme='dark'] {
+  --aui-fx-tf-foil: linear-gradient(180deg, #fcedc0 0%, #f0cd72 34%, #d9a23a 70%, #b07d18 100%);
+  --aui-fx-tf-flash: #fff6dc;
+  --aui-fx-tf-glow: rgba(242, 199, 92, 0.6);
+  --aui-fx-tf-drop: rgba(0, 0, 0, 0.62);
+  --aui-fx-tf-shade-ink: rgba(12, 8, 0, 0.92);
+  --aui-fx-tf-bar: linear-gradient(90deg, #f2c75c, #d9a23a);
+}
+
+@layer components {
+  /* ================= shared ================= */
+
+  .aui-fx-tf {
+    color: var(--fx-color, var(--aui-fx-gold));
+  }
+  /* foil clipped to the glyphs; each element carries its own copy of the gradient */
+  :is(.aui-fx-odo-strip, .aui-fx-rot-u, .aui-fx-morph-u) {
+    background: var(--fx-fill, var(--aui-fx-tf-foil));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+  }
+  :is(.aui-fx-slice-face, .aui-fx-slice-text) {
+    background: var(--fx-fill, var(--aui-fx-ramp));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+  }
+
+  /*
+   * Everything that moves rests on an identity transform, not `none`: the end state of
+   * every animation, so starting or dropping one keeps the same containing block and
+   * costs no layout.
+   */
+  :is(
+    .aui-fx-odo-strip,
+    .aui-fx-scr-face,
+    .aui-fx-scr-flash,
+    .aui-fx-scr-strip,
+    .aui-fx-rot-before,
+    .aui-fx-rot-after,
+    .aui-fx-rot-inner,
+    .aui-fx-rot-word,
+    .aui-fx-rot-sharp,
+    .aui-fx-rot-soft,
+    .aui-fx-rot-caret,
+    .aui-fx-rot-glint,
+    .aui-fx-morph-u,
+    .aui-fx-morph-dust,
+    .aui-fx-slice-s
+  ) {
+    transform: translate(0, 0);
+  }
+  .aui-fx-rot-bar {
+    transform: scaleX(1);
+  }
+
+  /* ================= 1 NumberRoll ================= */
+
+  .aui-fx-odo {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+  .aui-fx-odo-row {
+    display: inline-flex;
+    align-items: baseline;
+  }
+  .aui-fx-odo-affix,
+  .aui-fx-odo-sym {
+    white-space: pre;
+    color: var(--fx-sym, var(--aui-fx-gold));
+    transition: opacity 320ms ease;
+  }
+  .aui-fx-odo-affix {
+    font-size: var(--fx-affix, 1em);
+  }
+  .aui-fx-odo-cell {
+    position: relative;
+    display: inline-block;
+    line-height: var(--fx-lh, 1.18em);
+    transition: opacity 360ms ease;
+  }
+  .aui-fx-odo-sizer {
+    visibility: hidden;
+  }
+  /* the window: a drum, fading at its top and bottom edges */
+  .aui-fx-odo-reel {
+    position: absolute;
+    inset: 0;
+    overflow: clip;
+    --fx-drum: linear-gradient(
+      180deg,
+      transparent 0,
+      #000 var(--fx-fade, 16%),
+      #000 calc(100% - var(--fx-fade, 16%)),
+      transparent 100%
+    );
+    -webkit-mask-image: var(--fx-drum);
+    mask-image: var(--fx-drum);
+  }
+  .aui-fx-odo-strip {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    white-space: pre;
+    text-align: center;
+    line-height: var(--fx-lh, 1.18em);
+    background-size: 100% var(--fx-lh, 1.18em);
+    /* painted once, kept as a layer: a roll only moves it */
+    will-change: transform;
+  }
+  /* the trailing copy (motion blur) */
+  .aui-fx-odo-ghost {
+    background: none;
+    color: var(--aui-fx-glint);
+    -webkit-text-fill-color: var(--aui-fx-glint);
+    opacity: 0;
+  }
+  /* the landing flash, over the settled digit */
+  .aui-fx-odo-glint {
+    position: absolute;
+    inset: 0;
+    text-align: center;
+    color: var(--aui-fx-tf-flash);
+    -webkit-text-fill-color: var(--aui-fx-tf-flash);
+    text-shadow: 0 0 0.32em var(--aui-fx-tf-glow);
+    opacity: 0;
+    pointer-events: none;
+    will-change: opacity;
+  }
+  .aui-fx-odo[data-leading='blank'] [data-lead] {
+    opacity: 0;
+  }
+  .aui-fx-odo[data-leading='dim'] [data-lead] {
+    opacity: 0.22;
+  }
+
+  /* ================= 2 FlapDisplay ================= */
+
+  /* the turning flaps are drawn on a canvas from these same colours, and with the plain
+     glyphs (no font features) a canvas can draw */
+  .aui-fx-flap {
+    display: inline-block;
+    line-height: 1;
+    font-feature-settings: normal;
+    font-variant-numeric: normal;
+    --fx-tile-top-a: #37322a;
+    --fx-tile-top-b: #27231d;
+    --fx-tile-bot-a: #1f1c17;
+    --fx-tile-bot-b: #161410;
+    /* the glyphs: lit on the upper flap, deeper on the lower, like foil under a top light */
+    --fx-ink-top: #f9df94;
+    --fx-ink-bot: #dba648;
+    --fx-hinge: rgba(0, 0, 0, 0.78);
+    --fx-hinge-hi: rgba(255, 255, 255, 0.07);
+    --fx-tile-edge: rgba(255, 255, 255, 0.07);
+    --fx-shade: rgba(0, 0, 0, 0.82);
+    --fx-glint: rgba(255, 238, 190, 0.4);
+  }
+  .aui-fx-flap[data-cell='dark-on-gold'] {
+    --fx-tile-top-a: #f7df9c;
+    --fx-tile-top-b: #e6b956;
+    --fx-tile-bot-a: #d8a73f;
+    --fx-tile-bot-b: #b9861e;
+    --fx-ink-top: #3d2906;
+    --fx-ink-bot: #2a1b02;
+    --fx-hinge: rgba(74, 46, 0, 0.6);
+    --fx-hinge-hi: rgba(255, 246, 214, 0.55);
+    --fx-tile-edge: rgba(255, 250, 230, 0.6);
+    --fx-shade: rgba(60, 36, 0, 0.7);
+    --fx-glint: rgba(255, 252, 235, 0.7);
+  }
+  .aui-fx-flap-row {
+    position: relative;
+    display: inline-flex;
+    gap: var(--fx-gap, 0.07em);
+    vertical-align: middle;
+  }
+  .aui-fx-flap-cell {
+    position: relative;
+    display: inline-block;
+    width: calc(var(--fx-cw, 0.8) * 1em);
+    height: calc(var(--fx-ch, 1.24) * 1em);
+    border-radius: var(--fx-radius, 0.1em);
+    box-shadow:
+      0 0.04em 0.06em var(--aui-fx-tf-drop),
+      0 0.12em 0.3em -0.08em var(--aui-fx-tf-drop);
+  }
+  .aui-fx-flap-face {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 50%;
+    overflow: hidden;
+  }
+  .aui-fx-flap-top {
+    top: 0;
+    background: linear-gradient(180deg, var(--fx-tile-top-a), var(--fx-tile-top-b));
+    border-radius: var(--fx-radius, 0.1em) var(--fx-radius, 0.1em) 0 0;
+    box-shadow: inset 0 1px 0 var(--fx-tile-edge);
+  }
+  .aui-fx-flap-bot {
+    top: 50%;
+    background: linear-gradient(180deg, var(--fx-tile-bot-a), var(--fx-tile-bot-b));
+    border-radius: 0 0 var(--fx-radius, 0.1em) var(--fx-radius, 0.1em);
+  }
+  .aui-fx-flap-strip {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    white-space: pre;
+    text-align: center;
+    font-size: calc(var(--fx-glyph, 0.78) * 1em);
+    line-height: calc(var(--fx-ch, 1.24) / var(--fx-glyph, 0.78) * 1em);
+    color: var(--fx-ink-top);
+  }
+  .aui-fx-flap-bot > .aui-fx-flap-strip {
+    top: calc(var(--fx-ch, 1.24) / var(--fx-glyph, 0.78) * -0.5em);
+    color: var(--fx-ink-bot);
+  }
+  /* the turning flaps, drawn over the board while it runs; clear at rest */
+  .aui-fx-flap-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  /* the hinge: a dark seam with a lit lip under it and a pin at each end */
+  .aui-fx-flap-hinge {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(50% - 0.5px);
+    height: 1px;
+    background: var(--fx-hinge);
+    box-shadow: 0 1px 0 var(--fx-hinge-hi);
+    pointer-events: none;
+  }
+  .aui-fx-flap-hinge::before,
+  .aui-fx-flap-hinge::after {
+    content: '';
+    position: absolute;
+    top: -0.07em;
+    width: 0.05em;
+    height: 0.14em;
+    border-radius: 0.02em;
+    background: var(--fx-hinge);
+  }
+  .aui-fx-flap-hinge::before {
+    left: -0.015em;
+  }
+  .aui-fx-flap-hinge::after {
+    right: -0.015em;
+  }
+
+  /* ================= 3 ScrambleText ================= */
+
+  .aui-fx-scr-cell {
+    position: relative;
+    display: inline-block;
+    white-space: pre;
+  }
+  .aui-fx-scr-face {
+    display: inline-block;
+    opacity: 0;
+  }
+  .aui-fx-scr-cell[data-r] > .aui-fx-scr-face {
+    opacity: 1;
+  }
+  .aui-fx-scr-flash {
+    position: absolute;
+    inset: 0;
+    color: var(--aui-fx-tf-flash);
+    text-shadow:
+      0 0 0.18em var(--aui-fx-tf-glow),
+      0 0 0.5em var(--aui-fx-tf-glow);
+    opacity: 0;
+    pointer-events: none;
+  }
+  /* the noise: a strip of the pool in a one-line window, centred on the cell */
+  .aui-fx-scr-noise {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    overflow: clip;
+    transform: translateX(-50%);
+    color: var(--fx-noise, var(--aui-fx-accent));
+    opacity: var(--fx-dim, 0.55);
+    pointer-events: none;
+  }
+  .aui-fx-scr-strip {
+    display: block;
+    white-space: pre;
+    text-align: center;
+  }
+  .aui-fx-scr-cell[data-r] > .aui-fx-scr-noise {
+    visibility: hidden;
+  }
+
+  /* ================= 4 RotatingWords ================= */
+
+  .aui-fx-rot {
+    white-space: nowrap;
+  }
+  .aui-fx-rot-before,
+  .aui-fx-rot-after {
+    display: inline-block;
+    white-space: pre;
+  }
+  /* the slot clips the words' vertical travel, not their sides */
+  .aui-fx-rot-slot {
+    display: inline-grid;
+    clip-path: inset(-0.1em -2em -0.14em -2em);
+  }
+  .aui-fx-rot-inner {
+    display: grid;
+    position: relative;
+    justify-items: start;
+  }
+  .aui-fx-rot-word {
+    grid-area: 1 / 1;
+    position: relative;
+    white-space: pre;
+    transform-origin: 50% 50%;
+  }
+  .aui-fx-rot-word:not([data-on]) {
+    opacity: 0;
+  }
+  .aui-fx-rot-sharp {
+    display: inline-block;
+  }
+  .aui-fx-rot-u {
+    display: inline-block;
+    white-space: pre;
+  }
+  .aui-fx-rot-soft,
+  .aui-fx-rot-shade {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .aui-fx-rot-soft {
+    color: var(--aui-fx-gold);
+    filter: blur(var(--fx-blur, 7px));
+  }
+  .aui-fx-rot-shade {
+    color: var(--aui-fx-tf-shade-ink);
+  }
+  /* typing keeps every word visible and hides characters instead */
+  .aui-fx-rot[data-transition='type'] .aui-fx-rot-word:not([data-on]) {
+    opacity: 1;
+  }
+  .aui-fx-rot[data-transition='type'] .aui-fx-rot-word:not([data-on]) .aui-fx-rot-u {
+    opacity: 0;
+  }
+  .aui-fx-rot-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0.02em;
+    height: max(2px, 0.055em);
+    border-radius: 1em;
+    background: var(--aui-fx-tf-bar);
+    transform-origin: 0 50%;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .aui-fx-rot-glint {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 30%;
+    background: linear-gradient(90deg, transparent, var(--aui-fx-tf-flash), transparent);
+    opacity: 0;
+  }
+  .aui-fx-rot-caret {
+    position: absolute;
+    left: 0.03em;
+    top: 14%;
+    bottom: 14%;
+    width: max(2px, 0.06em);
+    border-radius: 1px;
+    background: var(--aui-fx-accent);
+    animation: aui-fx-blink 1000ms linear infinite;
+    pointer-events: none;
+  }
+  .aui-fx-rot[data-busy] .aui-fx-rot-caret {
+    animation: none;
+  }
+  .aui-fx-rot[data-paused] .aui-fx-rot-caret {
+    animation-play-state: paused;
+  }
+
+  /* ================= 5 MorphWord ================= */
+
+  .aui-fx-morph-stack {
+    display: inline-grid;
+    position: relative;
+    white-space: pre;
+  }
+  .aui-fx-morph-word {
+    grid-area: 1 / 1;
+    justify-self: center;
+  }
+  .aui-fx-morph[data-align='start'] .aui-fx-morph-word {
+    justify-self: start;
+  }
+  .aui-fx-morph[data-align='end'] .aui-fx-morph-word {
+    justify-self: end;
+  }
+  .aui-fx-morph-u {
+    position: relative;
+    display: inline-block;
+    white-space: pre;
+  }
+  .aui-fx-morph-word:not([data-on]) .aui-fx-morph-u {
+    opacity: 0;
+  }
+  .aui-fx-morph-glint {
+    position: absolute;
+    inset: 0;
+    background: none;
+    color: var(--aui-fx-tf-flash);
+    -webkit-text-fill-color: var(--aui-fx-tf-flash);
+    text-shadow: 0 0 0.3em var(--aui-fx-tf-glow);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .aui-fx-morph-dustbox {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .aui-fx-morph-dust {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0.09em;
+    height: 0.09em;
+    margin: -0.045em 0 0 -0.045em;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle,
+      var(--aui-fx-tf-flash) 0%,
+      var(--aui-fx-accent) 42%,
+      transparent 72%
+    );
+    opacity: 0;
+  }
+
+  /* ================= 6 SliceGlitch ================= */
+
+  .aui-fx-slice-stack {
+    display: inline-grid;
+    position: relative;
+  }
+  .aui-fx-slice-face,
+  .aui-fx-slice-cuts {
+    grid-area: 1 / 1;
+  }
+  /* its own stacking context at rest, so the burst's opacity swap costs no layout */
+  .aui-fx-slice-face {
+    isolation: isolate;
+  }
+  .aui-fx-slice-cuts {
+    display: grid;
+    opacity: 0;
+    pointer-events: none;
+    user-select: none;
+  }
+  /* the burst's moving parts keep their own layers between bursts: a burst then only
+     starts compositor animations, with nothing to repaint (clipped gradient text is slow
+     to paint) */
+  .aui-fx-slice-face,
+  .aui-fx-slice-cuts,
+  .aui-fx-slice-edges {
+    will-change: opacity;
+  }
+  .aui-fx-slice-s {
+    grid-area: 1 / 1;
+    position: relative;
+    display: block;
+    will-change: transform;
+  }
+  .aui-fx-slice-text {
+    display: block;
+  }
+  /* the cut, lit: a thin band of the glyphs in bright gold at each slice edge; both
+     edges of a slice fade together */
+  .aui-fx-slice-edges {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+  }
+  .aui-fx-slice-edge {
+    position: absolute;
+    inset: 0;
+    color: var(--fx-edge-color, var(--aui-fx-tf-flash));
+    -webkit-text-fill-color: var(--fx-edge-color, var(--aui-fx-tf-flash));
+    text-shadow: 0 0 0.2em var(--aui-fx-tf-glow);
+  }
+
+  /* ================= reduced motion: the final text at once ================= */
+
+  @media (prefers-reduced-motion: reduce) {
+    .aui-fx-tf *,
+    .aui-fx-tf *::before,
+    .aui-fx-tf *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+    .aui-fx-scr-face {
+      opacity: 1 !important;
+    }
+    .aui-fx-scr-noise,
+    .aui-fx-slice-cuts {
+      visibility: hidden;
+    }
+  }
+}
