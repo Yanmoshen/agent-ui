@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import {
   AnnotateGroup,
@@ -88,6 +88,15 @@ import {
   RadarChart,
   GaugeChart,
   LiquidFillChart,
+  ScatterChart,
+  BubbleChart,
+  HeatmapChart,
+  CalendarHeatmap,
+  BoxPlotChart,
+  HistogramChart,
+  FunnelChart,
+  WaterfallChart,
+  BulletChart,
 } from '../../charts';
 
 const effects = [
@@ -704,6 +713,122 @@ describe('charts (smoke)', () => {
     const liquid = container.querySelector('[data-chart="liquid"]')!;
     expect(liquid.querySelectorAll('.aui-chart-wave')).toHaveLength(2);
     expect(liquid.querySelectorAll('.aui-chart-liquid-text')).toHaveLength(2);
+  });
+
+  it('render the nine distribution and flow charts: summaries, keyboard, legend', () => {
+    const points = [
+      { g: '一线', n: '甲店', x: 10, y: 20, s: 400 },
+      { g: '一线', n: '乙店', x: 20, y: 34, s: 100 },
+      { g: '二线', n: '丙店', x: 30, y: 28, s: 900 },
+    ];
+    const cells = ['周一', '周二'].flatMap((y, r) =>
+      ['上午', '下午', '晚上'].map((x, c) => ({ x, y, value: r * 3 + c + 1 })),
+    );
+    const { container } = render(
+      <div>
+        <ScatterChart title="散点" data={points} groupKey="g" labelKey="n" trend width={480} />
+        <BubbleChart title="气泡" data={points} size="s" groupKey="g" labelKey="n" width={480} />
+        <HeatmapChart title="热力" data={cells} width={480} valueLabels />
+        <CalendarHeatmap
+          title="日历"
+          data={[
+            { date: '2026-03-02', value: 4 },
+            { date: '2026-03-18', value: 10 },
+          ]}
+          year={2026}
+          width={900}
+        />
+        <BoxPlotChart
+          title="箱线"
+          data={[{ x: '上海', v: [1, 2, 3, 4, 5, 6, 7, 8, 40] }]}
+          series={[{ key: 'v' }]}
+          width={480}
+        />
+        <HistogramChart
+          title="直方"
+          data={[1, 12, 19, 20, 33, 47, 50]}
+          bins={5}
+          density
+          width={480}
+        />
+        <FunnelChart
+          title="漏斗"
+          data={[
+            { name: '访问', value: 1000 },
+            { name: '下单', value: 400 },
+            { name: '支付', value: 100 },
+          ]}
+          width={480}
+        />
+        <WaterfallChart
+          title="瀑布"
+          data={[
+            { name: '期初', value: 100, total: true },
+            { name: '增长', value: 40 },
+            { name: '成本', value: -30 },
+          ]}
+          finalTotal="期末"
+          width={480}
+        />
+        <BulletChart
+          title="子弹"
+          data={[{ name: '营收', value: 88, target: 80, unit: '万', ranges: [50, 75, 100] }]}
+          width={480}
+        />
+      </div>,
+    );
+    const imgs = screen.getAllByRole('img');
+    expect(imgs).toHaveLength(9);
+    const label = (name: RegExp) => screen.getByRole('img', { name }).getAttribute('aria-label');
+    expect(label(/^瀑布/)).toContain('从 期初 100 到 期末 110');
+    expect(label(/^漏斗/)).toContain('总转化率 10%');
+    expect(label(/^日历/)).toContain('最高 10（2026年3月18日 周三）');
+    const press = (kind: string, ...list: string[]) => {
+      const chart = container.querySelector(`[data-chart="${kind}"]`)!;
+      const hit = chart.querySelector('.aui-chart-hit')!;
+      list.forEach((key) => fireEvent.keyDown(hit, { key }));
+      return chart.querySelector('.aui-chart-tip-panel.is-on');
+    };
+    expect(press('scatter', 'ArrowRight', 'ArrowRight')).toHaveTextContent('乙店 · 一线x20y34');
+    expect(press('bubble', 'End')).toHaveTextContent('丙店');
+    // grids move in both directions
+    expect(press('heatmap', 'ArrowRight', 'ArrowRight', 'ArrowDown')).toHaveTextContent(
+      '周二 · 下午value5',
+    );
+    expect(press('calendar', 'ArrowRight', 'ArrowRight', 'ArrowDown')).toHaveTextContent(
+      '2026年1月9日 周五',
+    );
+    expect(press('boxplot', 'ArrowRight')).toHaveTextContent('中位数5');
+    expect(press('boxplot', 'ArrowRight')).toHaveTextContent('异常值1 个');
+    expect(press('histogram', 'End')).toHaveTextContent('40 – 50数量2');
+    expect(press('funnel', 'End')).toHaveTextContent('较下单25%总转化10%流失300');
+    expect(press('waterfall', 'ArrowRight', 'ArrowRight', 'ArrowRight')).toHaveTextContent(
+      '成本减少-30累计110',
+    );
+    expect(press('bullet', 'ArrowRight')).toHaveTextContent('达成率110%所处区间优秀');
+    // hiding a series takes its points out of the keyboard order
+    const scatter = container.querySelector('[data-chart="scatter"]') as HTMLElement;
+    fireEvent.click(within(scatter).getByRole('button', { name: '一线' }));
+    expect(press('scatter', 'Home')).toHaveTextContent('丙店');
+    expect(container.querySelectorAll('[data-chart="calendar"] rect')).toHaveLength(365);
+  });
+
+  it('draw a large scatter as a few paths, all of them at the new points after an update', async () => {
+    const many = Array.from({ length: 2000 }, (_, i) => ({ x: i, y: (i * 7) % 100 }));
+    const next = many.map((d) => ({ x: d.x, y: 100 - d.y }));
+    const chart = (data: typeof many) => <ScatterChart data={data} width={480} updateMs={120} />;
+    const drawn = (root: HTMLElement) =>
+      [...root.querySelectorAll('.aui-chart-puff path')].map((p) => p.getAttribute('d') ?? '');
+    const { container, rerender } = render(chart(many));
+    expect(container.querySelectorAll('.aui-chart-puff')).toHaveLength(10);
+    expect(container.querySelectorAll('.aui-chart-dot')).toHaveLength(0);
+    const before = drawn(container);
+    expect(before.join('').match(/M/g)).toHaveLength(2000);
+    // the layers are redrawn in turns while the points move; none may stay behind
+    const fresh = drawn(render(chart(next)).container);
+    expect(fresh).not.toEqual(before);
+    rerender(chart(next));
+    await waitFor(() => expect(drawn(container)).toEqual(fresh), { timeout: 3000 });
   });
 
   it('survive an update that changes the number of slices (a slice leaves 其他)', () => {

@@ -58,6 +58,11 @@
  * per rAF frame (no forced or extra layouts). Entrances and updates change SVG geometry
  * (one SVG relayout per frame, like the story effects): there the rule is no long task.
  *
+ * Distribution and flow charts (phase 5 batch 3) use the same windows. Charts with more than 60
+ * items (ScatterChart's 94 and 10,000 points, HeatmapChart's 84 cells, CalendarHeatmap's 365
+ * days) fill one tooltip per item, so they take the rule of the 5,000-point line: at most one
+ * layout per rAF frame in the sweep.
+ *
  * Round charts (phase 5 batch 2: pie, donut, rose, polar bars, radar, gauge, liquid fill) use
  * the same four windows. LiquidFillChart's waves loop by design, so its "idle" window is the
  * wave running on screen: it must still lay nothing out, run no rAF callback and stay at the
@@ -228,6 +233,12 @@ async function hoverInOut(page, ms, click = false) {
     await wait(per * 0.45);
   }
 }
+/** What to add to a chart's name in the report. */
+const CHART_NOTE = {
+  'charts-linechart--large-data': ' (5,000 points)',
+  'charts-scatterchart--large-data': ' (10,000 points)',
+  'charts-calendarheatmap--playground': ' (full year, 365 days)',
+};
 const isChart = (id) => id.startsWith('charts-');
 const isHover = (id) => id.startsWith('effects-hover-') || id.startsWith('effects-hoverpointer-');
 const isAmbient = (id) => id.startsWith('effects-background-') || id.startsWith('effects-scroll-');
@@ -394,9 +405,7 @@ async function stories() {
         .map((e) => e.id);
   return ids.map((id) => ({
     id,
-    name:
-      (byId.get(id)?.title?.split('/').pop() ?? id) +
-      (id.endsWith('--large-data') ? ' (5,000 points)' : ''),
+    name: (byId.get(id)?.title?.split('/').pop() ?? id) + (CHART_NOTE[id] ?? ''),
   }));
 }
 
@@ -587,7 +596,14 @@ async function measure(context, base, story) {
 
 /* ---------- charts (phase 5) ---------- */
 /** Layouts allowed in the sweep: 1, or one per rAF frame for tooltips filled per point. */
-const CHART_FILLED = new Set(['charts-linechart--large-data']);
+const CHART_FILLED = new Set([
+  'charts-linechart--large-data',
+  'charts-scatterchart--large-data',
+  // above the pre-render limit of 60: 365 days, 94 points, 84 cells
+  'charts-calendarheatmap--playground',
+  'charts-scatterchart--playground',
+  'charts-heatmapchart--playground',
+]);
 /** Charts with a loop that runs by design while on screen (the liquid's waves). */
 const CHART_LOOP = new Set(['charts-liquidfillchart--playground']);
 /** Style recalcs a loop may cause in the 1.5 s idle window (iteration ends, not frames). */
@@ -712,14 +728,22 @@ async function measureChart(context, base, story) {
 
 function chartReport(rows) {
   const large = rows.some((r) => r.filled);
+  const filled = rows
+    .filter((r) => r.filled)
+    .map((r) => r.name)
+    .join(', ');
+  const big = rows
+    .filter((r) => r.id.endsWith('--large-data'))
+    .map((r) => r.name)
+    .join(' and ');
   const loops = rows.filter((r) => r.loop).map((r) => r.name);
   const lines = [
     `# ${title}`,
     '',
-    `Chrome headless, CPU throttled ${throttle}×, Playground stories from storybook-static (each shows the chart on a light and a dark stage)${large ? ", plus LineChart's 5,000-point LargeData story" : ''}. ` +
+    `Chrome headless, CPU throttled ${throttle}×, Playground stories from storybook-static (each shows the chart on a light and a dark stage)${big ? `, plus ${big}` : ''}. ` +
       `Four windows in turn: "entrance" (${onMs / 1000} s, 重播 clicked at its start), "sweep" (${onMs / 1000} s, the pointer crosses every chart's hit area on the page), ` +
       `"update" (2 s, 随机更新数据 clicked at its start) and "idle" (1.5 s, starting 1.5 s after the update ended), then "off screen" (${offMs / 1000} s after scrolling the charts out of view). ` +
-      `Pass: no long task in any window; sweep layouts ≤ ${maxLayout} (pre-rendered tooltips)${large ? ' or ≤ one per rAF frame for the 5,000-point line (one tooltip filled per point)' : ''}; ` +
+      `Pass: no long task in any window; sweep layouts ≤ ${maxLayout} (pre-rendered tooltips)${large ? ` or ≤ one per rAF frame where one tooltip is filled per item (${filled})` : ''}; ` +
       `idle and off screen: no rAF callback, no layout in idle and task time ≤ ${maxOff} ms/s (a static page idles at 1–4 ms/s here); no chart animation still running off screen; no page error. ` +
       (loops.length
         ? `${loops.join(', ')}: the waves loop by design, so its idle window is the wave running on screen ("idle anims" > 0: its CSS wave animations are running). There the rule is compositor-only: no rAF callback, no layout and at most ${LOOP_STYLE_MAX} style recalcs (iteration ends, not one per frame); its task time is reported as is (Chrome's frame work for any running animation, like the always-on loops of phase 4 batch 8). Off screen the waves must be paused. `
