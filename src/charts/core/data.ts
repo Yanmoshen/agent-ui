@@ -18,8 +18,18 @@ export interface Prepared {
   values: number[][];
 }
 
-const toNumber = (v: unknown) =>
+export const toNumber = (v: unknown) =>
   typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN;
+
+/**
+ * The props to render from. Preparing thousands of values takes tens of ms on a slow machine:
+ * with `heavy`, new props are rendered at low priority, in slices, so a click or key press in
+ * between is answered at once. All props wait together, so rows and field names never mix.
+ * Charts of ordinary size (`heavy` false) render at once, with no second pass.
+ */
+export function useLateProps<P extends object>(latest: P, heavy: boolean): P {
+  return React.useDeferredValue(heavy ? latest : null) ?? latest;
+}
 
 /** Reads the x values and each series' numbers out of the rows. */
 export function prepare(

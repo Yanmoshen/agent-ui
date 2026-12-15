@@ -10,6 +10,7 @@
  */
 import * as React from 'react';
 import { cn } from '../../lib/cn';
+import { symbolPath, type PointSymbol } from './svg';
 import { seriesColor } from './theme';
 
 /* ---------- measuring ---------- */
@@ -91,7 +92,9 @@ export function useEntrance(
     for (const a of el.getAnimations({ subtree: true })) {
       const name = (a as Animation & { animationName?: string }).animationName;
       if (!name?.startsWith('aui-chart-') || name === 'aui-chart-shimmer') continue;
-      a.currentTime = 0;
+      // through idle: setting a finished animation back to 0 directly queues a start and an end
+      // event for each mark, hundreds in one frame, and React hears every one of them
+      a.cancel();
       a.play();
     }
   }, [round, ref]);
@@ -107,7 +110,27 @@ export interface LegendItem {
   color: string;
   /** Swatch: a short line (line series) or a small rounded block (bars, areas). */
   shape: 'line' | 'block';
+  /** Draw this point symbol instead of the swatch (scatter). */
+  symbol?: PointSymbol;
+  /** Gold foil symbol. */
+  gold?: boolean;
   hidden?: boolean;
+}
+
+function LegendMark({ item }: { item: LegendItem }) {
+  if (!item.symbol) return <Swatch color={item.color} shape={item.shape} />;
+  return (
+    <svg
+      aria-hidden="true"
+      className={cn('aui-chart-symbol', item.gold && 'is-gold')}
+      width={12}
+      height={12}
+      viewBox="-6 -6 12 12"
+      style={{ '--c': item.color } as React.CSSProperties}
+    >
+      <path d={`M0 0${symbolPath(item.symbol, 4.2)}`} />
+    </svg>
+  );
 }
 
 export function Swatch({ color, shape }: { color: string; shape: 'line' | 'block' }) {
@@ -123,10 +146,26 @@ export function Swatch({ color, shape }: { color: string; shape: 'line' | 'block
 export function Legend({
   items,
   onToggle,
+  extra,
 }: {
   items: readonly LegendItem[];
+  /** Without it the entries are plain text (nothing to hide). */
   onToggle?: (key: string) => void;
+  /** At the end of the row: a colour bar, bubble sizes. */
+  extra?: React.ReactNode;
 }) {
+  if (!onToggle)
+    return (
+      <div className="aui-chart-legend" role="group" aria-label="图例">
+        {items.map((it) => (
+          <span key={it.key} className="aui-chart-legend-item is-static">
+            <LegendMark item={it} />
+            {it.name}
+          </span>
+        ))}
+        {extra}
+      </div>
+    );
   return (
     <div className="aui-chart-legend" role="group" aria-label="图例">
       {items.map((it) => (
@@ -136,13 +175,14 @@ export function Legend({
           className="aui-chart-legend-item"
           aria-pressed={!it.hidden}
           data-hidden={it.hidden ? '' : undefined}
-          onClick={onToggle ? () => onToggle(it.key) : undefined}
+          onClick={() => onToggle(it.key)}
           title={it.hidden ? `显示 ${it.name}` : `隐藏 ${it.name}`}
         >
-          <Swatch color={it.color} shape={it.shape} />
+          <LegendMark item={it} />
           {it.name}
         </button>
       ))}
+      {extra}
     </div>
   );
 }
@@ -262,7 +302,8 @@ export interface ChartContainerProps {
   title?: React.ReactNode;
   description?: React.ReactNode;
   card?: boolean;
-  height: number;
+  /** Height of the plot area, or a function of its measured width. */
+  height: number | ((width: number) => number);
   width?: number;
   loading?: boolean;
   error?: React.ReactNode;
@@ -271,6 +312,8 @@ export interface ChartContainerProps {
   emptyText?: React.ReactNode;
   legend?: readonly LegendItem[] | null;
   onToggleSeries?: (key: string) => void;
+  /** At the end of the legend row (a colour bar, bubble sizes). */
+  legendExtra?: React.ReactNode;
   /** Visually hidden table (caption, header row, rows of text). */
   table?: {
     caption: string;
@@ -302,7 +345,7 @@ export function ChartContainer({
   title,
   description,
   card = true,
-  height,
+  height: heightProp,
   width,
   loading,
   error,
@@ -311,6 +354,7 @@ export function ChartContainer({
   emptyText = '暂无数据',
   legend,
   onToggleSeries,
+  legendExtra,
   table,
   animate = true,
   playKey,
@@ -322,6 +366,7 @@ export function ChartContainer({
   const rootRef = React.useRef<HTMLDivElement>(null);
   const bodyRef = React.useRef<HTMLDivElement>(null);
   const w = useWidth(bodyRef, width);
+  const height = typeof heightProp === 'function' ? Math.round(heightProp(w || 600)) : heightProp;
   const { phase, round, motion } = useEntrance(rootRef, animate, playKey);
   const state = loading ? 'loading' : error ? 'error' : empty ? 'empty' : 'ready';
   return (
@@ -354,8 +399,8 @@ export function ChartContainer({
           children({ width: w, height, phase, round, motion })
         ) : null}
       </div>
-      {legend && legend.length && state === 'ready' ? (
-        <Legend items={legend} onToggle={onToggleSeries} />
+      {(legend?.length || legendExtra) && state === 'ready' ? (
+        <Legend items={legend ?? []} onToggle={onToggleSeries} extra={legendExtra} />
       ) : null}
       {table && state === 'ready' ? <DataTable {...table} /> : null}
     </div>

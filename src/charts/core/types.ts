@@ -125,3 +125,23 @@ export type ChartFrameProps = Pick<
   | 'className'
   | 'style'
 >;
+
+/** The part of `ChartFrameProps` that goes straight to ChartContainer. */
+export const frameProps = (p: ChartFrameProps) => ({
+  title: p.title,
+  description: p.description,
+  card: p.card,
+  width: p.width,
+  loading: p.loading,
+  error: p.error,
+  onRetry: p.onRetry,
+  emptyText: p.emptyText,
+  animate: p.animate,
+  playKey: p.playKey,
+  className: p.className,
+  style: p.style,
+});
+
+/** A plain-text title, for summaries and table captions. */
+export const textTitle = (title: React.ReactNode) =>
+  typeof title === 'string' && title ? title : undefined;

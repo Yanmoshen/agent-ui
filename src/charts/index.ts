@@ -1,5 +1,5 @@
 /*
- * agent-ui/charts — SVG charts on D3 modules (d3-scale, d3-shape, d3-array), a separate
+ * agent-ui/charts — SVG charts on D3 modules (d3-scale, d3-shape, d3-array, d3-quadtree), a separate
  * entry so apps that never draw a chart do not ship them. Styles live in the main
  * stylesheet (agent-ui/styles.css or agent-ui/theme.css + charts.css).
  */
@@ -17,6 +17,7 @@ export {
   type NumberFormatOptions,
 } from './core/format';
 export {
+  bandIndex,
   extentOf,
   linear,
   nearestIndex,
@@ -56,13 +57,17 @@ export {
 export {
   Axes,
   ChartDefs,
+  SYMBOLS,
   areaPath,
   barPath,
   linePath,
+  roundRect,
+  symbolPath,
   type AxesProps,
   type AxisTick,
   type Curve,
   type PlotRect,
+  type PointSymbol,
 } from './core/svg';
 export { prepare, summarize, type Prepared, type PreparedSeries } from './core/data';
 export type { ChartBaseProps, ChartMargin, Datum, SeriesSpec, ValueFormat } from './core/types';
@@ -120,3 +125,58 @@ export { PolarBarChart, type PolarBarChartProps, type PolarBarStyleProps } from 
 export { RadarChart, type RadarChartProps, type RadarStyleProps } from './radar-chart';
 export { GaugeChart, thresholdAt, type GaugeChartProps, type GaugeThreshold } from './gauge-chart';
 export { LiquidFillChart, waveMask, type LiquidFillChartProps } from './liquid-fill-chart';
+
+/* ---------- phase 5 · batch 3: distribution and flow charts ---------- */
+export { HitHover, type HitHoverProps } from './core/hit-hover';
+export { bubbleAt, pointIndex, type PointIndex } from './core/nearest';
+export {
+  levelOf,
+  levelThresholds,
+  rampAt,
+  rampColor,
+  rampDomain,
+  rampGradient,
+  rampInk,
+} from './core/ramp';
+export {
+  binValues,
+  boxStats,
+  bubbleRadius,
+  density,
+  funnelSteps,
+  linearFit,
+  silverman,
+  waterfallSteps,
+  type BinOptions,
+  type Bins,
+  type BoxStats,
+  type FunnelStep,
+  type LinearFit,
+  type WaterfallInput,
+  type WaterfallStep,
+} from './core/stats';
+export {
+  calendarLayout,
+  monthLabels,
+  toDay,
+  weekdayIndex,
+  type CalendarDay,
+  type CalendarLayout,
+  type CalendarMonth,
+} from './core/calendar';
+export { ScatterChart, type ScatterChartProps } from './scatter-chart';
+export { BubbleChart, type BubbleChartProps } from './bubble-chart';
+export type {
+  BrushProps,
+  PointFamilyProps,
+  PointSeriesSpec,
+  SizeProps,
+  TrendProps,
+} from './scatter-family';
+export { HeatmapChart, type HeatmapChartProps } from './heatmap-chart';
+export { CalendarHeatmap, type CalendarHeatmapProps } from './calendar-heatmap';
+export { BoxPlotChart, type BoxPlotChartProps } from './box-plot-chart';
+export { HistogramChart, type HistogramChartProps } from './histogram-chart';
+export { FunnelChart, type FunnelChartProps } from './funnel-chart';
+export { WaterfallChart, type WaterfallChartProps } from './waterfall-chart';
+export { BulletChart, type BulletChartProps } from './bullet-chart';

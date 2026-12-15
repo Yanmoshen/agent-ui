@@ -12,7 +12,7 @@
  */
 import * as React from 'react';
 import { cn } from '../../lib/cn';
-import { nearestIndex } from './scales';
+import { bandIndex, nearestIndex } from './scales';
 
 export interface HoverMarker {
   color: string;
@@ -33,6 +33,12 @@ export interface HoverGeometry {
   positions: readonly number[];
   /** Width of the highlighted band (bars); 0 for no veil. */
   band: number;
+  /**
+   * Edges of adjoining bands of any width (histogram bins, funnel stages), ascending, one
+   * more than there are points. The active point is then the band under the pointer, and the
+   * veil (if `band` > 0) opens over exactly that band.
+   */
+  edges?: readonly number[];
   /** Draw the vertical (or horizontal) dashed crosshair. */
   crosshair: boolean;
   markers: readonly HoverMarker[];
@@ -121,8 +127,10 @@ export function HoverLayer({
       }
       if (geo.band > 0 && veilARef.current && veilBRef.current) {
         const full = o === 'x' ? plot.width : plot.height;
-        const a = Math.max(0, pos - geo.band / 2) / Math.max(1, full);
-        const b = Math.max(0, full - (pos + geo.band / 2)) / Math.max(1, full);
+        const from = geo.edges ? (geo.edges[i] ?? 0) : pos - geo.band / 2;
+        const to = geo.edges ? (geo.edges[i + 1] ?? full) : pos + geo.band / 2;
+        const a = Math.max(0, from) / Math.max(1, full);
+        const b = Math.max(0, full - to) / Math.max(1, full);
         const axis = o === 'x' ? 'X' : 'Y';
         veilARef.current.style.transform = `scale${axis}(${a})`;
         veilBRef.current.style.transform = `scale${axis}(${b})`;
@@ -239,7 +247,8 @@ export function HoverLayer({
     L.px = e.nativeEvent.offsetX;
     L.py = e.nativeEvent.offsetY;
     const geo = geomRef.current;
-    const i = nearestIndex(geo.positions, geo.orientation === 'x' ? L.px : L.py);
+    const at = geo.orientation === 'x' ? L.px : L.py;
+    const i = geo.edges ? bandIndex(geo.edges, at) : nearestIndex(geo.positions, at);
     if (i >= 0) show(i);
   };
 
@@ -356,8 +365,9 @@ export function TooltipBody({
   rows: readonly {
     key: string;
     name: string;
-    color: string;
-    shape: 'line' | 'block';
+    /** Swatch colour; none for a plain row. */
+    color?: string;
+    shape?: 'line' | 'block';
     value: string;
   }[];
 }) {
@@ -366,10 +376,12 @@ export function TooltipBody({
       <span className="aui-chart-tip-title">{title}</span>
       {rows.map((r) => (
         <span key={r.key} className="aui-chart-tip-row">
-          <span
-            className={cn('aui-chart-swatch', r.shape === 'line' && 'is-line')}
-            style={{ '--c': r.color } as React.CSSProperties}
-          />
+          {r.color ? (
+            <span
+              className={cn('aui-chart-swatch', r.shape === 'line' && 'is-line')}
+              style={{ '--c': r.color } as React.CSSProperties}
+            />
+          ) : null}
           <i>{r.name}</i>
           <em>{r.value}</em>
         </span>

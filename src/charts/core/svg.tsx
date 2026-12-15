@@ -87,6 +87,98 @@ export function barPath(
   }
 }
 
+/** A rectangle with every corner rounded. */
+export function roundRect(x: number, y: number, w: number, h: number, r: number) {
+  if (w <= 0 || h <= 0) return '';
+  const q = Math.max(0, Math.min(r, w / 2, h / 2));
+  return `M${x + q} ${y}H${x + w - q}Q${x + w} ${y} ${x + w} ${y + q}V${y + h - q}Q${x + w} ${y + h} ${x + w - q} ${y + h}H${x + q}Q${x} ${y + h} ${x} ${y + h - q}V${y + q}Q${x} ${y} ${x + q} ${y}Z`;
+}
+
+export type PointSymbol = 'circle' | 'diamond' | 'square' | 'triangle' | 'cross';
+
+/** Symbols in the order series take them. */
+export const SYMBOLS: readonly PointSymbol[] = ['circle', 'diamond', 'triangle', 'square', 'cross'];
+
+const n2 = (v: number) => Math.round(v * 100) / 100;
+
+/**
+ * Path data for many marks of one shape: `M x y tail` for each, in whole units. Written as
+ * bytes and decoded once: thousands of marks joined as strings cost several times as much to
+ * build, and again when React and the browser first read the result.
+ */
+export class MarkWriter {
+  private buf = new Uint8Array(1 << 12);
+  private n = 0;
+  private readonly tail: Uint8Array;
+  constructor(tail: string) {
+    this.tail = new TextEncoder().encode(tail);
+  }
+  add(x: number, y: number) {
+    const { tail } = this;
+    if (this.n + tail.length + 24 > this.buf.length) {
+      const grown = new Uint8Array(this.buf.length * 2 + tail.length);
+      grown.set(this.buf);
+      this.buf = grown;
+    }
+    this.buf[this.n++] = 77; // M
+    this.int(Math.round(x) | 0);
+    this.buf[this.n++] = 32;
+    this.int(Math.round(y) | 0);
+    for (let i = 0; i < tail.length; i++) this.buf[this.n++] = tail[i]!;
+  }
+  private int(v: number) {
+    const { buf } = this;
+    let n = this.n;
+    if (v < 0) {
+      buf[n++] = 45;
+      v = -v;
+    }
+    let end = n + 1;
+    for (let p = 10; p <= v; p *= 10) end++;
+    this.n = end;
+    while (end > n) {
+      const q = (v / 10) | 0;
+      buf[--end] = 48 + v - q * 10;
+      v = q;
+    }
+  }
+  toString() {
+    return new TextDecoder().decode(this.buf.subarray(0, this.n));
+  }
+}
+
+/**
+ * A symbol of about the area of a circle of radius `r`, centred on the current point and drawn
+ * with relative commands only: it works after `M0 0` (one mark) and after each `M x y` of one
+ * long path (thousands of marks).
+ */
+export function symbolPath(type: PointSymbol, r: number): string {
+  const q = n2(r);
+  switch (type) {
+    case 'diamond': {
+      const d = n2(r * 1.25);
+      return `m0 ${-d}l${d} ${d}l${-d} ${d}l${-d} ${-d}z`;
+    }
+    case 'square': {
+      const a = n2(r * 0.89);
+      return `m${-a} ${-a}h${2 * a}v${2 * a}h${-2 * a}z`;
+    }
+    case 'triangle': {
+      const a = n2(r * 1.35);
+      const h = n2(r * 2.33);
+      return `m0 ${n2(-h * 0.62)}l${a} ${h}h${-2 * a}z`;
+    }
+    case 'cross': {
+      const a = n2(r * 0.36);
+      const b = n2(r * 1.12);
+      const c = n2(b - a);
+      return `m${-a} ${-b}h${2 * a}v${c}h${c}v${2 * a}h${-c}v${c}h${-2 * a}v${-c}h${-c}v${-2 * a}h${c}z`;
+    }
+    default:
+      return `m${-q} 0a${q} ${q} 0 1 0 ${2 * q} 0a${q} ${q} 0 1 0 ${-2 * q} 0z`;
+  }
+}
+
 /** A DOM-safe id from React.useId. */
 export const safeId = (id: string) => `aui-ch${id.replace(/[^a-zA-Z0-9_-]/g, '')}`;
 
@@ -121,6 +213,11 @@ export interface AxesProps {
   fontSize?: number;
   /** Gap between labels and the plot, px. */
   labelGap?: number;
+  /** Grid lines at the category ticks too (two number axes; 'x' orientation). Default false. */
+  catGrid?: boolean;
+  /** Axis names: under the right end of the bottom axis, and above the left one ('x' orientation). */
+  bottomTitle?: React.ReactNode;
+  leftTitle?: React.ReactNode;
   children?: React.ReactNode;
 }
 
@@ -138,6 +235,9 @@ export function Axes({
   gridDash = '2 4',
   fontSize = 10.5,
   labelGap = 6,
+  catGrid = false,
+  bottomTitle,
+  leftTitle,
   children,
 }: AxesProps) {
   const { left, top, width: pw, height: ph } = plot;
@@ -161,6 +261,35 @@ export function Axes({
                 />
               ))
             : null}
+          {catGrid
+            ? catTicks.map((t, i) => (
+                <line
+                  key={`cg${i}`}
+                  className="aui-chart-gridline"
+                  x1={left + t.pos}
+                  x2={left + t.pos}
+                  y1={top}
+                  y2={top + ph}
+                  strokeDasharray={gridDash}
+                />
+              ))
+            : null}
+          {leftTitle ? (
+            <text className="aui-chart-axtitle" x={2} y={fontSize} style={fs}>
+              {leftTitle}
+            </text>
+          ) : null}
+          {bottomTitle ? (
+            <text
+              className="aui-chart-axtitle"
+              x={left + pw}
+              y={top + ph + labelGap + fontSize * 2 + 5}
+              textAnchor="end"
+              style={fs}
+            >
+              {bottomTitle}
+            </text>
+          ) : null}
           {valueTicks.map((t, i) => (
             <text
               key={`v${i}`}
@@ -249,11 +378,15 @@ export interface DefsProps {
   glowBlur?: number;
   /** One vertical fade per colour: [colour, top opacity]. */
   fades?: readonly (readonly [string, number])[];
-  /** Fade direction: down for columns / lines, right-to-left for horizontal bars. */
+  /** One soft sphere per colour (points, bubbles); `foil` gives the gold one. */
+  orbs?: readonly string[];
 }
 
-/** Gold foil gradient (`#id-foil`), glow filter (`#id-glow`) and fades (`#id-fade-N`). */
-export function ChartDefs({ id, width, height, glowBlur = 3, fades = [] }: DefsProps) {
+/**
+ * Gold foil gradients (`#id-foil` across, `#id-foilv` down), glow filter (`#id-glow`), fades
+ * (`#id-fade-N`) and spheres (`#id-orb-N`).
+ */
+export function ChartDefs({ id, width, height, glowBlur = 3, fades = [], orbs = [] }: DefsProps) {
   return (
     <defs>
       <linearGradient id={`${id}-foil`} x1="0" x2="1" y1="0" y2="0">
@@ -262,6 +395,12 @@ export function ChartDefs({ id, width, height, glowBlur = 3, fades = [] }: DefsP
         <stop offset=".52" style={{ stopColor: 'var(--aui-chart-foil-2)' }} />
         <stop offset=".74" style={{ stopColor: 'var(--aui-chart-foil-3)' }} />
         <stop offset="1" style={{ stopColor: 'var(--aui-chart-foil-4)' }} />
+      </linearGradient>
+      <linearGradient id={`${id}-foilv`} x1="0" x2="0.18" y1="0" y2="1">
+        <stop offset="0" style={{ stopColor: 'var(--aui-chart-foil-1)' }} />
+        <stop offset=".16" style={{ stopColor: 'var(--aui-chart-foil-0)' }} />
+        <stop offset=".42" style={{ stopColor: 'var(--aui-chart-foil-1)' }} />
+        <stop offset="1" style={{ stopColor: 'var(--aui-chart-foil-2)' }} />
       </linearGradient>
       <filter
         id={`${id}-glow`}
@@ -279,6 +418,23 @@ export function ChartDefs({ id, width, height, glowBlur = 3, fades = [] }: DefsP
           <stop offset="1" style={{ stopColor: c, stopOpacity: 0 }} />
         </linearGradient>
       ))}
+      {orbs.map((c, i) => (
+        <radialGradient key={`o${i}`} id={`${id}-orb-${i}`} cx=".36" cy=".3" r=".78">
+          {c === 'foil' ? (
+            <>
+              <stop offset="0" style={{ stopColor: 'var(--aui-chart-foil-0)' }} />
+              <stop offset=".42" style={{ stopColor: 'var(--aui-chart-foil-1)' }} />
+              <stop offset="1" style={{ stopColor: 'var(--aui-chart-foil-2)' }} />
+            </>
+          ) : (
+            <>
+              <stop offset="0" style={{ stopColor: `color-mix(in oklab, ${c} 72%, #fff)` }} />
+              <stop offset=".6" style={{ stopColor: c }} />
+              <stop offset="1" style={{ stopColor: `color-mix(in oklab, ${c} 92%, #000)` }} />
+            </>
+          )}
+        </radialGradient>
+      ))}
     </defs>
   );
 }
@@ -293,3 +449,7 @@ export function labelWidth(labels: readonly string[], fontSize = 10.5) {
   }
   return Math.ceil(w);
 }
+
+/** Ink for text on a filled mark: dark on gold and sand, paper on the deeper colours. */
+export const inkOn = (color: string, gold: boolean) =>
+  gold || color === 'var(--aui-chart-1)' || color === 'var(--aui-chart-5)' ? 'dark' : 'paper';

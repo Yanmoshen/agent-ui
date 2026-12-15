@@ -59,6 +59,21 @@
     rgba(236, 222, 190, 0.45)
   );
   --aui-chart-liquid-back: #e2bd6a;
+  /* sequential ramp: pale paper to deep foil gold, with a readable ink for each stop */
+  --aui-chart-seq-0: #f8f0dc;
+  --aui-chart-seq-1: #f0ddab;
+  --aui-chart-seq-2: #e3c069;
+  --aui-chart-seq-3: #cd9b34;
+  --aui-chart-seq-4: #a87517;
+  --aui-chart-seq-5: #7c530b;
+  --aui-chart-seq-ink-0: #6b5a3a;
+  --aui-chart-seq-ink-1: #56431c;
+  --aui-chart-seq-ink-2: #3d2a06;
+  --aui-chart-seq-ink-3: #2a1a02;
+  --aui-chart-seq-ink-4: #fffaf0;
+  --aui-chart-seq-ink-5: #fffaf0;
+  --aui-chart-seq-empty: rgba(150, 120, 60, 0.09);
+  --aui-chart-drop: #5a4210;
 }
 
 :root.dark,
@@ -98,6 +113,21 @@
     rgba(24, 21, 17, 0.7)
   );
   --aui-chart-liquid-back: #9c7a2c;
+  /* sequential ramp: dark ink to bright gold */
+  --aui-chart-seq-0: #2a241a;
+  --aui-chart-seq-1: #463820;
+  --aui-chart-seq-2: #6d5425;
+  --aui-chart-seq-3: #9c772c;
+  --aui-chart-seq-4: #cb9f40;
+  --aui-chart-seq-5: #f6d683;
+  --aui-chart-seq-ink-0: #b5a584;
+  --aui-chart-seq-ink-1: #d6c59c;
+  --aui-chart-seq-ink-2: #f3e6c4;
+  --aui-chart-seq-ink-3: #fff6dd;
+  --aui-chart-seq-ink-4: #1a1306;
+  --aui-chart-seq-ink-5: #1a1306;
+  --aui-chart-seq-empty: rgba(240, 210, 140, 0.055);
+  --aui-chart-drop: #000000;
 }
 
 /* ---------- card and frame ---------- */
@@ -983,6 +1013,301 @@
   }
 }
 
+/* ---------- distribution and flow charts (phase 5 · batch 3) ---------- */
+.aui-chart-axtitle {
+  fill: var(--aui-chart-sub);
+  opacity: 0.82;
+}
+.aui-chart-hover.is-clip {
+  overflow: hidden;
+}
+.aui-chart-legend-item.is-static,
+.aui-chart-legend-item.is-static:hover {
+  color: inherit;
+  cursor: default;
+}
+.aui-chart-legend-extra {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+.aui-chart-symbol {
+  flex: none;
+  fill: var(--c);
+  stroke: transparent;
+  overflow: visible;
+}
+.aui-chart-symbol.is-gold {
+  fill: var(--aui-chart-foil-2);
+}
+.aui-chart-legend-item[data-hidden] .aui-chart-symbol {
+  fill: transparent;
+  stroke: var(--c);
+  stroke-width: 1.2;
+}
+.aui-chart-swatch.is-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  vertical-align: 0;
+}
+.aui-chart-tip-note {
+  margin-left: 4px;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--aui-chart-sub);
+}
+.aui-chart-inlabel {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  fill: var(--aui-chart-on-fill);
+}
+.aui-chart-inlabel[data-ink='dark'] {
+  fill: #2e1e03;
+}
+.aui-chart-inlabel .is-sub {
+  font-weight: 500;
+  opacity: 0.86;
+}
+text.aui-chart-rowname {
+  fill: var(--aui-chart-ink);
+  font-weight: 600;
+}
+text.aui-chart-rownote {
+  fill: var(--aui-chart-sub);
+  font-variant-numeric: tabular-nums;
+}
+text.aui-chart-rownote[data-reached] {
+  fill: var(--aui-chart-2);
+  font-weight: 600;
+}
+
+/* scatter and bubble: each mark pops about its own centre; a cloud fades in by layers */
+.aui-chart-dot {
+  stroke: var(--aui-chart-ring);
+}
+[data-enter='wait'] .aui-chart-dot,
+[data-enter='play'] .aui-chart-dot {
+  animation: aui-chart-pop var(--dur, 460ms) cubic-bezier(0.3, 0.7, 0.3, 1)
+    calc(var(--delay, 120ms) + var(--i, 0) * var(--stagger, 6ms)) both;
+}
+@keyframes aui-chart-pop {
+  0% {
+    transform: scale(0);
+  }
+  65% {
+    transform: scale(var(--over, 1.22));
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+[data-enter='wait'] .aui-chart-puff,
+[data-enter='play'] .aui-chart-puff {
+  animation: aui-chart-fade-up var(--dur, 460ms) ease-out var(--delay, 120ms) both;
+}
+.aui-chart-trendlabel {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+/* the hovered bubble stays clear: the dimming is the shadow around a round hole */
+.aui-chart-hole {
+  position: absolute;
+  display: block;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 1.5px solid var(--c);
+  box-shadow: 0 0 0 2400px var(--aui-chart-veil);
+  visibility: hidden;
+}
+.aui-chart-hole.is-on {
+  visibility: visible;
+}
+.aui-chart-sizekey {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.aui-chart-sizekey > i {
+  display: inline-block;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 1.2px solid var(--aui-chart-axis);
+  background: var(--aui-chart-track);
+}
+.aui-chart-brush {
+  position: absolute;
+  display: block;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  box-sizing: border-box;
+  border: 1px dashed var(--aui-chart-1);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--aui-chart-1) 14%, transparent);
+  pointer-events: none;
+  visibility: hidden;
+}
+.aui-chart-reset {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 6;
+  padding: 2px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--aui-chart-tip);
+  box-shadow: var(--aui-chart-tip-shadow);
+  font: inherit;
+  font-size: 11.5px;
+  color: var(--aui-chart-ink);
+  cursor: pointer;
+}
+.aui-chart-reset:focus-visible {
+  outline: 2px solid var(--color-focus, rgba(226, 178, 76, 0.55));
+  outline-offset: 1px;
+}
+
+/* heatmap and calendar: one mask sweeps the cell layer from the top left corner (the same
+   registered --aui-k as the round charts: 0 → 1, then 2 = fully open) */
+.aui-chart-diag {
+  position: absolute;
+  pointer-events: none;
+}
+[data-enter='wait'] .aui-chart-diag,
+[data-enter='play'] .aui-chart-diag {
+  -webkit-mask-image: linear-gradient(
+    to bottom right,
+    #000 calc(var(--aui-k) * 128% - 28%),
+    transparent calc(var(--aui-k) * 128%)
+  );
+  mask-image: linear-gradient(
+    to bottom right,
+    #000 calc(var(--aui-k) * 128% - 28%),
+    transparent calc(var(--aui-k) * 128%)
+  );
+  animation: aui-chart-sweep var(--dur, 950ms) cubic-bezier(0.4, 0.1, 0.4, 1) var(--delay, 80ms)
+    both;
+}
+.aui-chart-celltext,
+.aui-chart-daytext {
+  font-variant-numeric: tabular-nums;
+}
+.aui-chart-celltext,
+.aui-chart-daytext .is-value {
+  font-weight: 600;
+}
+.aui-chart-monthline {
+  fill: none;
+  stroke: var(--aui-chart-axis);
+  stroke-width: 1;
+  opacity: 0.5;
+  stroke-linejoin: round;
+}
+.aui-chart-cellring {
+  position: absolute;
+  display: block;
+  left: 0;
+  top: 0;
+  will-change: transform;
+}
+.aui-chart-cellring::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  border: 2px solid var(--aui-chart-ink);
+  box-shadow: 0 0 0 1.5px var(--aui-chart-ring);
+}
+.aui-chart-rampbar {
+  position: relative;
+  display: inline-block;
+  height: 9px;
+  border-radius: 3px;
+}
+.aui-chart-rampmark {
+  position: absolute;
+  display: block;
+  left: -4px;
+  top: -6px;
+  width: 8px;
+  height: 5px;
+  background: var(--aui-chart-ink);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  opacity: 0;
+  transition: opacity 0.15s;
+  will-change: transform, opacity;
+}
+.aui-chart-rampmark.is-on {
+  opacity: 1;
+}
+.aui-chart-legend-extra.is-levels {
+  gap: 3px;
+}
+.aui-chart-legend-extra.is-levels > span {
+  margin: 0 3px;
+}
+.aui-chart-levelkey {
+  width: 11px;
+  height: 11px;
+  border-radius: 2.5px;
+}
+
+/* box plot */
+.aui-chart-whisker,
+.aui-chart-median {
+  fill: none;
+  stroke-linecap: round;
+}
+.aui-chart-mean {
+  fill: var(--aui-chart-ring);
+  stroke-width: 1.4;
+}
+.aui-chart-outlier {
+  fill: var(--aui-chart-ring);
+  fill-opacity: 0.7;
+  stroke-width: 1.3;
+}
+
+/* histogram, waterfall, funnel, bullet */
+.aui-chart-refline {
+  stroke: var(--aui-chart-ink);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 4;
+  opacity: 0.6;
+}
+.aui-chart-reftext {
+  fill: var(--aui-chart-ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.aui-chart-connector {
+  stroke: var(--aui-chart-axis);
+  stroke-width: 1;
+}
+.aui-chart-bracket {
+  fill: none;
+  stroke: var(--aui-chart-axis);
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.75;
+}
+.aui-chart-rate {
+  fill: var(--aui-chart-ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.aui-chart-target {
+  fill: var(--aui-chart-ink);
+  stroke: var(--aui-chart-ring);
+  stroke-width: 1.4;
+  paint-order: stroke;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .aui-chart-anim,
   .aui-chart-skeleton > span,
@@ -996,6 +1321,7 @@
   .aui-chart-liquid-hold,
   .aui-chart-series,
   .aui-chart-hover,
+  .aui-chart-rampmark,
   .aui-chart-tip-in {
     transition: none;
   }

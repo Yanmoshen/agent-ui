@@ -210,3 +210,12 @@ export function nearestIndex(positions: readonly number[], px: number): number {
   if (positions.length === 0) return -1;
   return bisect(positions as number[], px);
 }
+
+const bisectEdges = bisector<number, number>((d) => d).right;
+
+/** Index of the band holding `px` between ascending `edges` (clamped to the ends); -1 without bands. */
+export function bandIndex(edges: readonly number[], px: number): number {
+  const n = edges.length - 1;
+  if (n < 1) return -1;
+  return Math.max(0, Math.min(n - 1, bisectEdges(edges as number[], px) - 1));
+}
