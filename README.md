@@ -278,8 +278,8 @@ ships in `dist/effects/strokes/ARPHICPL.TXT`).
 
 ## Charts
 
-Charts ship as a third entry, `agent-ui/charts`, built on SVG and three D3 modules
-(`d3-scale`, `d3-shape`, `d3-array`). Their styles are in `agent-ui/styles.css` and
+Charts ship as a third entry, `agent-ui/charts`, built on SVG and four D3 modules
+(`d3-scale`, `d3-shape`, `d3-array`, `d3-quadtree`). Their styles are in `agent-ui/styles.css` and
 `agent-ui/theme.css`; colours come from `--aui-chart-1` … `--aui-chart-7` and follow the
 light and dark themes.
 
@@ -318,6 +318,24 @@ import { DonutChart, GaugeChart } from 'agent-ui/charts';
 
 <DonutChart title="渠道占比" data={[{ name: '线上', value: 3860 }, { name: '门店', value: 1280 }]} />
 <GaugeChart value={78.4} label="完成率" thresholds={[{ value: 60, color: 'var(--aui-chart-3)' }, { value: 100, color: 'var(--aui-chart-2)' }]} />
+```
+
+Nine distribution and flow charts: `ScatterChart` (series from a `groupKey`, symbols, `trend`
+lines with R², `brush` to zoom; hover finds the nearest point with a quadtree, so 10,000
+points are fine), `BubbleChart` (area by value, names on the bubbles they fit in),
+`HeatmapChart` and `CalendarHeatmap` (a paper-to-gold ramp, `--aui-chart-seq-0` … `-5`, fixed
+per value: pin `domain` or `thresholds` to compare charts), `BoxPlotChart` (raw values or
+given statistics), `HistogramChart` (`bins`, `binWidth` or `thresholds`, `density`,
+`reference`), `FunnelChart` (conversion rates, curved or straight, `horizontal`),
+`WaterfallChart` (`total` rows, connectors) and `BulletChart` (bands, target, a scale and unit
+per row, `vertical`).
+
+```tsx
+import { CalendarHeatmap, FunnelChart, ScatterChart } from 'agent-ui/charts';
+
+<ScatterChart data={stores} x="spend" y="repeat" groupKey="tier" labelKey="store" trend brush />
+<CalendarHeatmap data={[{ date: '2026-03-05', value: 5200 }]} year={2026} />
+<FunnelChart data={[{ name: '访问', value: 48200 }, { name: '下单', value: 12900 }]} />
 ```
 
 ## Development

@@ -280,3 +280,218 @@ export const GAUGE_BANDS = [
 /** A random number between `min` and `max`, rounded to `digits`. */
 export const randomBetween = (min: number, max: number, digits = 1) =>
   Math.round((min + Math.random() * (max - min)) * 10 ** digits) / 10 ** digits;
+
+/* ---------- phase 5 · batch 3: distribution and flow charts ---------- */
+
+/** A repeatable random source (0–1), so the stories open with the same data each time. */
+export function seeded(seed: number) {
+  let s = seed % 2147483647 || 1;
+  return () => {
+    s = (s * 48271) % 2147483647;
+    return s / 2147483647;
+  };
+}
+/** A normal deviate from a 0–1 source. */
+const normal = (rnd: () => number) =>
+  Math.sqrt(-2 * Math.log(Math.max(1e-9, rnd()))) * Math.cos(2 * Math.PI * rnd());
+const round = (v: number, digits = 1) => Math.round(v * 10 ** digits) / 10 ** digits;
+
+const TIERS = [
+  { tier: '一线城市', n: 30, spend: 268, spread: 46, base: 21 },
+  { tier: '新一线', n: 34, spend: 206, spread: 40, base: 18 },
+  { tier: '二线城市', n: 30, spend: 152, spread: 34, base: 14 },
+];
+const PLACES = ['万象城', '大悦城', '万达', '银泰', '来福士', '吾悦', '龙湖天街', '印象城'];
+
+/** 门店客单价（元）与会员复购率（%）, by city tier. */
+export function storeRepeat(seed = 11) {
+  const rnd = seeded(seed);
+  return TIERS.flatMap((t) =>
+    Array.from({ length: t.n }, (_, i) => {
+      const spend = Math.max(60, t.spend + normal(rnd) * t.spread);
+      return {
+        门店: `${PLACES[i % PLACES.length]}${Math.floor(i / PLACES.length) + 1}店`,
+        城市级别: t.tier,
+        客单价: Math.round(spend),
+        复购率: round(
+          Math.max(4, Math.min(58, t.base + (spend - t.spend) * 0.09 + 6 + normal(rnd) * 4.2)),
+        ),
+      };
+    }),
+  );
+}
+
+/** `n` orders: 停留时长（分钟）and 订单金额（元）, two channels (the 10,000-point scatter). */
+export function orderCloud(n = 10_000, seed = 5) {
+  const rnd = seeded(seed);
+  return Array.from({ length: n }, (_, i) => {
+    const app = i % 5 < 3;
+    const stay = Math.exp((app ? 2.1 : 1.6) + normal(rnd) * 0.55);
+    return {
+      渠道: app ? 'App' : '小程序',
+      停留时长: round(Math.min(45, stay), 2),
+      订单金额: round(Math.max(5, (app ? 90 : 60) + stay * 6.5 + normal(rnd) * 42), 1),
+    };
+  });
+}
+
+/** 投放渠道: 获客成本（元）、转化率（%）and 成交额（万元）. */
+export const AD_CHANNELS = [
+  { 渠道: '抖音', 类型: '短视频', 获客成本: 86, 转化率: 3.4, 成交额: 1860 },
+  { 渠道: '快手', 类型: '短视频', 获客成本: 62, 转化率: 2.7, 成交额: 740 },
+  { 渠道: '视频号', 类型: '短视频', 获客成本: 74, 转化率: 4.1, 成交额: 620 },
+  { 渠道: 'B站', 类型: '短视频', 获客成本: 118, 转化率: 2.2, 成交额: 310 },
+  { 渠道: '百度', 类型: '搜索', 获客成本: 132, 转化率: 5.2, 成交额: 1180 },
+  { 渠道: '360', 类型: '搜索', 获客成本: 96, 转化率: 4.4, 成交额: 260 },
+  { 渠道: '淘宝直通车', 类型: '搜索', 获客成本: 104, 转化率: 6.3, 成交额: 1520 },
+  { 渠道: '小红书', 类型: '社交', 获客成本: 92, 转化率: 5.6, 成交额: 980 },
+  { 渠道: '朋友圈', 类型: '社交', 获客成本: 146, 转化率: 3.1, 成交额: 690 },
+  { 渠道: '微博', 类型: '社交', 获客成本: 128, 转化率: 1.6, 成交额: 220 },
+  { 渠道: '知乎', 类型: '社交', 获客成本: 110, 转化率: 3.7, 成交额: 180 },
+];
+
+export const WEEK = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+
+/** 门店客流（人次）by weekday and hour, 10:00–21:00. */
+export function footfall(seed = 3) {
+  const rnd = seeded(seed);
+  return WEEK.flatMap((星期, d) =>
+    Array.from({ length: 12 }, (_, h) => {
+      const hour = h + 10;
+      const lunch = Math.exp(-((hour - 12.5) ** 2) / 3);
+      const night = Math.exp(-((hour - 19) ** 2) / 5);
+      const day = d >= 5 ? 1.55 : d === 4 ? 1.2 : 0.9;
+      const v = (60 + 120 * lunch + 210 * night + (d >= 5 ? 90 : 0)) * day * (0.86 + rnd() * 0.28);
+      return { 星期, 时段: `${hour}时`, 客流: Math.round(v) };
+    }),
+  );
+}
+
+/** 每日活跃用户 for one year: weekends, a summer and an autumn peak, a few days without data. */
+export function dailyActive(year = 2026, seed = 9) {
+  const rnd = seeded(seed);
+  const out: { 日期: string; 活跃用户: number }[] = [];
+  for (let i = 0; ; i++) {
+    const d = new Date(year, 0, 1 + i);
+    if (d.getFullYear() !== year) break;
+    if (i > 45 && i < 51) continue; // 春节停服维护
+    const wave =
+      1 + 0.35 * Math.sin((i / 365) * Math.PI * 2 - 1.2) + (i > 300 && i < 318 ? 0.7 : 0);
+    const weekend = d.getDay() % 6 === 0 ? 1.28 : 1;
+    const pad = (n: number) => String(n).padStart(2, '0');
+    out.push({
+      日期: `${year}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+      活跃用户: Math.round(5200 * wave * weekend * (0.72 + rnd() * 0.5)),
+    });
+  }
+  return out;
+}
+
+const normals = (rnd: () => number, n: number, mean: number, sd: number) =>
+  Array.from({ length: n }, () => round(Math.max(0.5, mean + normal(rnd) * sd)));
+
+/** 单店日销售额（万元）in seven cities: 60 raw values each, with a few outliers. */
+export function storeSales(seed = 21) {
+  const rnd = seeded(seed);
+  return (
+    [
+      ['上海', 12.4, 2.6],
+      ['北京', 11.6, 2.9],
+      ['深圳', 10.8, 2.1],
+      ['杭州', 8.9, 1.8],
+      ['成都', 7.6, 2.2],
+      ['武汉', 6.8, 1.4],
+      ['西安', 5.4, 1.5],
+    ] as const
+  ).map(([城市, mean, sd]) => {
+    const shift = 1 + (rnd() - 0.5) * 0.24;
+    return {
+      城市,
+      日销售额: [
+        ...normals(rnd, 58, mean * shift, sd),
+        round(mean * shift + sd * (3.4 + rnd())),
+        round(Math.max(0.5, mean * shift - sd * 3.2)),
+      ],
+    };
+  });
+}
+
+/** 订单客单价（元）: a long right tail. */
+export function orderValues(n = 1200, seed = 17) {
+  const rnd = seeded(seed);
+  const mu = 5 + (rnd() - 0.5) * 0.3;
+  return Array.from({ length: n }, () =>
+    Math.round(Math.min(620, Math.exp(mu + normal(rnd) * 0.42))),
+  );
+}
+
+/** 电商转化漏斗（人）. */
+export const SHOP_FUNNEL = [
+  { name: '访问商品页', value: 48200 },
+  { name: '加入购物车', value: 21700 },
+  { name: '提交订单', value: 12900 },
+  { name: '完成支付', value: 10350 },
+  { name: '30 天复购', value: 3420 },
+];
+/** A funnel with new rates: every stage stays below the one before it. */
+export const nextFunnel = (rows: typeof SHOP_FUNNEL) => {
+  let last = 0;
+  return rows.map((r, i) => {
+    last = i
+      ? Math.round(last * randomBetween(0.32, 0.86, 3))
+      : Math.round(randomBetween(38e3, 56e3));
+    return { ...r, value: last };
+  });
+};
+
+/** 净利润变动（万元）: last year to this year. */
+export const PROFIT_BRIDGE = [
+  { name: '2025 利润', value: 320, total: true },
+  { name: '销量增长', value: 148 },
+  { name: '提价', value: 62 },
+  { name: '原料成本', value: -74 },
+  { name: '人工', value: -38 },
+  { name: '营销投放', value: -56 },
+  { name: '汇兑', value: 21 },
+  { name: '税费', value: -33 },
+];
+
+/** 季度 KPI 完成度, each with its own unit. */
+export const KPI_ROWS = [
+  { name: '营收', note: '万元', value: 2710, target: 2500, ranges: [1800, 2400, 3000], unit: '万' },
+  { name: '毛利率', note: '综合', value: 41.6, target: 45, ranges: [30, 42, 55], unit: '%' },
+  {
+    name: '新增客户',
+    note: '企业客户',
+    value: 186,
+    target: 160,
+    ranges: [100, 150, 220],
+    unit: '家',
+  },
+  {
+    name: '客户满意度',
+    note: '满分 100',
+    value: 88,
+    target: 90,
+    ranges: [70, 85, 100],
+    unit: '分',
+  },
+  {
+    name: '交付准时率',
+    note: '近 90 天',
+    value: 93.5,
+    target: 95,
+    ranges: [80, 92, 100],
+    unit: '%',
+  },
+];
+/** New KPI values inside each row's scale. */
+export const nextKpis = (rows: typeof KPI_ROWS) =>
+  rows.map((r) => {
+    const end = r.ranges[r.ranges.length - 1]!;
+    const v = end * (0.55 + Math.random() * 0.42);
+    return { ...r, value: end > 200 ? Math.round(v) : round(v) };
+  });
+
+/** A seed for the next random data set. */
+export const nextSeed = () => Math.floor(Math.random() * 1e6) + 1;

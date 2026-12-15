@@ -4,6 +4,7 @@ import { Shuffle } from 'lucide-react';
 import { Button } from '../../components/button/button';
 import { ReplayButton } from '../../showcase/effects-kit';
 import {
+  AD_CHANNELS,
   CHANNEL_SHARE,
   CITY_SALES,
   GAUGE_BANDS,
@@ -16,21 +17,39 @@ import {
   CHANNEL_SERIES,
   DAILY,
   DAY_LABELS,
+  KPI_ROWS,
   Kpi,
   MARGIN,
   MONTHLY,
+  PROFIT_BRIDGE,
   PROFIT_SERIES,
   REGIONS,
+  SHOP_FUNNEL,
+  dailyActive,
+  footfall,
   jitter,
+  nextFunnel,
+  nextKpis,
+  nextSeed,
+  orderValues,
   randomBetween,
+  storeRepeat,
+  storeSales,
 } from '../../showcase/chart-kit';
 import { formatPercent } from '../core/format';
 import {
   AreaChart,
   BarChart,
+  BoxPlotChart,
+  BubbleChart,
+  BulletChart,
+  CalendarHeatmap,
   ComboChart,
   DonutChart,
+  FunnelChart,
   GaugeChart,
+  HeatmapChart,
+  HistogramChart,
   HorizontalBarChart,
   LineChart,
   LiquidFillChart,
@@ -38,10 +57,12 @@ import {
   PolarBarChart,
   RadarChart,
   RoseChart,
+  ScatterChart,
   SparkBar,
   Sparkline,
   StackedAreaChart,
   StackedBarChart,
+  WaterfallChart,
 } from '../index';
 
 const meta = {
@@ -51,7 +72,7 @@ const meta = {
     docs: {
       description: {
         component:
-          '十六种图表放在一张经营看板上：指标卡里的迷你趋势线和迷你柱状，折线、柱线组合、堆叠柱状、横向条形、面积、百分比堆叠面积和分组柱状；“占比与达成”一栏是环形、饼图、玫瑰图、雷达、极坐标柱状、仪表盘和水球图。用工具栏切换亮色/暗色；“随机更新数据”看所有图表从旧值平滑过渡到新值。',
+          '二十五种图表放在一张经营看板上：指标卡里的迷你趋势线和迷你柱状，折线、柱线组合、堆叠柱状、横向条形、面积、百分比堆叠面积和分组柱状；“占比与达成”一栏是环形、饼图、玫瑰图、雷达、极坐标柱状、仪表盘和水球图；“分布与流程”一栏是热力日历、散点、气泡、漏斗、瀑布、子弹、热力图、箱线和直方图。用工具栏切换亮色/暗色；“随机更新数据”看所有图表从旧值平滑过渡到新值。',
       },
     },
   },
@@ -82,6 +103,15 @@ const INITIAL = {
   orders: MONTHLY_ORDERS,
   done: 78.4,
   budget: 0.62,
+  daily365: dailyActive(),
+  stores: storeRepeat(),
+  ads: AD_CHANNELS,
+  funnel: SHOP_FUNNEL,
+  bridge: PROFIT_BRIDGE,
+  kpis: KPI_ROWS,
+  flow: footfall(),
+  sales: storeSales(),
+  orderValues: orderValues(),
 };
 
 function randomize(d: typeof INITIAL): typeof INITIAL {
@@ -107,6 +137,15 @@ function randomize(d: typeof INITIAL): typeof INITIAL {
     orders: jitter(d.orders, 0.25),
     done: randomBetween(40, 100),
     budget: randomBetween(0.15, 0.95, 2),
+    daily365: dailyActive(2026, nextSeed()),
+    stores: storeRepeat(nextSeed()),
+    ads: jitter(AD_CHANNELS, 0.24),
+    funnel: nextFunnel(d.funnel),
+    bridge: jitter(PROFIT_BRIDGE, 0.45),
+    kpis: nextKpis(d.kpis),
+    flow: footfall(nextSeed()),
+    sales: storeSales(nextSeed()),
+    orderValues: orderValues(1200, nextSeed()),
   };
 }
 
@@ -313,6 +352,95 @@ function Dashboard() {
           stacked
           playKey={playKey}
           height={280}
+        />
+      </div>
+      <h3 className="m-0 mt-[4px] text-[15px] font-[600]">分布与流程</h3>
+      <CalendarHeatmap
+        title="每日活跃用户"
+        description="2026 年"
+        data={d.daily365}
+        dateKey="日期"
+        valueKey="活跃用户"
+        year={2026}
+        thresholds={[3000, 5000, 7000, 9000]}
+        playKey={playKey}
+      />
+      <div className="grid grid-cols-1 gap-[16px] lg:grid-cols-2">
+        <ScatterChart
+          title="门店客单价与会员复购率"
+          data={d.stores}
+          x="客单价"
+          y="复购率"
+          groupKey="城市级别"
+          labelKey="门店"
+          xTitle="客单价（元）"
+          yTitle="复购率（%）"
+          trend="each"
+          playKey={playKey}
+          height={300}
+        />
+        <BubbleChart
+          title="投放渠道效率"
+          data={d.ads}
+          x="获客成本"
+          y="转化率"
+          size="成交额"
+          groupKey="类型"
+          labelKey="渠道"
+          xTitle="获客成本（元）"
+          yTitle="转化率（%）"
+          sizeTitle="成交额（万元）"
+          playKey={playKey}
+          height={300}
+        />
+      </div>
+      <div className="grid grid-cols-1 gap-[16px] md:grid-cols-2 xl:grid-cols-3">
+        <FunnelChart
+          title="购买转化漏斗"
+          description="近 30 天 · 人"
+          data={d.funnel}
+          playKey={playKey}
+          height={280}
+        />
+        <WaterfallChart
+          title="净利润变动"
+          description="万元"
+          data={d.bridge}
+          finalTotal="2026 利润"
+          playKey={playKey}
+          height={280}
+        />
+        <BulletChart title="季度 KPI 完成度" data={d.kpis} playKey={playKey} height={280} />
+        <HeatmapChart
+          title="门店客流 · 星期与时段"
+          description="人次"
+          data={d.flow}
+          x="时段"
+          y="星期"
+          valueKey="客流"
+          domain={[0, 600]}
+          playKey={playKey}
+          height={250}
+        />
+        <BoxPlotChart
+          title="门店日销售额分布"
+          description="万元"
+          data={d.sales}
+          x="城市"
+          series={[{ key: '日销售额' }]}
+          playKey={playKey}
+          height={250}
+        />
+        <HistogramChart
+          title="订单客单价分布"
+          data={d.orderValues}
+          valueName="客单价（元）"
+          countName="订单数"
+          bins={20}
+          density
+          reference="median"
+          playKey={playKey}
+          height={250}
         />
       </div>
     </div>
