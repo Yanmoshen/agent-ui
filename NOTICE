@@ -21,3 +21,16 @@ Changes made to the data: only the "strokes" and "medians" fields are kept; stro
 are rewritten with relative commands (the shapes are unchanged, which the build script
 checks); the characters are grouped by code point into 100 chunks. The script that does
 this is scripts/build-strokes.mjs.
+
+Map geodata (dist/charts/map/china.js and dist/charts/map/world.js)
+-------------------------------------------------------------------
+
+China provincial boundaries (`agent-ui/charts/map/china`) derive from cn-atlas
+(https://github.com/BarbarossaWang/cn-atlas, ISC license), which packages administrative
+boundary data from ruiduobao/shengshixian.com (2023 edition). Province arcs were merged
+and simplified topology-preservingly into a compact quantized TopoJSON via
+scripts/build-china-map.mjs.
+
+World country boundaries (`agent-ui/charts/map/world`) derive from world-atlas
+(https://github.com/topojson/world-atlas, ISC license), pre-built Natural Earth 110m
+quantized TopoJSON (public domain cartographic data).
