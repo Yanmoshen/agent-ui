@@ -379,12 +379,16 @@ import { worldMap } from 'agent-ui/charts/map/world';
 
 ## Data Display
 
-Ten tactile data-display components ship in the main `agent-ui` entry (Batch 6; Table, DataTable, Tree, Carousel, Image, Lightbox, Kanban, QRCode and Watermark follow in Batch 7):
+Twenty tactile data-display components ship in the main `agent-ui` entry (completing all 53 Phase 5 components: 33 charts + 20 data display):
 
 - `Avatar` & `AvatarGroup`: initials/icon fallback, optional gold-foil ring, corner badge slot, overlapping stack with `+N` gold counter and hover/focus tooltip.
 - `List`, `ListSection`, `ListItem` & `VirtualList`: structured lists with bordered kraft cards, sticky headers, skeleton/empty states, plus a windowed `VirtualList` (fixed or dynamic `ResizeObserver` heights, `scrollToIndex`, auto-fading gold scrollbar) for 10,000+ rows.
 - `Descriptions` & `Statistic`: responsive key-value grids with copyable cells and KPI metric displays with `Intl.NumberFormat`, muted wine/ink-green/gold trends, and off-screen-pausing rAF count-up.
 - `Timeline`, `Accordion`, `Collapsible` & `Countdown`: vertical (`left` / `right` / `alternate`) and horizontal timelines with off-screen-pausing pending pulse, single/multiple keyboard-navigable accordions, lightweight disclosure blocks, and plain/gold-tile countdowns that pause completely when off screen, paused, or finished.
+- `Table` & `DataTable`: tactile table primitives (`default | striped | bordered`, `dense`, `stickyHeader`, gold hover highlight, auto-fading scrollbar) and a typed `DataTable` with asc/desc/none sorting, global & per-column filtering, single/multi selection with indeterminate header checkbox, pagination, column visibility toggle, expandable rows, and `virtualized` windowing for 5,000+ rows with 0 long tasks.
+- `Tree`: hierarchical tree view with full WAI-ARIA keyboard navigation, cascade tri-state checkboxes, search with match highlighting & ancestor auto-expand, and flattened windowing for 1,000+ nodes.
+- `Carousel`, `Image` & `Lightbox`: compositor-only slide/fade carousel with pointer swipe (`user-select: none`) and hover/focus/off-screen/reduced-motion autoplay pause; lazy-loaded `Image` with off-screen-pausing skeleton, fade-in reveal, fallback, hover zoom, and integrated fullscreen `Lightbox` (portal, focus trap, transform-only wheel/button zoom, drag pan, 90° rotation, thumbnail strip, keyboard shortcuts).
+- `Kanban`, `HoverCard`, `QRCode` & `Watermark`: pointer drag-and-drop & keyboard-accessible Kanban board with WIP limits and kraft accent-strip cards; warm kraft `HoverCard` with gold top hairline and configurable open/close delays; pure TypeScript UTF-8 / Chinese ISO/IEC 18004 `QRCode` (SVG & Canvas, L/M/Q/H EC, square/rounded/dots, gold-foil gradient, logo slot, expired/loading overlays, zero deps/network); and offscreen-canvas tiled `Watermark` with light/dark adaptation and zero-rAF `MutationObserver` anti-tamper guard.
 
 ## Development
 
