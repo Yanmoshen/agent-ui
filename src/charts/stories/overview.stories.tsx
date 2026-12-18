@@ -6,6 +6,8 @@ import { ReplayButton } from '../../showcase/effects-kit';
 import {
   AD_CHANNELS,
   CHANNEL_SHARE,
+  CHINA_HUB_MARKERS,
+  CHINA_HUB_ROUTES,
   CITY_SALES,
   GAUGE_BANDS,
   MONTHLY_ORDERS,
@@ -27,6 +29,7 @@ import {
   SHOP_FUNNEL,
   budgetFlow,
   characterNetwork,
+  chinaProvinceSales,
   dailyActive,
   footfall,
   hotWords,
@@ -42,8 +45,12 @@ import {
   stockCandles,
   storeRepeat,
   storeSales,
+  worldRevenue,
 } from '../../showcase/chart-kit';
 import { formatPercent } from '../core/format';
+import { MapChart } from '../map';
+import { chinaMap } from '../map/china';
+import { worldMap } from '../map/world';
 import {
   AreaChart,
   BarChart,
@@ -86,7 +93,7 @@ const meta = {
     docs: {
       description: {
         component:
-          '三十二种图表放在一张经营看板上：指标卡里的迷你趋势线和迷你柱状，折线、柱线组合、堆叠柱状、横向条形、面积、百分比堆叠面积和分组柱状；“占比与达成”一栏是环形、饼图、玫瑰图、雷达、极坐标柱状、仪表盘和水球图；“分布与流程”一栏是热力日历、散点、气泡、漏斗、瀑布、子弹、热力图、箱线和直方图；“复杂与层级”一栏是甘特、K 线、桑基、矩形树图、旭日、关系网络和词云。用工具栏切换亮色/暗色；“随机更新数据”看所有图表从旧值平滑过渡到新值。',
+          '三十三种图表放在一张经营看板上：指标卡里的迷你趋势线和迷你柱状，折线、柱线组合、堆叠柱状、横向条形、面积、百分比堆叠面积和分组柱状；“占比与达成”一栏是环形、饼图、玫瑰图、雷达、极坐标柱状、仪表盘和水球图；“分布与流程”一栏是热力日历、散点、气泡、漏斗、瀑布、子弹、热力图、箱线和直方图；“复杂与层级”一栏是甘特、K 线、桑基、矩形树图、旭日、关系网络和词云；“地理分布”一栏是中国省级与世界国家级地图图表。用工具栏切换亮色/暗色；“随机更新数据”看所有图表从旧值平滑过渡到新值。',
       },
     },
   },
@@ -133,6 +140,8 @@ const INITIAL = {
   orgTree: orgStructure(),
   network: characterNetwork(),
   words: hotWords(),
+  chinaSales: chinaProvinceSales(),
+  worldRev: worldRevenue(),
 };
 
 function randomize(d: typeof INITIAL): typeof INITIAL {
@@ -174,6 +183,8 @@ function randomize(d: typeof INITIAL): typeof INITIAL {
     orgTree: orgStructure(nextSeed()),
     network: characterNetwork(nextSeed()),
     words: hotWords(nextSeed()),
+    chinaSales: chinaProvinceSales(nextSeed()),
+    worldRev: worldRevenue(nextSeed()),
   };
 }
 
@@ -521,6 +532,33 @@ function Dashboard() {
           data={d.words}
           playKey={playKey}
           height={330}
+        />
+      </div>
+      <h3 className="m-0 mt-[4px] text-[15px] font-[600]">地理分布</h3>
+      <div className="grid grid-cols-1 gap-[16px] lg:grid-cols-2">
+        <MapChart
+          title="全国各省年度销售额与枢纽网络"
+          description="万元 · 中国省级地图"
+          map={chinaMap}
+          data={d.chinaSales}
+          valueName="销售额"
+          valueFormat={{ suffix: ' 万' }}
+          domain={[0, 2200]}
+          markers={CHINA_HUB_MARKERS}
+          routes={CHINA_HUB_ROUTES}
+          playKey={playKey}
+          height={360}
+        />
+        <MapChart
+          title="全球区域业务营收分布"
+          description="万美元 · 世界地图"
+          map={worldMap}
+          data={d.worldRev}
+          valueName="营收"
+          valueFormat={{ prefix: '$', suffix: ' 万' }}
+          domain={[0, 5500]}
+          playKey={playKey}
+          height={360}
         />
       </div>
     </div>

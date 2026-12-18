@@ -358,6 +358,25 @@ import { CandlestickChart, GanttChart, NetworkGraph, SankeyChart, SunburstChart,
 <TreemapChart data={revenueTree} />
 ```
 
+Map chart (`MapChart`) ships as its own tree-shakeable entry (`agent-ui/charts/map`), with China
+provincial boundaries (`agent-ui/charts/map/china`, all 34 provincial divisions + South China Sea
+inset) and World country boundaries (`agent-ui/charts/map/world`, 177 Natural Earth 110m countries
+with built-in Chinese country names and ISO code aliases) in separate sub-entries so apps only
+bundle the geodata they import (zero runtime network fetches; custom GeoJSON/TopoJSON is also
+supported via the `map` prop). Supports sequential gold choropleth tweening, scatter/bubble
+`markers` with optional off-screen-pausing pulse rings, curved hub `routes` with draw-in entrance,
+wheel zoom and drag pan on a GPU-composited stage, click-to-select regions, and a continuous
+colour-bar legend.
+
+```tsx
+import { MapChart } from 'agent-ui/charts/map';
+import { chinaMap } from 'agent-ui/charts/map/china';
+import { worldMap } from 'agent-ui/charts/map/world';
+
+<MapChart title="全国各省销售额" map={chinaMap} data={[{ name: '广东', value: 1860 }]} />
+<MapChart title="全球营收分布" map={worldMap} data={[{ id: 'CN', value: 4820 }, { id: 'US', value: 4360 }]} />
+```
+
 ## Development
 
 ```bash
@@ -366,7 +385,7 @@ pnpm storybook        # http://localhost:6006 — light/dark switch in the toolb
 pnpm test             # Vitest + Testing Library (jsdom)
 pnpm lint             # ESLint + Prettier check
 pnpm typecheck
-pnpm build            # dist/index.js, dist/effects/index.js, dist/charts/index.js, dist/effects/strokes/, dist/*.d.ts, dist/agent-ui.css, dist/theme.css
+pnpm build            # dist/index.js, dist/effects/index.js, dist/charts/index.js, dist/charts/map/{index,china,world}.js, dist/effects/strokes/, dist/*.d.ts, dist/agent-ui.css, dist/theme.css
 pnpm build-storybook  # static Storybook in storybook-static/
 node scripts/perf-effects.mjs --prefix effects-text- --out .perf/report.md  # effect perf (CDP, 4× CPU; entrances: --prefix effects-entrance-, strokes: --prefix effects-stroke-, pointer: --prefix effects-pointer-, hover: --prefix effects-hover-, pointer-following hover: --prefix effects-hoverpointer-, backgrounds and scroll: --prefix effects-background- / effects-scroll-, charts: --prefix charts-)
 ```

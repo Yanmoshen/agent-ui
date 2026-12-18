@@ -11,6 +11,7 @@ import type { GanttTask } from '../charts/core/gantt';
 import type { HierarchyDatum } from '../charts/core/hierarchy';
 import type { NetworkData } from '../charts/core/network';
 import type { SankeyData } from '../charts/core/sankey';
+import type { MapDatum, MapMarker, MapRoute } from '../charts/map';
 import { Button } from '../components/button/button';
 import { ReplayButton } from './effects-kit';
 import { Stage } from './story-kit';
@@ -1065,3 +1066,211 @@ export function largeWordCloud(count = 200, seed = 73): WordInput[] {
   }
   return out;
 }
+
+/* ---------- batch 5: MapChart sample datasets ---------- */
+
+const BASE_CHINA_SALES: readonly (readonly [string, number])[] = [
+  ['广东', 1860],
+  ['江苏', 1640],
+  ['浙江', 1520],
+  ['上海', 1480],
+  ['北京', 1410],
+  ['山东', 1180],
+  ['四川', 1050],
+  ['福建', 960],
+  ['湖北', 910],
+  ['河南', 870],
+  ['湖南', 820],
+  ['安徽', 760],
+  ['重庆', 720],
+  ['河北', 690],
+  ['陕西', 640],
+  ['天津', 610],
+  ['辽宁', 580],
+  ['江西', 540],
+  ['广西', 490],
+  ['云南', 460],
+  ['山西', 430],
+  ['贵州', 410],
+  ['黑龙江', 380],
+  ['吉林', 350],
+  ['内蒙古', 340],
+  ['新疆', 310],
+  ['甘肃', 270],
+  ['海南', 260],
+  ['宁夏', 190],
+  ['青海', 145],
+  ['西藏', 110],
+  ['香港', 780],
+  ['台湾', 690],
+  ['澳门', 240],
+];
+
+/** 各省年度销售额（万元）for China MapChart Playground & Overview. */
+export function chinaProvinceSales(seed = 1): MapDatum[] {
+  const rnd = seeded(seed);
+  return BASE_CHINA_SALES.map(([name, value]) => ({
+    name,
+    value: seed === 1 ? value : Math.max(60, Math.round(value * (0.62 + rnd() * 0.72))),
+  }));
+}
+
+const BASE_WORLD_REVENUE: readonly (readonly [string, number])[] = [
+  ['CN', 4820],
+  ['US', 4360],
+  ['JP', 2140],
+  ['DE', 1980],
+  ['GB', 1760],
+  ['FR', 1520],
+  ['KR', 1460],
+  ['AU', 1240],
+  ['CA', 1180],
+  ['IN', 1120],
+  ['NL', 980],
+  ['CH', 920],
+  ['IT', 890],
+  ['ES', 840],
+  ['BR', 790],
+  ['MX', 680],
+  ['AE', 640],
+  ['ID', 610],
+  ['TH', 560],
+  ['MY', 520],
+  ['VN', 490],
+  ['SE', 470],
+  ['PL', 450],
+  ['SA', 440],
+  ['TR', 410],
+  ['BE', 380],
+  ['AT', 360],
+  ['NO', 340],
+  ['NZ', 310],
+  ['IE', 295],
+  ['ZA', 270],
+  ['CL', 245],
+  ['AR', 230],
+  ['PH', 220],
+  ['EG', 195],
+  ['CO', 180],
+  ['KZ', 165],
+  ['PT', 160],
+  ['FI', 155],
+  ['DK', 150],
+  ['CZ', 140],
+  ['GR', 125],
+  ['RU', 510],
+];
+
+/** 全球区域年度营收（万美元）for World MapChart story. */
+export function worldRevenue(seed = 1): MapDatum[] {
+  const rnd = seeded(seed);
+  return BASE_WORLD_REVENUE.map(([id, value]) => ({
+    id,
+    value: seed === 1 ? value : Math.max(80, Math.round(value * (0.65 + rnd() * 0.7))),
+  }));
+}
+
+/** 中国主要枢纽城市标记点（物流/航线网络）。 */
+export const CHINA_HUB_MARKERS: readonly MapMarker[] = [
+  { id: 'sh', name: '上海', coordinates: [121.47, 31.23], value: 980, group: '核心枢纽' },
+  { id: 'bj', name: '北京', coordinates: [116.4, 39.9], value: 910, group: '核心枢纽' },
+  { id: 'sz', name: '深圳', coordinates: [114.06, 22.54], value: 860, group: '核心枢纽' },
+  { id: 'cd', name: '成都', coordinates: [104.07, 30.67], value: 640, group: '区域枢纽' },
+  { id: 'wh', name: '武汉', coordinates: [114.3, 30.6], value: 580, group: '区域枢纽' },
+  { id: 'xa', name: '西安', coordinates: [108.94, 34.26], value: 520, group: '区域枢纽' },
+  { id: 'sy', name: '沈阳', coordinates: [123.43, 41.8], value: 410, group: '区域枢纽' },
+  { id: 'km', name: '昆明', coordinates: [102.83, 24.88], value: 360, group: '节点城市' },
+  { id: 'ur', name: '乌鲁木齐', coordinates: [87.62, 43.82], value: 290, group: '节点城市' },
+];
+
+/** 中国核心物流/航线连接弧线。 */
+export const CHINA_HUB_ROUTES: readonly MapRoute[] = [
+  {
+    id: 'sh-bj',
+    from: [121.47, 31.23],
+    to: [116.4, 39.9],
+    fromName: '上海',
+    toName: '北京',
+    value: 92,
+  },
+  {
+    id: 'sh-sz',
+    from: [121.47, 31.23],
+    to: [114.06, 22.54],
+    fromName: '上海',
+    toName: '深圳',
+    value: 88,
+  },
+  {
+    id: 'bj-sz',
+    from: [116.4, 39.9],
+    to: [114.06, 22.54],
+    fromName: '北京',
+    toName: '深圳',
+    value: 82,
+  },
+  {
+    id: 'sh-cd',
+    from: [121.47, 31.23],
+    to: [104.07, 30.67],
+    fromName: '上海',
+    toName: '成都',
+    value: 74,
+  },
+  {
+    id: 'bj-cd',
+    from: [116.4, 39.9],
+    to: [104.07, 30.67],
+    fromName: '北京',
+    toName: '成都',
+    value: 68,
+  },
+  {
+    id: 'sz-cd',
+    from: [114.06, 22.54],
+    to: [104.07, 30.67],
+    fromName: '深圳',
+    toName: '成都',
+    value: 64,
+  },
+  {
+    id: 'sh-wh',
+    from: [121.47, 31.23],
+    to: [114.3, 30.6],
+    fromName: '上海',
+    toName: '武汉',
+    value: 70,
+  },
+  {
+    id: 'bj-xa',
+    from: [116.4, 39.9],
+    to: [108.94, 34.26],
+    fromName: '北京',
+    toName: '西安',
+    value: 58,
+  },
+  {
+    id: 'bj-sy',
+    from: [116.4, 39.9],
+    to: [123.43, 41.8],
+    fromName: '北京',
+    toName: '沈阳',
+    value: 54,
+  },
+  {
+    id: 'cd-km',
+    from: [104.07, 30.67],
+    to: [102.83, 24.88],
+    fromName: '成都',
+    toName: '昆明',
+    value: 46,
+  },
+  {
+    id: 'xa-ur',
+    from: [108.94, 34.26],
+    to: [87.62, 43.82],
+    fromName: '西安',
+    toName: '乌鲁木齐',
+    value: 42,
+  },
+];
