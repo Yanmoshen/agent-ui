@@ -25,14 +25,21 @@ import {
   PROFIT_SERIES,
   REGIONS,
   SHOP_FUNNEL,
+  budgetFlow,
+  characterNetwork,
   dailyActive,
   footfall,
+  hotWords,
   jitter,
   nextFunnel,
   nextKpis,
   nextSeed,
   orderValues,
+  orgStructure,
+  productRevenue,
+  projectSchedule,
   randomBetween,
+  stockCandles,
   storeRepeat,
   storeSales,
 } from '../../showcase/chart-kit';
@@ -44,25 +51,32 @@ import {
   BubbleChart,
   BulletChart,
   CalendarHeatmap,
+  CandlestickChart,
   ComboChart,
   DonutChart,
   FunnelChart,
+  GanttChart,
   GaugeChart,
   HeatmapChart,
   HistogramChart,
   HorizontalBarChart,
   LineChart,
   LiquidFillChart,
+  NetworkGraph,
   PieChart,
   PolarBarChart,
   RadarChart,
   RoseChart,
+  SankeyChart,
   ScatterChart,
   SparkBar,
   Sparkline,
   StackedAreaChart,
   StackedBarChart,
+  SunburstChart,
+  TreemapChart,
   WaterfallChart,
+  WordCloud,
 } from '../index';
 
 const meta = {
@@ -72,7 +86,7 @@ const meta = {
     docs: {
       description: {
         component:
-          '二十五种图表放在一张经营看板上：指标卡里的迷你趋势线和迷你柱状，折线、柱线组合、堆叠柱状、横向条形、面积、百分比堆叠面积和分组柱状；“占比与达成”一栏是环形、饼图、玫瑰图、雷达、极坐标柱状、仪表盘和水球图；“分布与流程”一栏是热力日历、散点、气泡、漏斗、瀑布、子弹、热力图、箱线和直方图。用工具栏切换亮色/暗色；“随机更新数据”看所有图表从旧值平滑过渡到新值。',
+          '三十二种图表放在一张经营看板上：指标卡里的迷你趋势线和迷你柱状，折线、柱线组合、堆叠柱状、横向条形、面积、百分比堆叠面积和分组柱状；“占比与达成”一栏是环形、饼图、玫瑰图、雷达、极坐标柱状、仪表盘和水球图；“分布与流程”一栏是热力日历、散点、气泡、漏斗、瀑布、子弹、热力图、箱线和直方图；“复杂与层级”一栏是甘特、K 线、桑基、矩形树图、旭日、关系网络和词云。用工具栏切换亮色/暗色；“随机更新数据”看所有图表从旧值平滑过渡到新值。',
       },
     },
   },
@@ -112,6 +126,13 @@ const INITIAL = {
   flow: footfall(),
   sales: storeSales(),
   orderValues: orderValues(),
+  schedule: projectSchedule(),
+  candles: stockCandles(56, 11),
+  budgetSankey: budgetFlow(),
+  revenueTree: productRevenue(),
+  orgTree: orgStructure(),
+  network: characterNetwork(),
+  words: hotWords(),
 };
 
 function randomize(d: typeof INITIAL): typeof INITIAL {
@@ -146,6 +167,13 @@ function randomize(d: typeof INITIAL): typeof INITIAL {
     flow: footfall(nextSeed()),
     sales: storeSales(nextSeed()),
     orderValues: orderValues(1200, nextSeed()),
+    schedule: projectSchedule(nextSeed()),
+    candles: stockCandles(56, nextSeed()),
+    budgetSankey: budgetFlow(nextSeed()),
+    revenueTree: productRevenue(nextSeed()),
+    orgTree: orgStructure(nextSeed()),
+    network: characterNetwork(nextSeed()),
+    words: hotWords(nextSeed()),
   };
 }
 
@@ -441,6 +469,58 @@ function Dashboard() {
           reference="median"
           playKey={playKey}
           height={250}
+        />
+      </div>
+      <h3 className="m-0 mt-[4px] text-[15px] font-[600]">复杂与层级</h3>
+      <GanttChart
+        title="v2.4 版本项目排期"
+        description="2026 春季迭代"
+        data={d.schedule}
+        today="2026-04-12"
+        playKey={playKey}
+      />
+      <div className="grid grid-cols-1 gap-[16px] lg:grid-cols-2">
+        <CandlestickChart
+          title="金箔科技 · 日 K 线"
+          description="元 / 股"
+          data={d.candles}
+          playKey={playKey}
+          height={310}
+        />
+        <SankeyChart
+          title="年度营收与预算流向"
+          description="万元"
+          data={d.budgetSankey}
+          playKey={playKey}
+          height={310}
+        />
+        <TreemapChart
+          title="产品线年度收入构成"
+          description="万元"
+          data={d.revenueTree}
+          playKey={playKey}
+          height={310}
+        />
+        <SunburstChart
+          title="组织与部门人员构成"
+          description="人"
+          data={d.orgTree}
+          playKey={playKey}
+          height={310}
+        />
+        <NetworkGraph
+          title="项目核心协作关系网络"
+          description="20 人 · 39 条协作"
+          data={d.network}
+          playKey={playKey}
+          height={330}
+        />
+        <WordCloud
+          title="行业年度技术热词"
+          description="讨论热度指数"
+          data={d.words}
+          playKey={playKey}
+          height={330}
         />
       </div>
     </div>

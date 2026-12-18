@@ -278,8 +278,9 @@ ships in `dist/effects/strokes/ARPHICPL.TXT`).
 
 ## Charts
 
-Charts ship as a third entry, `agent-ui/charts`, built on SVG and four D3 modules
-(`d3-scale`, `d3-shape`, `d3-array`, `d3-quadtree`). Their styles are in `agent-ui/styles.css` and
+Charts ship as a third entry, `agent-ui/charts`, built on SVG, Canvas overlays and seven
+D3 modules (`d3-scale`, `d3-shape`, `d3-array`, `d3-quadtree`, `d3-sankey`, `d3-hierarchy`,
+`d3-force`). Their styles are in `agent-ui/styles.css` and
 `agent-ui/theme.css`; colours come from `--aui-chart-1` … `--aui-chart-7` and follow the
 light and dark themes.
 
@@ -336,6 +337,25 @@ import { CalendarHeatmap, FunnelChart, ScatterChart } from 'agent-ui/charts';
 <ScatterChart data={stores} x="spend" y="repeat" groupKey="tier" labelKey="store" trend brush />
 <CalendarHeatmap data={[{ date: '2026-03-05', value: 5200 }]} year={2026} />
 <FunnelChart data={[{ name: '访问', value: 48200 }, { name: '下单', value: 12900 }]} />
+```
+
+Seven complex and hierarchical charts: `GanttChart` (grouped tasks, gold-foil progress fill,
+curved dependency arrows, diamond milestones, today line, Chinese 日/周/月 zoom and horizontal
+scroll), `CandlestickChart` (OHLC candles, Chinese 红涨绿跌 muted palette by default, volume
+bars, MA5/10/20 lines, crosshair tooltip, wheel zoom and drag pan; 2,000 candles stay smooth),
+`SankeyChart` (`d3-sankey`, source-to-target gradient links, full upstream/downstream path
+highlight on hover), `TreemapChart` (`d3-hierarchy` squarify, nested headers, animated drill-down
+and breadcrumb), `SunburstChart` (`d3-hierarchy` partition, click-to-zoom arc tween, centre
+level readout), `NetworkGraph` (`d3-force`, drag nodes, zoom/pan, neighbour highlight; ticks run
+in chunks and stop on cooldown and off screen) and `WordCloud` (horizontal + optional vertical
+Chinese words, gold foil for top words, chunked non-blocking layout).
+
+```tsx
+import { CandlestickChart, GanttChart, NetworkGraph, SankeyChart, SunburstChart, TreemapChart, WordCloud } from 'agent-ui/charts';
+
+<GanttChart data={tasks} zoom="week" />
+<CandlestickChart data={ohlcv} ma={[5, 10, 20]} />
+<TreemapChart data={revenueTree} />
 ```
 
 ## Development

@@ -6,6 +6,11 @@
  */
 import { Shuffle } from 'lucide-react';
 import * as React from 'react';
+import type { WordInput } from '../charts/core/cloud';
+import type { GanttTask } from '../charts/core/gantt';
+import type { HierarchyDatum } from '../charts/core/hierarchy';
+import type { NetworkData } from '../charts/core/network';
+import type { SankeyData } from '../charts/core/sankey';
 import { Button } from '../components/button/button';
 import { ReplayButton } from './effects-kit';
 import { Stage } from './story-kit';
@@ -495,3 +500,568 @@ export const nextKpis = (rows: typeof KPI_ROWS) =>
 
 /** A seed for the next random data set. */
 export const nextSeed = () => Math.floor(Math.random() * 1e6) + 1;
+
+/* ---------- phase 5 · batch 4: complex charts ---------- */
+
+const pad2 = (n: number) => String(n).padStart(2, '0');
+const fmtIso = (d: Date) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+
+/** 项目排期（甘特图）: three groups, progress, curved dependencies and two milestones. */
+export function projectSchedule(seed = 1): GanttTask[] {
+  const rnd = seeded(seed);
+  const shift = (iso: string, delta: number) => {
+    const [y, m, d] = iso.split('-').map(Number);
+    return fmtIso(new Date(y!, m! - 1, d! + delta));
+  };
+  const d1 = seed === 1 ? 0 : Math.round((rnd() - 0.5) * 6);
+  const d2 = seed === 1 ? 0 : Math.round((rnd() - 0.5) * 6);
+  const p = (base: number) =>
+    seed === 1 ? base : Math.max(0.05, Math.min(1, round(base + (rnd() - 0.5) * 0.35, 2)));
+  return [
+    {
+      id: 'req',
+      name: '需求调研与指标梳理',
+      group: '产品与设计',
+      start: shift('2026-03-02', d1),
+      end: shift('2026-03-14', d1),
+      progress: 1,
+    },
+    {
+      id: 'ux',
+      name: '交互原型与视觉定稿',
+      group: '产品与设计',
+      start: shift('2026-03-11', d1),
+      end: shift('2026-03-25', d1),
+      progress: 1,
+      dependencies: ['req'],
+    },
+    {
+      id: 'm1',
+      name: '方案评审通过',
+      group: '产品与设计',
+      start: shift('2026-03-26', d1),
+      milestone: true,
+      dependencies: ['ux'],
+      note: '核心干系人签字',
+    },
+    {
+      id: 'api',
+      name: '数据接口与权限模型',
+      group: '研发与联调',
+      start: shift('2026-03-27', d1),
+      end: shift('2026-04-14', d2),
+      progress: p(0.86),
+      dependencies: ['m1'],
+    },
+    {
+      id: 'ui',
+      name: '可视化组件与交互开发',
+      group: '研发与联调',
+      start: shift('2026-03-29', d1),
+      end: shift('2026-04-20', d2),
+      progress: p(0.72),
+      dependencies: ['m1'],
+    },
+    {
+      id: 'int',
+      name: '前后端联调与性能优化',
+      group: '研发与联调',
+      start: shift('2026-04-15', d2),
+      end: shift('2026-04-28', d2),
+      progress: p(0.38),
+      dependencies: ['api', 'ui'],
+    },
+    {
+      id: 'qa',
+      name: '全链路测试与压测',
+      group: '测试与上线',
+      start: shift('2026-04-25', d2),
+      end: shift('2026-05-08', d2),
+      progress: p(0.18),
+      dependencies: ['int'],
+    },
+    {
+      id: 'gray',
+      name: '灰度放量与监控回归',
+      group: '测试与上线',
+      start: shift('2026-05-06', d2),
+      end: shift('2026-05-15', d2),
+      progress: p(0.05),
+      dependencies: ['qa'],
+    },
+    {
+      id: 'm2',
+      name: '正式发版上线',
+      group: '测试与上线',
+      start: shift('2026-05-18', d2),
+      milestone: true,
+      dependencies: ['gray'],
+      note: 'v2.4 全量发布',
+    },
+  ];
+}
+
+/** 股票日线（K 线图）: trading-day OHLCV random walk (skips weekends). */
+export function stockCandles(count = 56, seed = 11) {
+  const rnd = seeded(seed);
+  const rows: {
+    date: string;
+    open: number;
+    high: number;
+    low: number;
+    close: number;
+    volume: number;
+  }[] = [];
+  let price = 68 + (rnd() - 0.5) * 14;
+  // Walk backwards from 2026-12-18 to collect `count` weekdays
+  const dates: Date[] = [];
+  for (
+    let d = new Date(2026, 11, 18);
+    dates.length < count;
+    d = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1)
+  ) {
+    const wd = d.getDay();
+    if (wd !== 0 && wd !== 6) dates.push(d);
+  }
+  dates.reverse();
+
+  for (let i = 0; i < dates.length; i++) {
+    const open = round(price * (1 + (rnd() - 0.5) * 0.012), 2);
+    const drift = (rnd() - 0.485) * 0.042 + Math.sin(i / 18) * 0.004;
+    const close = Math.max(8, round(open * (1 + drift), 2));
+    const spread = Math.abs(close - open) + open * (0.004 + rnd() * 0.018);
+    const high = round(Math.max(open, close) + spread * (0.3 + rnd() * 0.7), 2);
+    const low = Math.max(4, round(Math.min(open, close) - spread * (0.3 + rnd() * 0.7), 2));
+    const move = Math.abs(close - open) / Math.max(1, open);
+    const volume = Math.round((120_000 + move * 4_800_000) * (0.6 + rnd() * 0.85));
+    rows.push({ date: fmtIso(dates[i]!), open, high, low, close, volume });
+    price = close;
+  }
+  return rows;
+}
+
+/** 预算流向（桑基图）: revenue sources → departmental budgets → cost breakdown (万元). */
+export function budgetFlow(seed = 1): SankeyData {
+  const rnd = seeded(seed);
+  const v = (base: number) =>
+    seed === 1 ? base : Math.max(20, Math.round(base * (0.72 + rnd() * 0.56)));
+  const nodes = [
+    { id: 'sales', name: '产品销售', category: '收入来源' },
+    { id: 'cloud', name: '云订阅', category: '收入来源' },
+    { id: 'ent', name: '企业服务', category: '收入来源' },
+    { id: 'rd', name: '研发中心', category: '部门分配' },
+    { id: 'mkt', name: '市场增长', category: '部门分配' },
+    { id: 'ops', name: '交付与运营', category: '部门分配' },
+    { id: 'profit', name: '经营结余', category: '留存利润' },
+    { id: 'infra', name: '算力与基建', category: '支出明细' },
+    { id: 'staff', name: '核心人力', category: '支出明细' },
+    { id: 'ads', name: '品牌与投放', category: '支出明细' },
+    { id: 'support', name: '客户成功', category: '支出明细' },
+    { id: 'reserve', name: '战略储备', category: '留存利润' },
+  ];
+  const links = [
+    { source: 'sales', target: 'rd', value: v(420) },
+    { source: 'sales', target: 'mkt', value: v(260) },
+    { source: 'sales', target: 'ops', value: v(180) },
+    { source: 'sales', target: 'profit', value: v(160) },
+    { source: 'cloud', target: 'rd', value: v(310) },
+    { source: 'cloud', target: 'ops', value: v(140) },
+    { source: 'cloud', target: 'profit', value: v(190) },
+    { source: 'ent', target: 'ops', value: v(150) },
+    { source: 'ent', target: 'mkt', value: v(90) },
+    { source: 'ent', target: 'profit', value: v(85) },
+    { source: 'rd', target: 'staff', value: v(460) },
+    { source: 'rd', target: 'infra', value: v(270) },
+    { source: 'mkt', target: 'ads', value: v(265) },
+    { source: 'mkt', target: 'staff', value: v(85) },
+    { source: 'ops', target: 'support', value: v(280) },
+    { source: 'ops', target: 'infra', value: v(190) },
+    { source: 'profit', target: 'reserve', value: v(435) },
+  ];
+  return { nodes, links };
+}
+
+function jitterTree(node: HierarchyDatum, rnd: () => number): HierarchyDatum {
+  if (node.children?.length) {
+    return { ...node, children: node.children.map((c) => jitterTree(c, rnd)) };
+  }
+  const base = node.value ?? 10;
+  return { ...node, value: Math.max(10, Math.round(base * (0.68 + rnd() * 0.64))) };
+}
+
+/** 产品线收入（矩形树图，万元）: 3-level nested hierarchy for drill-down. */
+export function productRevenue(seed = 1): HierarchyDatum {
+  const base: HierarchyDatum = {
+    name: '全部产品线',
+    children: [
+      {
+        name: '智能终端',
+        children: [
+          {
+            name: '旗舰系列',
+            children: [
+              { name: 'Pro 旗舰版', value: 1420 },
+              { name: 'Ultra 典藏版', value: 960 },
+              { name: '标准版', value: 740 },
+            ],
+          },
+          {
+            name: '穿戴与音频',
+            children: [
+              { name: '智能手表', value: 520 },
+              { name: '降噪耳机', value: 410 },
+              { name: '智能眼镜', value: 185 },
+            ],
+          },
+        ],
+      },
+      {
+        name: '云与软件',
+        children: [
+          {
+            name: '企业套件',
+            children: [
+              { name: '协作文档', value: 680 },
+              { name: '数据看板', value: 590 },
+              { name: '流程自动化', value: 360 },
+            ],
+          },
+          {
+            name: 'AI 平台',
+            children: [
+              { name: '模型推理', value: 780 },
+              { name: '知识库检索', value: 440 },
+            ],
+          },
+        ],
+      },
+      {
+        name: '生态配件',
+        children: [
+          { name: '磁吸快充', value: 310 },
+          { name: '保护壳与表带', value: 245 },
+          { name: '桌面扩展坞', value: 195 },
+        ],
+      },
+      {
+        name: '政企定制',
+        children: [
+          { name: '私有化部署', value: 540 },
+          { name: '驻场运维', value: 260 },
+          { name: '合规审计', value: 170 },
+        ],
+      },
+    ],
+  };
+  return seed === 1 ? base : jitterTree(base, seeded(seed));
+}
+
+/** 组织/部门构成（旭日图，人数）: 3-level org hierarchy for ring zoom. */
+export function orgStructure(seed = 1): HierarchyDatum {
+  const base: HierarchyDatum = {
+    name: '总公司',
+    children: [
+      {
+        name: '研发中心',
+        children: [
+          {
+            name: '基础架构',
+            children: [
+              { name: '云原生', value: 46 },
+              { name: '数据平台', value: 38 },
+              { name: '安全合规', value: 24 },
+            ],
+          },
+          {
+            name: '应用研发',
+            children: [
+              { name: '前端工程', value: 52 },
+              { name: '客户端', value: 44 },
+              { name: '后端服务', value: 68 },
+            ],
+          },
+          {
+            name: '算法与 AI',
+            children: [
+              { name: '模型训练', value: 34 },
+              { name: '评测对齐', value: 22 },
+            ],
+          },
+        ],
+      },
+      {
+        name: '商业化',
+        children: [
+          {
+            name: '大客户销售',
+            children: [
+              { name: '华东区', value: 36 },
+              { name: '华北区', value: 28 },
+              { name: '华南区', value: 26 },
+            ],
+          },
+          {
+            name: '市场增长',
+            children: [
+              { name: '品牌公关', value: 18 },
+              { name: '渠道投放', value: 24 },
+            ],
+          },
+        ],
+      },
+      {
+        name: '产品设计',
+        children: [
+          { name: '核心产品', value: 32 },
+          { name: '体验设计', value: 26 },
+          { name: '用户研究', value: 14 },
+        ],
+      },
+      {
+        name: '运营支持',
+        children: [
+          { name: '客户成功', value: 42 },
+          { name: '人力行政', value: 22 },
+          { name: '财务法务', value: 18 },
+        ],
+      },
+    ],
+  };
+  return seed === 1 ? base : jitterTree(base, seeded(seed));
+}
+
+/** 人物关系（关系网络图）: collaborative team/character network across 4 groups. */
+export function characterNetwork(seed = 1): NetworkData {
+  const rnd = seeded(seed);
+  const w = (base: number) =>
+    seed === 1 ? base : Math.max(3, Math.round(base * (0.7 + rnd() * 0.6)));
+  const nodes = [
+    { id: 'lin', name: '林致远', group: '核心决策', weight: w(28), note: '项目总负责人' },
+    { id: 'su', name: '苏婉清', group: '核心决策', weight: w(24), note: '产品总监' },
+    { id: 'chen', name: '陈景行', group: '核心决策', weight: w(22), note: '技术架构师' },
+    { id: 'zhou', name: '周明轩', group: '产品研发', weight: w(18), note: '前端负责人' },
+    { id: 'xu', name: '许嘉禾', group: '产品研发', weight: w(17), note: '视觉设计' },
+    { id: 'he', name: '何思源', group: '产品研发', weight: w(16), note: '数据工程' },
+    { id: 'luo', name: '罗知微', group: '产品研发', weight: w(15), note: '算法研发' },
+    { id: 'tang', name: '唐沛然', group: '产品研发', weight: w(14), note: '测试架构' },
+    { id: 'song', name: '宋清和', group: '产品研发', weight: w(13), note: '交互设计' },
+    { id: 'wu', name: '吴承安', group: '产品研发', weight: w(12), note: '后端开发' },
+    { id: 'shen', name: '沈若曦', group: '市场增长', weight: w(19), note: '增长负责人' },
+    { id: 'gu', name: '顾北辰', group: '市场增长', weight: w(15), note: '渠道合作' },
+    { id: 'ye', name: '叶青岚', group: '市场增长', weight: w(14), note: '品牌内容' },
+    { id: 'han', name: '韩牧之', group: '市场增长', weight: w(13), note: '大客户销售' },
+    { id: 'bai', name: '白露薇', group: '市场增长', weight: w(12), note: '用户运营' },
+    { id: 'liang', name: '梁书白', group: '外部伙伴', weight: w(16), note: '云服务顾问' },
+    { id: 'qiao', name: '乔木森', group: '外部伙伴', weight: w(14), note: '设计工作室' },
+    { id: 'jiang', name: '江映雪', group: '外部伙伴', weight: w(13), note: '行业媒体' },
+    { id: 'du', name: '杜衡之', group: '外部伙伴', weight: w(11), note: '合规审计' },
+    { id: 'fang', name: '方见山', group: '外部伙伴', weight: w(11), note: '生态渠道' },
+  ];
+  const links = [
+    { source: 'lin', target: 'su', weight: 5 },
+    { source: 'lin', target: 'chen', weight: 5 },
+    { source: 'lin', target: 'shen', weight: 4 },
+    { source: 'lin', target: 'liang', weight: 3 },
+    { source: 'lin', target: 'du', weight: 2 },
+    { source: 'su', target: 'chen', weight: 4 },
+    { source: 'su', target: 'xu', weight: 4 },
+    { source: 'su', target: 'song', weight: 4 },
+    { source: 'su', target: 'zhou', weight: 3 },
+    { source: 'su', target: 'shen', weight: 3 },
+    { source: 'su', target: 'qiao', weight: 2 },
+    { source: 'chen', target: 'zhou', weight: 4 },
+    { source: 'chen', target: 'he', weight: 4 },
+    { source: 'chen', target: 'luo', weight: 4 },
+    { source: 'chen', target: 'wu', weight: 3 },
+    { source: 'chen', target: 'tang', weight: 3 },
+    { source: 'chen', target: 'liang', weight: 4 },
+    { source: 'zhou', target: 'xu', weight: 4 },
+    { source: 'zhou', target: 'song', weight: 3 },
+    { source: 'zhou', target: 'tang', weight: 3 },
+    { source: 'zhou', target: 'wu', weight: 3 },
+    { source: 'he', target: 'luo', weight: 4 },
+    { source: 'he', target: 'wu', weight: 3 },
+    { source: 'luo', target: 'tang', weight: 2 },
+    { source: 'xu', target: 'song', weight: 4 },
+    { source: 'xu', target: 'qiao', weight: 3 },
+    { source: 'xu', target: 'ye', weight: 2 },
+    { source: 'shen', target: 'gu', weight: 4 },
+    { source: 'shen', target: 'ye', weight: 4 },
+    { source: 'shen', target: 'han', weight: 4 },
+    { source: 'shen', target: 'bai', weight: 3 },
+    { source: 'shen', target: 'jiang', weight: 3 },
+    { source: 'gu', target: 'han', weight: 3 },
+    { source: 'gu', target: 'fang', weight: 4 },
+    { source: 'ye', target: 'bai', weight: 3 },
+    { source: 'ye', target: 'jiang', weight: 3 },
+    { source: 'han', target: 'fang', weight: 3 },
+    { source: 'han', target: 'du', weight: 2 },
+    { source: 'bai', target: 'song', weight: 2 },
+  ];
+  return { nodes, links };
+}
+
+/** 500-node / 1,000-link clustered community network for the performance stress story. */
+export function largeNetwork(nodeCount = 500, linkCount = 1000, seed = 99): NetworkData {
+  const rnd = seeded(seed);
+  const groups = ['核心域', '研发域', '数据域', '增长域', '运营域', '安全域', '生态域'];
+  const gCount = groups.length;
+  const nodes = Array.from({ length: nodeCount }, (_, i) => {
+    const g = i % gCount;
+    const isHub = i < gCount * 3;
+    return {
+      id: `n${i}`,
+      name: isHub ? `${groups[g]}枢纽 ${i + 1}` : `节点 ${i + 1}`,
+      group: groups[g]!,
+      weight: isHub ? Math.round(18 + rnd() * 20) : Math.round(2 + rnd() * 10),
+    };
+  });
+  const seen = new Set<string>();
+  const links: { source: string; target: string; weight: number }[] = [];
+  const addLink = (a: number, b: number) => {
+    if (a === b) return false;
+    const lo = Math.min(a, b);
+    const hi = Math.max(a, b);
+    const key = `${lo}:${hi}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    links.push({ source: `n${lo}`, target: `n${hi}`, weight: 1 + Math.floor(rnd() * 3) });
+    return true;
+  };
+  // Connect every node to a hub in its own group first so the graph is well-structured
+  for (let i = gCount; i < nodeCount && links.length < linkCount; i++) {
+    const hub = (i % gCount) + gCount * Math.floor(rnd() * 2);
+    addLink(i, hub < nodeCount ? hub : i % gCount);
+  }
+  // Add intra-group and cross-group links up to linkCount
+  let guard = 0;
+  while (links.length < linkCount && guard++ < linkCount * 10) {
+    const a = Math.floor(rnd() * nodeCount);
+    const sameGroup = rnd() < 0.72;
+    let b: number;
+    if (sameGroup) {
+      const g = a % gCount;
+      const k = Math.floor(rnd() * Math.floor(nodeCount / gCount));
+      b = Math.min(nodeCount - 1, k * gCount + g);
+    } else {
+      b = Math.floor(rnd() * nodeCount);
+    }
+    addLink(a, b);
+  }
+  return { nodes, links };
+}
+
+const BASE_HOT_WORDS: readonly [string, number, string][] = [
+  ['智能体', 980, '人工智能'],
+  ['多模态', 890, '人工智能'],
+  ['数据可视化', 840, '产品体验'],
+  ['大模型', 780, '人工智能'],
+  ['实时数仓', 710, '数据基建'],
+  ['知识图谱', 665, '数据基建'],
+  ['流式推理', 640, '人工智能'],
+  ['云原生', 610, '数据基建'],
+  ['交互设计', 585, '产品体验'],
+  ['低代码', 560, '工程效率'],
+  ['算力调度', 540, '数据基建'],
+  ['检索增强', 520, '人工智能'],
+  ['零拷贝', 495, '工程效率'],
+  ['增长飞轮', 475, '商业增长'],
+  ['私有化部署', 460, '商业增长'],
+  ['设计系统', 445, '产品体验'],
+  ['精细运营', 430, '商业增长'],
+  ['自动化测试', 415, '工程效率'],
+  ['可观测性', 400, '数据基建'],
+  ['隐私计算', 385, '安全合规'],
+  ['组件化', 370, '工程效率'],
+  ['用户留存', 355, '商业增长'],
+  ['语义搜索', 340, '人工智能'],
+  ['灰度发布', 325, '工程效率'],
+  ['冷启动', 310, '商业增长'],
+  ['指标体系', 298, '数据基建'],
+  ['提示词工程', 286, '人工智能'],
+  ['无障碍访问', 274, '产品体验'],
+  ['响应速度', 262, '产品体验'],
+  ['安全审计', 250, '安全合规'],
+  ['弹性扩容', 238, '数据基建'],
+  ['转化漏斗', 226, '商业增长'],
+  ['暗色模式', 214, '产品体验'],
+  ['微服务', 202, '工程效率'],
+  ['权限治理', 190, '安全合规'],
+  ['微前端', 178, '工程效率'],
+  ['容灾备份', 166, '安全合规'],
+  ['动态规划', 154, '工程效率'],
+  ['客户成功', 142, '商业增长'],
+  ['合规评测', 130, '安全合规'],
+];
+
+/** 热词（词云）: 40 realistic Chinese industry terms. */
+export function hotWords(seed = 1): WordInput[] {
+  const rnd = seeded(seed);
+  return BASE_HOT_WORDS.map(([text, value, category]) => ({
+    text,
+    value: seed === 1 ? value : Math.max(60, Math.round(value * (0.65 + rnd() * 0.7))),
+    category,
+  }));
+}
+
+/** 200-word Chinese stress dataset for WordCloud performance testing. */
+export function largeWordCloud(count = 200, seed = 73): WordInput[] {
+  const rnd = seeded(seed);
+  const prefixes = [
+    '智能',
+    '云端',
+    '实时',
+    '多维',
+    '高效',
+    '柔性',
+    '全链路',
+    '协同',
+    '开放',
+    '敏捷',
+    '精准',
+    '动态',
+    '安全',
+    '轻量',
+    '全景',
+  ];
+  const stems = [
+    '分析',
+    '引擎',
+    '调度',
+    '编排',
+    '洞察',
+    '治理',
+    '链路',
+    '模型',
+    '看板',
+    '架构',
+    '底座',
+    '网关',
+    '检索',
+    '计算',
+    '服务',
+    '终端',
+    '生态',
+    '体验',
+  ];
+  const cats = ['人工智能', '数据基建', '工程效率', '产品体验', '商业增长', '安全合规'];
+  const out: WordInput[] = BASE_HOT_WORDS.map(([text, value, category]) => ({
+    text,
+    value: Math.round(value * (0.85 + rnd() * 0.3)),
+    category,
+  }));
+  const seen = new Set(out.map((w) => w.text));
+  let p = 0;
+  while (out.length < count && p < 2000) {
+    const word = `${prefixes[p % prefixes.length]}${stems[Math.floor(p / prefixes.length) % stems.length]}`;
+    p++;
+    if (seen.has(word)) continue;
+    seen.add(word);
+    const decay = Math.max(
+      24,
+      Math.round(420 * Math.pow(0.985, out.length) * (0.75 + rnd() * 0.5)),
+    );
+    out.push({ text: word, value: decay, category: cats[out.length % cats.length]! });
+  }
+  return out;
+}
