@@ -238,6 +238,9 @@ const CHART_NOTE = {
   'charts-linechart--large-data': ' (5,000 points)',
   'charts-scatterchart--large-data': ' (10,000 points)',
   'charts-calendarheatmap--playground': ' (full year, 365 days)',
+  'charts-candlestickchart--large-data': ' (2,000 candles, zoom/pan)',
+  'charts-networkgraph--large-data': ' (500 nodes / 1,000 links, settle + drag)',
+  'charts-wordcloud--large-data': ' (200 words)',
 };
 const isChart = (id) => id.startsWith('charts-');
 const isHover = (id) => id.startsWith('effects-hover-') || id.startsWith('effects-hoverpointer-');
@@ -599,11 +602,85 @@ async function measure(context, base, story) {
 const CHART_FILLED = new Set([
   'charts-linechart--large-data',
   'charts-scatterchart--large-data',
-  // above the pre-render limit of 60: 365 days, 94 points, 84 cells
+  // above the pre-render limit of 60: 365 days, 94 points, 84 cells, 2,000 candles, 500 nodes, 200 words
   'charts-calendarheatmap--playground',
   'charts-scatterchart--playground',
   'charts-heatmapchart--playground',
+  'charts-candlestickchart--playground',
+  'charts-candlestickchart--large-data',
+  'charts-networkgraph--large-data',
+  'charts-wordcloud--large-data',
 ]);
+/** Custom sweep actions for batch-4 stress stories (zoom/pan on 2,000 candles, drag on 500-node network). */
+const CHART_SWEEP = {
+  'charts-candlestickchart--large-data': async (page, ms) => {
+    const boxes = await page.$$eval('.aui-chart-hit', (els) =>
+      els.map((e) => {
+        const r = e.getBoundingClientRect();
+        return { x: r.x, y: r.y, w: r.width, h: r.height };
+      }),
+    );
+    const per = ms / Math.max(1, boxes.length);
+    for (const b of boxes) {
+      const cx = b.x + b.w * 0.5;
+      const cy = b.y + b.h * 0.45;
+      await page.mouse.move(cx, cy);
+      // Wheel zoom in & out
+      for (let k = 0; k < 5; k++) {
+        await page.mouse.wheel(0, -140);
+        await wait(per * 0.04);
+      }
+      // Drag pan left and right
+      await page.mouse.down();
+      for (let k = 1; k <= 6; k++) {
+        await page.mouse.move(cx - k * 18, cy);
+        await wait(per * 0.03);
+      }
+      for (let k = 1; k <= 6; k++) {
+        await page.mouse.move(cx - 108 + k * 24, cy);
+        await wait(per * 0.03);
+      }
+      await page.mouse.up();
+      for (let k = 0; k < 4; k++) {
+        await page.mouse.wheel(0, 140);
+        await wait(per * 0.04);
+      }
+      // Sweep crosshair across the candles
+      for (let i = 0; i <= 8; i++) {
+        await page.mouse.move(b.x + b.w * (0.12 + 0.76 * (i / 8)), cy);
+        await wait(per * 0.03);
+      }
+      await page.mouse.move(1, 1);
+    }
+  },
+  'charts-networkgraph--large-data': async (page, ms) => {
+    const boxes = await page.$$eval('.aui-chart-hit', (els) =>
+      els.map((e) => {
+        const r = e.getBoundingClientRect();
+        return { x: r.x, y: r.y, w: r.width, h: r.height };
+      }),
+    );
+    const per = ms / Math.max(1, boxes.length);
+    for (const b of boxes) {
+      // Hover across cluster then drag near the dense centre (moves node or pans)
+      const cx = b.x + b.w * 0.5;
+      const cy = b.y + b.h * 0.5;
+      for (let i = 0; i <= 6; i++) {
+        await page.mouse.move(b.x + b.w * (0.2 + 0.6 * (i / 6)), cy + (i % 2 ? -24 : 24));
+        await wait(per * 0.05);
+      }
+      await page.mouse.move(cx, cy);
+      await page.mouse.down();
+      for (let k = 1; k <= 8; k++) {
+        await page.mouse.move(cx + k * 10, cy + Math.sin(k) * 14);
+        await wait(per * 0.04);
+      }
+      await page.mouse.up();
+      await wait(per * 0.2);
+      await page.mouse.move(1, 1);
+    }
+  },
+};
 /** Charts with a loop that runs by design while on screen (the liquid's waves). */
 const CHART_LOOP = new Set(['charts-liquidfillchart--playground']);
 /** Style recalcs a loop may cause in the 1.5 s idle window (iteration ends, not frames). */
@@ -658,8 +735,11 @@ async function measureChart(context, base, story) {
     anims = await runningAnimations(page);
     await wait(ms - 250);
   });
-  // sweep: through every chart's hit area on the page
-  const sweepRes = await sample(page, cdp, onMs, (ms) => pointerPath(page, '.aui-chart-hit', ms));
+  // sweep: through every chart's hit area on the page (or custom zoom/pan/drag for stress stories)
+  const sweepAction = CHART_SWEEP[story.id];
+  const sweepRes = await sample(page, cdp, onMs, (ms) =>
+    sweepAction ? sweepAction(page, ms) : pointerPath(page, '.aui-chart-hit', ms),
+  );
   await page.mouse.move(1, 1);
   await wait(400);
   // data update

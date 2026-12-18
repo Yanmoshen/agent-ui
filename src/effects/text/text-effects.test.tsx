@@ -97,6 +97,13 @@ import {
   FunnelChart,
   WaterfallChart,
   BulletChart,
+  GanttChart,
+  CandlestickChart,
+  SankeyChart,
+  TreemapChart,
+  SunburstChart,
+  NetworkGraph,
+  WordCloud,
 } from '../../charts';
 
 const effects = [
@@ -866,5 +873,138 @@ describe('charts (smoke)', () => {
     fireEvent.click(screen.getByRole('button', { name: '重试' }));
     expect(retry.n).toBe(1);
     expect(screen.getByText('本月暂无数据')).toBeInTheDocument();
+  });
+
+  it('render all seven complex charts with summaries, keyboard tooltips, zoom and drill-down', () => {
+    const tasks = [
+      {
+        id: 't1',
+        name: '需求评审',
+        group: '设计',
+        start: '2026-03-01',
+        end: '2026-03-06',
+        progress: 1,
+      },
+      {
+        id: 't2',
+        name: '核心开发',
+        group: '研发',
+        start: '2026-03-07',
+        end: '2026-03-18',
+        progress: 0.5,
+        dependencies: ['t1'],
+      },
+      {
+        id: 'm1',
+        name: '发版上线',
+        group: '研发',
+        start: '2026-03-20',
+        milestone: true,
+        dependencies: ['t2'],
+      },
+    ];
+    const candles = [
+      { date: '2026-03-01', open: 10, high: 12, low: 9, close: 11.5, volume: 1200 },
+      { date: '2026-03-02', open: 11.5, high: 13, low: 11, close: 12.2, volume: 1500 },
+      { date: '2026-03-03', open: 12.2, high: 12.5, low: 10.5, close: 10.8, volume: 980 },
+    ];
+    const sankey = {
+      nodes: [
+        { id: 'a', name: '收入' },
+        { id: 'b', name: '研发' },
+        { id: 'c', name: '利润' },
+      ],
+      links: [
+        { source: 'a', target: 'b', value: 60 },
+        { source: 'a', target: 'c', value: 40 },
+      ],
+    };
+    const tree = {
+      name: '总计',
+      children: [
+        {
+          name: '终端',
+          children: [
+            { name: '旗舰', value: 80 },
+            { name: '标准', value: 40 },
+          ],
+        },
+        {
+          name: '软件',
+          children: [{ name: '云服务', value: 60 }],
+        },
+      ],
+    };
+    const net = {
+      nodes: [
+        { id: 'n1', name: '甲', group: '核心', weight: 12 },
+        { id: 'n2', name: '乙', group: '研发', weight: 8 },
+      ],
+      links: [{ source: 'n1', target: 'n2', weight: 2 }],
+    };
+    const words = [
+      { text: '智能体', value: 100 },
+      { text: '可视化', value: 80 },
+      { text: '金箔', value: 60 },
+    ];
+
+    const { container } = render(
+      <div>
+        <GanttChart title="排期" data={tasks} today="2026-03-10" width={520} />
+        <CandlestickChart title="日线" data={candles} width={520} />
+        <SankeyChart title="流向" data={sankey} width={520} />
+        <TreemapChart title="树图" data={tree} width={520} />
+        <SunburstChart title="旭日" data={tree} width={520} />
+        <NetworkGraph title="网络" data={net} width={520} />
+        <WordCloud title="词云" data={words} width={520} />
+      </div>,
+    );
+
+    expect(screen.getAllByRole('img')).toHaveLength(7);
+    const press = (kind: string, ...list: string[]) => {
+      const chart = container.querySelector(`[data-chart="${kind}"]`)!;
+      const hit = chart.querySelector('.aui-chart-hit')!;
+      list.forEach((key) => fireEvent.keyDown(hit, { key }));
+      return chart.querySelector('.aui-chart-tip-panel.is-on');
+    };
+    expect(press('gantt', 'ArrowRight')).toHaveTextContent('需求评审');
+    expect(press('candlestick', 'ArrowRight')).toHaveTextContent('2026-03-01');
+    expect(press('sankey', 'ArrowRight')).toHaveTextContent('收入');
+    expect(press('treemap', 'ArrowRight')).toHaveTextContent('旗舰');
+    expect(press('sunburst', 'ArrowRight')).toHaveTextContent('终端');
+    expect(press('network', 'ArrowRight')).toHaveTextContent('甲');
+    expect(press('wordcloud', 'ArrowRight')).toHaveTextContent('智能体');
+
+    // Gantt zoom switcher switches to 日
+    const gantt = container.querySelector('[data-chart="gantt"]') as HTMLElement;
+    const dayBtn = within(gantt).getByRole('button', { name: '日' });
+    fireEvent.click(dayBtn);
+    expect(dayBtn).toHaveAttribute('aria-pressed', 'true');
+
+    // Treemap keyboard Enter drills down into 终端 and breadcrumb returns to 总计
+    const tm = container.querySelector('[data-chart="treemap"]') as HTMLElement;
+    fireEvent.keyDown(tm.querySelector('.aui-chart-hit')!, { key: 'Enter' });
+    expect(within(tm).getByRole('button', { name: '终端' })).toHaveAttribute(
+      'aria-current',
+      'location',
+    );
+    fireEvent.click(within(tm).getByRole('button', { name: '总计' }));
+    expect(within(tm).getByRole('button', { name: '总计' })).toHaveAttribute(
+      'aria-current',
+      'location',
+    );
+
+    // Sunburst keyboard Enter zooms into 终端 and breadcrumb returns to 总计
+    const sb = container.querySelector('[data-chart="sunburst"]') as HTMLElement;
+    fireEvent.keyDown(sb.querySelector('.aui-chart-hit')!, { key: 'Enter' });
+    expect(within(sb).getByRole('button', { name: '终端' })).toHaveAttribute(
+      'aria-current',
+      'location',
+    );
+    fireEvent.click(within(sb).getByRole('button', { name: '总计' }));
+    expect(within(sb).getByRole('button', { name: '总计' })).toHaveAttribute(
+      'aria-current',
+      'location',
+    );
   });
 });
