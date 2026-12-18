@@ -5,11 +5,11 @@ import { cn } from '../../lib/cn';
 export type HoverCardProps = HoverCardPrimitive.HoverCardProps;
 
 /**
- * A card that previews what a link points to (a person, a project). Opens after the pointer
- * rests for 450ms or when the link gets keyboard focus; the pointer can move into the card,
- * and it closes 260ms after leaving both.
+ * Rich preview card triggered on hover or keyboard focus with configurable `openDelay`
+ * and `closeDelay`. Stays open while the pointer moves into the card and clamps inside
+ * the viewport automatically.
  */
-export function HoverCard({ openDelay = 450, closeDelay = 260, ...props }: HoverCardProps) {
+export function HoverCard({ openDelay = 320, closeDelay = 240, ...props }: HoverCardProps) {
   return <HoverCardPrimitive.Root openDelay={openDelay} closeDelay={closeDelay} {...props} />;
 }
 
@@ -29,20 +29,58 @@ export const HoverCardTrigger = React.forwardRef<HTMLAnchorElement, HoverCardTri
 );
 HoverCardTrigger.displayName = 'HoverCardTrigger';
 
-export type HoverCardContentProps = HoverCardPrimitive.HoverCardContentProps;
+export type HoverCardSurface = 'kraft' | 'default';
+
+export interface HoverCardContentProps extends HoverCardPrimitive.HoverCardContentProps {
+  /** Card surface style: `kraft` (warm kraft paper + gold accent hairline) or `default`. Defaults to `kraft`. */
+  surface?: HoverCardSurface;
+  /** Optional custom width (px or CSS length). */
+  width?: number | string;
+  /** Optional corner radius in px. Defaults to 8 for `kraft` surface, 14 for `default`. */
+  radius?: number;
+  /** Show subtle gold-foil hairline along the top edge. Defaults to true. */
+  goldHairline?: boolean;
+}
 
 export const HoverCardContent = React.forwardRef<HTMLDivElement, HoverCardContentProps>(
-  ({ className, sideOffset = 8, collisionPadding = 8, ...props }, ref) => (
-    <HoverCardPrimitive.Portal>
-      <HoverCardPrimitive.Content
-        ref={ref}
-        sideOffset={sideOffset}
-        collisionPadding={collisionPadding}
-        className={cn('aui-hc', className)}
-        {...props}
-      />
-    </HoverCardPrimitive.Portal>
-  ),
+  (
+    {
+      className,
+      style,
+      sideOffset = 8,
+      collisionPadding = 12,
+      surface = 'kraft',
+      width,
+      radius,
+      goldHairline = true,
+      ...props
+    },
+    ref,
+  ) => {
+    const resolvedWidth = typeof width === 'number' ? `${width}px` : width;
+    const resolvedRadius = radius != null ? `${radius}px` : undefined;
+    const mergedStyle: React.CSSProperties = {
+      ...(resolvedWidth ? { width: resolvedWidth } : null),
+      ...(resolvedRadius ? { borderRadius: resolvedRadius } : null),
+      ...style,
+    };
+
+    return (
+      <HoverCardPrimitive.Portal>
+        <HoverCardPrimitive.Content
+          ref={ref}
+          sideOffset={sideOffset}
+          collisionPadding={collisionPadding}
+          data-slot="hover-card-content"
+          data-surface={surface}
+          data-gold-hairline={goldHairline ? '' : undefined}
+          className={cn('aui-dd aui-hc', surface === 'kraft' && 'aui-hc-kraft', className)}
+          style={mergedStyle}
+          {...props}
+        />
+      </HoverCardPrimitive.Portal>
+    );
+  },
 );
 HoverCardContent.displayName = 'HoverCardContent';
 

@@ -470,6 +470,7 @@ export {
   type HoverCardProps,
   type HoverCardTriggerProps,
   type HoverCardContentProps,
+  type HoverCardSurface,
   type HoverCardAvatarProps,
 } from './components/hover-card/hover-card';
 export {
@@ -711,3 +712,123 @@ export {
   type CountdownUnitKey,
   type CountdownSegment,
 } from './components/countdown/countdown-math';
+
+/* ---------- phase 5 · batch 7: data display (tables, tree, media, board, security) ---------- */
+export {
+  Table,
+  TableHeader,
+  TableBody,
+  TableFooter,
+  TableRow,
+  TableHead,
+  TableCell,
+  TableCaption,
+  type TableProps,
+  type TableHeaderProps,
+  type TableBodyProps,
+  type TableFooterProps,
+  type TableRowProps,
+  type TableHeadProps,
+  type TableCellProps,
+  type TableCaptionProps,
+  type TableVariant,
+  type TableAlign,
+  type TableScrollbarMode,
+} from './components/table/table';
+export {
+  DataTable,
+  type DataTableProps,
+  type DataTableSelectionMode,
+} from './components/data-table/data-table';
+export {
+  readColumnValue,
+  buildDataTableSearchIndex,
+  buildDataTableSearchMap,
+  cycleSortState,
+  filterDataTableRows,
+  sortDataTableRows,
+  paginateDataTableRows,
+  computeSelectionSummary,
+  toggleAllSelection,
+  toggleRowSelection,
+  type DataTableColumn,
+  type DataTableSortDirection,
+  type DataTableSortState,
+  type DataTableSelectionSummary,
+} from './components/data-table/data-table-engine';
+export {
+  Tree,
+  type TreeProps,
+  type TreeSelectionMode,
+  type TreeNodeRenderState,
+} from './components/tree/tree';
+export {
+  buildTreeIndex,
+  filterTreeNodes,
+  flattenVisibleTree,
+  computeTreeCheckSets,
+  toggleTreeNodeCheck,
+  resolveTreeKeyAction,
+  splitHighlightSegments,
+  type TreeNodeData,
+  type FlattenedTreeNode,
+  type TreeIndex,
+  type TreeFilterResult,
+  type TreeCheckSets,
+  type TreeKeyAction,
+  type HighlightSegment,
+} from './components/tree/tree-engine';
+export { Carousel, type CarouselProps, type CarouselEffect } from './components/carousel/carousel';
+export {
+  resolveCarouselIndex,
+  stepCarouselIndex,
+  resolveSwipeDelta,
+  getCarouselNavAvailability,
+} from './components/carousel/carousel-math';
+export {
+  Image,
+  type ImageProps,
+  type ImageObjectFit,
+  type ImageCaptionPosition,
+  type ImagePreviewConfig,
+} from './components/image/image';
+export { Lightbox, type LightboxProps, type LightboxItem } from './components/lightbox/lightbox';
+export {
+  clampZoom,
+  stepZoom,
+  normalizeRotation,
+  clampPanOffset,
+} from './components/lightbox/lightbox-math';
+export { Kanban, type KanbanProps } from './components/kanban/kanban';
+export {
+  groupCardsByColumn,
+  getColumnWipStatus,
+  moveKanbanCard,
+  moveKanbanCardByDirection,
+  type KanbanAccent,
+  type KanbanWipStatus,
+  type KanbanColumnData,
+  type KanbanCardData,
+  type KanbanMoveEvent,
+} from './components/kanban/kanban-engine';
+export {
+  QRCode,
+  type QRCodeProps,
+  type QRCodeDotStyle,
+  type QRCodeRenderMode,
+  type QRCodeStatus,
+} from './components/qr-code/qr-code';
+export {
+  encodeQRCode,
+  encodeUtf8Bytes,
+  type QRErrorCorrectionLevel,
+  type QRMatrixResult,
+} from './components/qr-code/qr-encoder';
+export { Watermark, type WatermarkProps } from './components/watermark/watermark';
+export {
+  normalizeWatermarkLines,
+  renderWatermarkTile,
+  isElementInDarkTheme,
+  type WatermarkTileOptions,
+  type WatermarkTileResult,
+} from './components/watermark/watermark-canvas';
