@@ -246,6 +246,7 @@ const CHART_NOTE = {
   'charts-mapchart--markers-and-routes': ' (China markers + routes)',
 };
 const isChart = (id) => id.startsWith('charts-');
+const isDisplay = (id) => id.startsWith('data-display-');
 const isHover = (id) => id.startsWith('effects-hover-') || id.startsWith('effects-hoverpointer-');
 const isAmbient = (id) => id.startsWith('effects-background-') || id.startsWith('effects-scroll-');
 
@@ -433,7 +434,9 @@ const runningAnimations = (page) =>
       document
         .getAnimations()
         .filter(
-          (a) => a.playState === 'running' && a.effect?.target?.closest?.('.aui-fx, .aui-chart'),
+          (a) =>
+            a.playState === 'running' &&
+            a.effect?.target?.closest?.('.aui-fx, .aui-chart, .aui-dd'),
         ).length,
   );
 
@@ -937,6 +940,235 @@ function report(rows) {
   return lines.join('\n');
 }
 
+/* ---------- data display (phase 5 · batch 6) ---------- */
+const DISPLAY_SCENARIO = {
+  'data-display-virtuallist--playground': '10,000 rows scroll sweep',
+  'data-display-countdown--playground': 'active ticking (1 s)',
+  'data-display-statistic--playground': 'count-up entrance + update',
+  'data-display-accordion--playground': 'expand/collapse sweep',
+  'data-display-collapsible--playground': 'expand/collapse sweep',
+};
+
+async function measureDisplay(context, base, story) {
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    globalThis.__STORYBOOK_HIGHLIGHT_INITIALIZED = true;
+    window.__auiRaf = 0;
+    const raf = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (cb) =>
+      raf((t) => {
+        window.__auiRaf++;
+        cb(t);
+      });
+    window.__auiLongTasks = [];
+    try {
+      new PerformanceObserver((list) => {
+        for (const e of list.getEntries())
+          window.__auiLongTasks.push({ start: e.startTime, duration: e.duration });
+      }).observe({ type: 'longtask', buffered: true });
+    } catch {
+      /* longtask unsupported */
+    }
+  });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+
+  await page.goto(`${base}/iframe.html?id=${story.id}&viewMode=story`, { waitUntil: 'load' });
+  await page.waitForSelector('#storybook-root .aui-dd', { timeout: 20000 });
+  await page.evaluate(() => document.fonts?.ready);
+  await wait(1200);
+
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('Performance.enable', { timeMode: 'threadTicks' });
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: throttle });
+  await wait(500);
+
+  // warm up pointer events away from components
+  for (let x = 4; x <= 400; x += 40) await page.mouse.move(x, 4);
+  await page.mouse.move(1, 1);
+  await wait(400);
+
+  const isVirtual = story.id.includes('virtuallist');
+  const isCountdown = story.id.includes('countdown');
+  const isStatistic = story.id.includes('statistic');
+  const isAccordion = story.id.includes('accordion');
+  const isCollapsible = story.id.includes('collapsible');
+
+  let maxRowsPerList = null;
+  const sampleDomRows = async () => {
+    if (!isVirtual) return;
+    const counts = await page.$$eval('.aui-vlist', (els) =>
+      els.map((el) => el.querySelectorAll('.aui-vlist-row').length),
+    );
+    const m = Math.max(0, ...counts);
+    maxRowsPerList = maxRowsPerList == null ? m : Math.max(maxRowsPerList, m);
+  };
+
+  await sampleDomRows();
+
+  const active = await sample(page, cdp, onMs, async (ms) => {
+    if (isVirtual) {
+      const vpBoxes = await page.$$eval('.aui-vlist-viewport', (els) =>
+        els.map((el) => {
+          const r = el.getBoundingClientRect();
+          return { x: r.x, y: r.y, w: r.width, h: r.height };
+        }),
+      );
+      // Wheel sweep on first viewport + programmatic jump sweep across 10,000 rows
+      const b = vpBoxes[0];
+      if (b) {
+        await page.mouse.move(b.x + b.w / 2, b.y + b.h / 2);
+        for (let k = 0; k < 10; k++) {
+          await page.mouse.wheel(0, 650);
+          await wait(ms * 0.035);
+          await sampleDomRows();
+        }
+      }
+      const targets = [0.25, 0.5, 0.75, 0.99, 0.5, 0];
+      for (const ratio of targets) {
+        await page.evaluate((r) => {
+          document.querySelectorAll('.aui-vlist-viewport').forEach((vp) => {
+            vp.scrollTop = Math.floor((vp.scrollHeight - vp.clientHeight) * r);
+          });
+        }, ratio);
+        await wait(ms * 0.08);
+        await sampleDomRows();
+      }
+      await page.mouse.move(1, 1);
+      await wait(ms * 0.12);
+      return;
+    }
+
+    if (isStatistic) {
+      await page.evaluate(() => {
+        document.querySelectorAll('[data-fx-replay]').forEach((b) => b.click());
+      });
+      await wait(ms * 0.48);
+      await page.evaluate(() => {
+        document.querySelectorAll('[data-dd-update]').forEach((b) => b.click());
+      });
+      await wait(ms * 0.52);
+      return;
+    }
+
+    if (isAccordion) {
+      const n = await page.locator('.aui-acc-trigger').count();
+      const rounds = 2;
+      const step = ms / Math.max(1, n * rounds);
+      for (let r = 0; r < rounds; r++) {
+        for (let i = 0; i < n; i++) {
+          await page.evaluate((idx) => {
+            document.querySelectorAll('.aui-acc-trigger')[idx]?.click();
+          }, i);
+          await wait(step);
+        }
+      }
+      return;
+    }
+
+    if (isCollapsible) {
+      const n = await page.locator('.aui-col-trigger').count();
+      const rounds = 4;
+      const step = ms / Math.max(1, n * rounds);
+      for (let r = 0; r < rounds; r++) {
+        for (let i = 0; i < n; i++) {
+          await page.evaluate((idx) => {
+            document.querySelectorAll('.aui-col-trigger')[idx]?.click();
+          }, i);
+          await wait(step);
+        }
+      }
+      return;
+    }
+
+    // Countdown: active ticking on screen for full window
+    await wait(ms);
+  });
+
+  // For Countdown: pause all timers to verify paused idle window (0 rAF, <= maxOff)
+  if (isCountdown) {
+    await page.evaluate(() => {
+      document.querySelectorAll('[data-dd-pause]').forEach((b) => b.click());
+    });
+  }
+
+  await wait(1500);
+  const idle = await sample(page, cdp, 1500);
+  const animsIdle = await runningAnimations(page);
+
+  // Resume Countdown before scrolling off screen so off-screen pause is verified on active timers
+  if (isCountdown) {
+    await page.evaluate(() => {
+      document.querySelectorAll('[data-dd-pause]').forEach((b) => b.click());
+    });
+    await wait(250);
+  }
+
+  await page.evaluate(() => {
+    const spacer = document.createElement('div');
+    spacer.style.height = '400vh';
+    document.body.appendChild(spacer);
+    window.scrollTo(0, document.scrollingElement.scrollHeight);
+  });
+  await wait(600);
+  const hidden = await page.evaluate(() =>
+    [...document.querySelectorAll('.aui-dd')].every((el) => el.getBoundingClientRect().bottom < 0),
+  );
+  const off = await sample(page, cdp, offMs);
+  const animsOff = await runningAnimations(page);
+  await page.close();
+
+  const long = active.longTasks + idle.longTasks + off.longTasks;
+  const domOk =
+    !isVirtual || (maxRowsPerList != null && maxRowsPerList > 0 && maxRowsPerList <= 40);
+  const pass =
+    hidden &&
+    errors.length === 0 &&
+    long === 0 &&
+    domOk &&
+    idle.frames <= maxRafOff &&
+    idle.taskPerSec <= maxOff &&
+    off.frames <= maxRafOff &&
+    off.taskPerSec <= maxOff &&
+    animsOff === 0;
+
+  return {
+    ...story,
+    scenario: DISPLAY_SCENARIO[story.id] ?? 'interactive',
+    active,
+    idle,
+    off,
+    maxRowsPerList,
+    animsIdle,
+    animsOff,
+    hidden,
+    errors,
+    long,
+    pass,
+  };
+}
+
+function displayReport(rows) {
+  const lines = [
+    `# ${title}`,
+    '',
+    `Chrome headless, CPU throttled ${throttle}×, Playground stories from storybook-static (each renders on a light and dark stage). ` +
+      `Three windows per story: "active" (${onMs / 1000} s interaction/ticking), "idle" (1.5 s after 1.5 s settle; Countdown is paused here to verify paused idle), and "off screen" (${offMs / 1000} s after scrolling out of view; Countdown is resumed to active before scrolling off screen to verify off-screen pause). ` +
+      `Pass rules: 0 long tasks in any window, idle & off-screen ≤ ${maxOff} ms/s with ≤ ${maxRafOff} rAF callbacks and 0 running animations off screen, VirtualList DOM rows per list ≤ 40 across 10,000 items, no page errors.`,
+    '',
+    '| component | active scenario | active task ms/s | active rAF | max DOM rows | long tasks | idle task ms/s | idle rAF | off-screen task ms/s | off rAF | anims off | pass |',
+    '| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: |',
+    ...rows.map(
+      (r) =>
+        `| ${r.name} | ${r.scenario} | ${f1(r.active.taskPerSec)} | ${r.active.frames} | ${r.maxRowsPerList ?? '—'} | ${r.long} | ${f1(r.idle.taskPerSec)} | ${r.idle.frames} | ${f1(r.off.taskPerSec)} | ${r.off.frames} | ${r.animsOff} | ${r.pass ? 'pass' : 'FAIL'} |`,
+    ),
+    '',
+    `Generated ${new Date().toISOString()} by scripts/perf-effects.mjs.`,
+    '',
+  ];
+  return lines.join('\n');
+}
+
 /* ---------- main ---------- */
 const list = await stories();
 if (list.length === 0) {
@@ -973,6 +1205,17 @@ try {
       );
       continue;
     }
+    if (isDisplay(s.id)) {
+      const r = await measureDisplay(context, base, s);
+      rows.push(r);
+      const la = (w) => (w.longAt.length ? ` [${w.longAt.join(', ')}]` : '');
+      console.log(
+        `${r.pass ? 'pass' : 'FAIL'}  ${r.name.padEnd(16)} active ${f1(r.active.taskPerSec)} ms/s rAF ${r.active.frames}${r.maxRowsPerList != null ? ` rows ${r.maxRowsPerList}` : ''}${la(r.active)}  ` +
+          `idle ${f1(r.idle.taskPerSec)} ms/s rAF ${r.idle.frames}${la(r.idle)}  ` +
+          `off ${f1(r.off.taskPerSec)} ms/s rAF ${r.off.frames} anims ${r.animsOff}${la(r.off)}${r.hidden ? '' : '  (still visible!)'}${r.errors.length ? `  errors: ${r.errors.join(' | ')}` : ''}`,
+      );
+      continue;
+    }
     const r = await measure(context, base, s);
     rows.push(r);
     console.log(
@@ -987,6 +1230,13 @@ try {
 }
 
 await mkdir(dirname(outFile), { recursive: true });
-await writeFile(outFile, rows.every((r) => isChart(r.id)) ? chartReport(rows) : report(rows));
+await writeFile(
+  outFile,
+  rows.every((r) => isChart(r.id))
+    ? chartReport(rows)
+    : rows.every((r) => isDisplay(r.id))
+      ? displayReport(rows)
+      : report(rows),
+);
 console.log(`wrote ${outFile}`);
 process.exit(rows.every((r) => r.pass) ? 0 : 1);

@@ -108,6 +108,19 @@ import {
 import { MapChart, type MapRegionInfo } from '../../charts/map';
 import { chinaMap } from '../../charts/map/china';
 import { worldMap } from '../../charts/map/world';
+import {
+  Accordion,
+  Avatar,
+  AvatarGroup,
+  Collapsible,
+  Countdown,
+  Descriptions,
+  List,
+  ListItem,
+  Statistic,
+  Timeline,
+  VirtualList,
+} from '../../index';
 
 const effects = [
   FoilText,
@@ -1088,5 +1101,81 @@ describe('charts (smoke)', () => {
     expect(wMap.querySelector('.aui-chart-tip-panel.is-on')?.textContent).toMatch(
       /[\u4e00-\u9fa5]/,
     );
+  });
+});
+
+describe('data display batch 6 (smoke)', () => {
+  it('render all ten components with expected roles, accessibility and state toggles', () => {
+    const logs = Array.from({ length: 200 }, (_, i) => `日志条目 #${i}`);
+    const { container } = render(
+      <div>
+        <Avatar name="林清和" ring="gold" />
+        <AvatarGroup
+          max={2}
+          items={[{ name: '林清和' }, { name: '周以安' }, { name: '沈知微' }, { name: '陈默' }]}
+        />
+        <List bordered>
+          <ListItem title="项目成员" description="负责架构设计" extra="在线" />
+        </List>
+        <VirtualList
+          items={logs}
+          height={200}
+          itemHeight={40}
+          label="虚拟日志"
+          renderItem={(it) => <span>{it}</span>}
+        />
+        <Descriptions
+          title="订单信息"
+          bordered
+          items={[
+            { label: '订单号', value: 'AU-2026-001', copyable: true },
+            { label: '金额', value: '¥ 1,299' },
+          ]}
+        />
+        <Statistic
+          title="月度营收"
+          value={128460}
+          prefix="¥"
+          animate={false}
+          trend="up"
+          trendValue="+8%"
+        />
+        <Timeline
+          pending="同步中…"
+          items={[
+            { timestamp: '2026-01', title: '立项', status: 'completed' },
+            { timestamp: '2026-04', title: '发布', status: 'active' },
+          ]}
+        />
+        <Accordion
+          type="single"
+          collapsible
+          defaultValue="q1"
+          items={[
+            { value: 'q1', title: '问题一', content: '解答一' },
+            { value: 'q2', title: '问题二', content: '解答二' },
+          ]}
+        />
+        <Collapsible preview="摘要段落" expandLabel="展开更多" collapseLabel="收起更多">
+          <p>完整正文内容</p>
+        </Collapsible>
+        <Countdown durationMs={90_000} format="MM:SS" variant="tiles" paused />
+      </div>,
+    );
+
+    expect(screen.getAllByRole('img', { name: '林清和' }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole('button', { name: '还有 2 位成员' })).toHaveTextContent('+2');
+    expect(screen.getByText('项目成员')).toBeInTheDocument();
+    // VirtualList keeps DOM count small (< 30) for 200 items
+    expect(container.querySelectorAll('.aui-vlist-row').length).toBeLessThan(30);
+    expect(screen.getByText('AU-2026-001')).toBeInTheDocument();
+    expect(screen.getByText('128,460')).toBeInTheDocument();
+    expect(screen.getByText('同步中…')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '问题一' })).toHaveAttribute('aria-expanded', 'true');
+    const colBtn = screen.getByRole('button', { name: '展开更多' });
+    expect(colBtn).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(colBtn);
+    expect(colBtn).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('timer')).toHaveTextContent('01');
   });
 });
