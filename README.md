@@ -377,6 +377,15 @@ import { worldMap } from 'agent-ui/charts/map/world';
 <MapChart title="全球营收分布" map={worldMap} data={[{ id: 'CN', value: 4820 }, { id: 'US', value: 4360 }]} />
 ```
 
+## Data Display
+
+Ten tactile data-display components ship in the main `agent-ui` entry (Batch 6; Table, DataTable, Tree, Carousel, Image, Lightbox, Kanban, QRCode and Watermark follow in Batch 7):
+
+- `Avatar` & `AvatarGroup`: initials/icon fallback, optional gold-foil ring, corner badge slot, overlapping stack with `+N` gold counter and hover/focus tooltip.
+- `List`, `ListSection`, `ListItem` & `VirtualList`: structured lists with bordered kraft cards, sticky headers, skeleton/empty states, plus a windowed `VirtualList` (fixed or dynamic `ResizeObserver` heights, `scrollToIndex`, auto-fading gold scrollbar) for 10,000+ rows.
+- `Descriptions` & `Statistic`: responsive key-value grids with copyable cells and KPI metric displays with `Intl.NumberFormat`, muted wine/ink-green/gold trends, and off-screen-pausing rAF count-up.
+- `Timeline`, `Accordion`, `Collapsible` & `Countdown`: vertical (`left` / `right` / `alternate`) and horizontal timelines with off-screen-pausing pending pulse, single/multiple keyboard-navigable accordions, lightweight disclosure blocks, and plain/gold-tile countdowns that pause completely when off screen, paused, or finished.
+
 ## Development
 
 ```bash
