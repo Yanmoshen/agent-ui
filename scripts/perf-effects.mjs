@@ -241,6 +241,9 @@ const CHART_NOTE = {
   'charts-candlestickchart--large-data': ' (2,000 candles, zoom/pan)',
   'charts-networkgraph--large-data': ' (500 nodes / 1,000 links, settle + drag)',
   'charts-wordcloud--large-data': ' (200 words)',
+  'charts-mapchart--playground': ' (China, 34 provinces + zoom/pan)',
+  'charts-mapchart--world': ' (World, 176 countries + zoom/pan)',
+  'charts-mapchart--markers-and-routes': ' (China markers + routes)',
 };
 const isChart = (id) => id.startsWith('charts-');
 const isHover = (id) => id.startsWith('effects-hover-') || id.startsWith('effects-hoverpointer-');
@@ -610,6 +613,7 @@ const CHART_FILLED = new Set([
   'charts-candlestickchart--large-data',
   'charts-networkgraph--large-data',
   'charts-wordcloud--large-data',
+  'charts-mapchart--world',
 ]);
 /** Custom sweep actions for batch-4 stress stories (zoom/pan on 2,000 candles, drag on 500-node network). */
 const CHART_SWEEP = {
@@ -680,7 +684,57 @@ const CHART_SWEEP = {
       await page.mouse.move(1, 1);
     }
   },
+  'charts-mapchart--playground': mapSweep,
+  'charts-mapchart--world': mapSweep,
+  'charts-mapchart--markers-and-routes': mapSweep,
 };
+
+/** Pointer sweep across regions + wheel zoom in/out + drag pan for MapChart stories. */
+async function mapSweep(page, ms) {
+  const boxes = await page.$$eval('.aui-chart-hit', (els) =>
+    els.map((e) => {
+      const r = e.getBoundingClientRect();
+      return { x: r.x, y: r.y, w: r.width, h: r.height };
+    }),
+  );
+  const per = ms / Math.max(1, boxes.length);
+  for (const b of boxes) {
+    const cx = b.x + b.w * 0.5;
+    const cy = b.y + b.h * 0.5;
+    // Pointer sweep across provinces/countries
+    for (let i = 0; i <= 10; i++) {
+      const u = i / 10;
+      await page.mouse.move(
+        b.x + b.w * (0.15 + 0.7 * u),
+        b.y + b.h * (0.5 + 0.24 * Math.sin(u * Math.PI * 2)),
+      );
+      await wait(per * 0.035);
+    }
+    // Wheel zoom in
+    await page.mouse.move(cx, cy);
+    for (let k = 0; k < 4; k++) {
+      await page.mouse.wheel(0, -140);
+      await wait(per * 0.04);
+    }
+    // Drag pan across map and back
+    await page.mouse.down();
+    for (let k = 1; k <= 5; k++) {
+      await page.mouse.move(cx - k * 16, cy - k * 8);
+      await wait(per * 0.03);
+    }
+    for (let k = 1; k <= 5; k++) {
+      await page.mouse.move(cx - 80 + k * 20, cy - 40 + k * 10);
+      await wait(per * 0.03);
+    }
+    await page.mouse.up();
+    // Wheel zoom back out
+    for (let k = 0; k < 4; k++) {
+      await page.mouse.wheel(0, 140);
+      await wait(per * 0.04);
+    }
+    await page.mouse.move(1, 1);
+  }
+}
 /** Charts with a loop that runs by design while on screen (the liquid's waves). */
 const CHART_LOOP = new Set(['charts-liquidfillchart--playground']);
 /** Style recalcs a loop may cause in the 1.5 s idle window (iteration ends, not frames). */

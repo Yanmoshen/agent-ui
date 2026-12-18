@@ -105,6 +105,9 @@ import {
   NetworkGraph,
   WordCloud,
 } from '../../charts';
+import { MapChart, type MapRegionInfo } from '../../charts/map';
+import { chinaMap } from '../../charts/map/china';
+import { worldMap } from '../../charts/map/world';
 
 const effects = [
   FoilText,
@@ -1005,6 +1008,85 @@ describe('charts (smoke)', () => {
     expect(within(sb).getByRole('button', { name: '总计' })).toHaveAttribute(
       'aria-current',
       'location',
+    );
+  });
+
+  it('render MapChart (China provincial + World country sub-entries) with tooltips, selection and zoom controls', () => {
+    const picked: (MapRegionInfo | null)[] = [];
+    const { container } = render(
+      <div>
+        <MapChart
+          title="中国销售"
+          map={chinaMap}
+          data={[
+            { name: '广东', value: 1860 },
+            { id: '110000', value: 1410 },
+          ]}
+          markers={[{ name: '上海', coordinates: [121.47, 31.23], value: 980 }]}
+          routes={[
+            {
+              from: [121.47, 31.23],
+              to: [116.4, 39.9],
+              fromName: '上海',
+              toName: '北京',
+              value: 92,
+            },
+          ]}
+          markerPulse
+          onRegionClick={(info) => picked.push(info)}
+          width={560}
+        />
+        <MapChart
+          title="全球营收"
+          map={worldMap}
+          data={[
+            { id: 'CN', value: 4820 },
+            { id: 'US', value: 4360 },
+          ]}
+          width={560}
+        />
+      </div>,
+    );
+
+    const imgs = screen.getAllByRole('img');
+    expect(imgs).toHaveLength(2);
+    expect(imgs[0]!.getAttribute('aria-label')).toContain('中国省级地图，共 34 个区域');
+    expect(imgs[0]!.getAttribute('aria-label')).toContain('最高 1,860（广东省）');
+    expect(imgs[1]!.getAttribute('aria-label')).toContain('世界地图，共 176 个区域');
+    expect(imgs[1]!.getAttribute('aria-label')).toContain('最高 4,820（中国）');
+
+    const maps = container.querySelectorAll('[data-chart="map"]');
+    expect(maps).toHaveLength(2);
+    const cnMap = maps[0] as HTMLElement;
+    // China renders 34 provinces, South China Sea inset, 1 marker, 1 route pair, and zoom controls
+    expect(cnMap.querySelectorAll('.aui-chart-map-regions path')).toHaveLength(34);
+    expect(cnMap.querySelector('.aui-chart-map-inset')).not.toBeNull();
+    expect(cnMap.querySelectorAll('.aui-chart-map-marker')).toHaveLength(1);
+    expect(cnMap.querySelectorAll('.aui-chart-map-arc')).toHaveLength(1);
+    expect(cnMap.querySelectorAll('.aui-chart-map-pulse')).toHaveLength(1);
+
+    // Keyboard navigation opens pre-rendered tooltip and Enter selects the region
+    const hit = cnMap.querySelector('.aui-chart-hit')!;
+    fireEvent.keyDown(hit, { key: 'ArrowRight' });
+    expect(cnMap.querySelector('.aui-chart-tip-panel.is-on')).toHaveTextContent('北京市');
+    fireEvent.keyDown(hit, { key: 'Enter' });
+    expect(picked).toHaveLength(1);
+    expect(picked[0]?.id).toBe('110000');
+
+    // Zoom control buttons zoom in and toggle 重置 without adding/removing DOM nodes
+    const resetBtn = within(cnMap).getByRole('button', { name: '重置视图' });
+    expect(resetBtn).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(within(cnMap).getByRole('button', { name: '放大地图' }));
+    expect(resetBtn).toHaveAttribute('aria-disabled', 'false');
+    fireEvent.click(resetBtn);
+    expect(resetBtn).toHaveAttribute('aria-disabled', 'true');
+
+    // World map renders 176 countries (Antarctica excluded by default) and dynamic Chinese tooltip
+    const wMap = maps[1] as HTMLElement;
+    expect(wMap.querySelectorAll('.aui-chart-map-regions path')).toHaveLength(176);
+    fireEvent.keyDown(wMap.querySelector('.aui-chart-hit')!, { key: 'ArrowRight' });
+    expect(wMap.querySelector('.aui-chart-tip-panel.is-on')?.textContent).toMatch(
+      /[\u4e00-\u9fa5]/,
     );
   });
 });
