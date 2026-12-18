@@ -240,11 +240,9 @@ export { Alert, alertIcons, type AlertProps, type AlertTone } from './components
 export {
   Banner,
   BannerLink,
-  Countdown,
   type BannerProps,
   type BannerLinkProps,
   type BannerVariant,
-  type CountdownProps,
 } from './components/banner/banner';
 export {
   AlertDialog,
@@ -588,3 +586,128 @@ export {
 } from './components/app-shell/app-shell';
 export { Masonry, type MasonryProps } from './components/masonry/masonry';
 export { Sticky, type StickyProps, type StickySide } from './components/sticky/sticky';
+
+/* ---------- phase 5 · batch 6: data display (basics & lists) ---------- */
+export {
+  Avatar,
+  AVATAR_SIZES,
+  resolveAvatarSize,
+  getInitials,
+  type AvatarProps,
+  type AvatarSize,
+  type AvatarShape,
+  type AvatarTone,
+  type AvatarRing,
+  type AvatarBadgePosition,
+  type AvatarLoadingStatus,
+} from './components/avatar/avatar';
+export {
+  AvatarGroup,
+  sliceAvatarItems,
+  type AvatarGroupProps,
+  type AvatarGroupItem,
+  type AvatarSliceResult,
+} from './components/avatar/avatar-group';
+export {
+  List,
+  ListSection,
+  ListItem,
+  type ListProps,
+  type ListSectionProps,
+  type ListItemProps,
+} from './components/list/list';
+export {
+  VirtualList,
+  type VirtualListProps,
+  type VirtualListHandle,
+  type VirtualListScrollToOptions,
+  type VirtualListScrollbarMode,
+} from './components/virtual-list/virtual-list';
+export {
+  computeFixedRange,
+  VirtualOffsetIndex,
+  type VirtualRange,
+  type VirtualScrollAlign,
+} from './components/virtual-list/virtual-math';
+export {
+  Descriptions,
+  DescriptionsItem,
+  type DescriptionsProps,
+  type DescriptionsItemProps,
+  type DescriptionItemData,
+  type DescriptionCopyOptions,
+  type DescriptionsColumns,
+  type DescriptionsLayout,
+  type DescriptionsSize,
+} from './components/descriptions/descriptions';
+export {
+  Statistic,
+  type StatisticProps,
+  type StatisticSize,
+  type StatisticAlign,
+  type StatisticSurface,
+} from './components/statistic/statistic';
+export {
+  formatStatisticNumber,
+  resolveTrendTone,
+  type StatisticTrend,
+  type StatisticTrendConvention,
+  type StatisticTrendTone,
+  type StatisticFormatOptions,
+} from './components/statistic/statistic-format';
+export {
+  Timeline,
+  TimelineItem,
+  type TimelineProps,
+  type TimelineItemProps,
+  type TimelineItemData,
+  type TimelineOrientation,
+  type TimelineMode,
+  type TimelineItemStatus,
+} from './components/timeline/timeline';
+export {
+  Accordion,
+  AccordionItem,
+  AccordionTrigger,
+  AccordionContent,
+  type AccordionProps,
+  type AccordionSingleProps,
+  type AccordionMultipleProps,
+  type AccordionItemProps,
+  type AccordionTriggerProps,
+  type AccordionContentProps,
+  type AccordionItemData,
+  type AccordionVariant,
+} from './components/accordion/accordion';
+export {
+  normalizeAccordionValue,
+  toggleAccordionValue,
+  nextAccordionFocusIndex,
+  type AccordionType,
+} from './components/accordion/accordion-state';
+export {
+  Collapsible,
+  CollapsibleTrigger,
+  CollapsibleContent,
+  type CollapsibleProps,
+  type CollapsibleTriggerProps,
+  type CollapsibleContentProps,
+  type CollapsibleSurface,
+} from './components/collapsible/collapsible';
+export {
+  Countdown,
+  type CountdownProps,
+  type CountdownVariant,
+  type CountdownSize,
+  type CountdownLabels,
+} from './components/countdown/countdown';
+export {
+  computeRemainingMs,
+  splitCountdown,
+  formatCountdownSegments,
+  advanceCountdownDeadline,
+  type CountdownFormat,
+  type CountdownParts,
+  type CountdownUnitKey,
+  type CountdownSegment,
+} from './components/countdown/countdown-math';

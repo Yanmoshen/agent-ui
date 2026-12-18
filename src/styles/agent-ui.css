@@ -23,6 +23,7 @@
 @import './effects-follow.css';
 @import './effects-ambient.css';
 @import './charts.css';
+@import './data-display.css';
 
 @source '../components';
 @source '../effects';

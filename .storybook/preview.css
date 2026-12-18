@@ -17,6 +17,7 @@
 @import '../src/styles/effects-follow.css';
 @import '../src/styles/effects-ambient.css';
 @import '../src/styles/charts.css';
+@import '../src/styles/data-display.css';
 @import '../src/showcase/fx-stage.css';
 
 @source '../src';
