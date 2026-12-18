@@ -112,14 +112,32 @@ import {
   Accordion,
   Avatar,
   AvatarGroup,
+  Carousel,
   Collapsible,
   Countdown,
+  DataTable,
   Descriptions,
+  HoverCard,
+  HoverCardBody,
+  HoverCardContent,
+  HoverCardTrigger,
+  Image,
+  Kanban,
+  Lightbox,
   List,
   ListItem,
+  QRCode,
   Statistic,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
   Timeline,
+  Tree,
   VirtualList,
+  Watermark,
 } from '../../index';
 
 const effects = [
@@ -1177,5 +1195,81 @@ describe('data display batch 6 (smoke)', () => {
     fireEvent.click(colBtn);
     expect(colBtn).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('timer')).toHaveTextContent('01');
+  });
+});
+
+describe('data display batch 7 (smoke)', () => {
+  it('renders all ten Batch 7 components with accessible roles and interactive hooks', () => {
+    const { container } = render(
+      <div>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>品名</TableHead>
+              <TableHead align="right">金额</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            <TableRow>
+              <TableCell>鎏金礼盒</TableCell>
+              <TableCell align="right" mono>
+                ¥ 1,280
+              </TableCell>
+            </TableRow>
+          </TableBody>
+        </Table>
+        <DataTable
+          data={[{ id: '1', name: '林清和', amount: 880 }]}
+          columns={[
+            { key: 'name', header: '客户', accessor: 'name', sortable: true },
+            { key: 'amount', header: '成交额', accessor: 'amount', sortable: true },
+          ]}
+          getRowId={(r) => r.id}
+          searchable
+          selectionMode="multiple"
+        />
+        <Tree
+          nodes={[{ id: 'n1', label: '总部', children: [{ id: 'n2', label: '设计部' }] }]}
+          defaultExpandAll
+          checkable
+        />
+        <Carousel items={[<div key="1">画廊一</div>, <div key="2">画廊二</div>]} />
+        <Image src="data:image/svg+xml,<svg/>" alt="产品图" lazy={false} caption="图注说明" />
+        <Lightbox
+          open
+          onOpenChange={() => {}}
+          items={[{ src: 'data:image/svg+xml,<svg/>', alt: '灯箱图', title: '典藏作品' }]}
+        />
+        <Kanban
+          columns={[
+            { id: 'todo', title: '待办', wipLimit: 3 },
+            { id: 'done', title: '完成' },
+          ]}
+          cards={[{ id: 'c1', columnId: 'todo', title: '看板任务' }]}
+        />
+        <HoverCard>
+          <HoverCardTrigger href="#member">@林清和</HoverCardTrigger>
+          <HoverCardContent>
+            <HoverCardBody>成员卡片</HoverCardBody>
+          </HoverCardContent>
+        </HoverCard>
+        <QRCode value="你好 agent-ui" goldFoil />
+        <Watermark content="机密文档">
+          <span>受保护正文</span>
+        </Watermark>
+      </div>,
+    );
+
+    expect(screen.getByText('鎏金礼盒')).toBeInTheDocument();
+    expect(screen.getByText('林清和')).toBeInTheDocument();
+    expect(screen.getByRole('tree')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: '轮播画廊' })).toBeInTheDocument();
+    expect(screen.getByText('图注说明')).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: '图片灯箱预览' })).toBeInTheDocument();
+    expect(screen.getByText('看板任务')).toBeInTheDocument();
+    expect(screen.getByText('@林清和')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /你好 agent-ui/ })).toBeInTheDocument();
+    expect(screen.getByText('受保护正文')).toBeInTheDocument();
+    expect(container.querySelector('[data-slot="watermark-layer"]')).not.toBeNull();
   });
 });

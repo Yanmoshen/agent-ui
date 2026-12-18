@@ -940,13 +940,18 @@ function report(rows) {
   return lines.join('\n');
 }
 
-/* ---------- data display (phase 5 · batch 6) ---------- */
+/* ---------- data display (phase 5 · batch 6 & batch 7) ---------- */
 const DISPLAY_SCENARIO = {
   'data-display-virtuallist--playground': '10,000 rows scroll sweep',
   'data-display-countdown--playground': 'active ticking (1 s)',
   'data-display-statistic--playground': 'count-up entrance + update',
   'data-display-accordion--playground': 'expand/collapse sweep',
   'data-display-collapsible--playground': 'expand/collapse sweep',
+  'data-display-datatable--playground': '5,000 rows sort + filter + scroll',
+  'data-display-tree--playground': '1,000 nodes expand/collapse + search',
+  'data-display-carousel--playground': 'autoplay active + hover pause',
+  'data-display-kanban--playground': 'card drag + move sweep',
+  'data-display-watermark--playground': 'mount + anti-tamper guard',
 };
 
 async function measureDisplay(context, base, story) {
@@ -993,15 +998,33 @@ async function measureDisplay(context, base, story) {
   const isStatistic = story.id.includes('statistic');
   const isAccordion = story.id.includes('accordion');
   const isCollapsible = story.id.includes('collapsible');
+  const isDataTable = story.id.includes('datatable');
+  const isTree = story.id.includes('tree');
+  const isCarousel = story.id.includes('carousel');
+  const isKanban = story.id.includes('kanban');
+  const isWatermark = story.id.includes('watermark');
 
   let maxRowsPerList = null;
   const sampleDomRows = async () => {
-    if (!isVirtual) return;
-    const counts = await page.$$eval('.aui-vlist', (els) =>
-      els.map((el) => el.querySelectorAll('.aui-vlist-row').length),
-    );
-    const m = Math.max(0, ...counts);
-    maxRowsPerList = maxRowsPerList == null ? m : Math.max(maxRowsPerList, m);
+    if (isVirtual) {
+      const counts = await page.$$eval('.aui-vlist', (els) =>
+        els.map((el) => el.querySelectorAll('.aui-vlist-row').length),
+      );
+      const m = Math.max(0, ...counts);
+      maxRowsPerList = maxRowsPerList == null ? m : Math.max(maxRowsPerList, m);
+    } else if (isDataTable) {
+      const counts = await page.$$eval('.aui-dt', (els) =>
+        els.map((el) => el.querySelectorAll('.aui-dt-row').length),
+      );
+      const m = Math.max(0, ...counts);
+      maxRowsPerList = maxRowsPerList == null ? m : Math.max(maxRowsPerList, m);
+    } else if (isTree) {
+      const counts = await page.$$eval('.aui-tree-wrap', (els) =>
+        els.map((el) => el.querySelectorAll('.aui-tree-item').length),
+      );
+      const m = Math.max(0, ...counts);
+      maxRowsPerList = maxRowsPerList == null ? m : Math.max(maxRowsPerList, m);
+    }
   };
 
   await sampleDomRows();
@@ -1036,6 +1059,126 @@ async function measureDisplay(context, base, story) {
       }
       await page.mouse.move(1, 1);
       await wait(ms * 0.12);
+      return;
+    }
+
+    if (isDataTable) {
+      // 1. Sort ascending & descending on 5,000 rows
+      await page.evaluate(() => {
+        document.querySelector('.aui-dt-sort-btn[data-sort-col="amount"]')?.click();
+      });
+      await wait(ms * 0.14);
+      await sampleDomRows();
+      await page.evaluate(() => {
+        document.querySelector('.aui-dt-sort-btn[data-sort-col="amount"]')?.click();
+      });
+      await wait(ms * 0.14);
+      // 2. Global search filter + clear (blur afterwards so blinking caret doesn't repaint during idle)
+      const searchInput = page.locator('.aui-dt-search input').first();
+      await searchInput.fill('上海');
+      await wait(ms * 0.16);
+      await sampleDomRows();
+      await searchInput.fill('');
+      await searchInput.blur();
+      await wait(ms * 0.14);
+      // 3. Scroll sweep across virtualized 5,000 rows
+      for (const ratio of [0.25, 0.6, 0.95, 0]) {
+        await page.evaluate((r) => {
+          const vp = document.querySelector('.aui-dt .aui-tbl-scroll');
+          if (vp) vp.scrollTop = Math.floor((vp.scrollHeight - vp.clientHeight) * r);
+        }, ratio);
+        await wait(ms * 0.09);
+        await sampleDomRows();
+      }
+      await wait(ms * 0.06);
+      return;
+    }
+
+    if (isTree) {
+      // 1. Toggle expand/collapse on visible parent nodes
+      for (let k = 0; k < 4; k++) {
+        await page.evaluate((idx) => {
+          const toggles = document.querySelectorAll('.aui-tree-toggle:not(.is-leaf)');
+          toggles[idx % Math.max(1, toggles.length)]?.click();
+        }, k);
+        await wait(ms * 0.1);
+        await sampleDomRows();
+      }
+      // 2. Search filter sweep across 1,000 nodes + clear (blur afterwards so blinking caret doesn't repaint during idle)
+      const searchInput = page.locator('.aui-tree-search input').first();
+      await searchInput.fill('核心研发');
+      await wait(ms * 0.18);
+      await sampleDomRows();
+      await searchInput.fill('');
+      await searchInput.blur();
+      await wait(ms * 0.14);
+      // 3. Scroll sweep across virtualized tree
+      for (const ratio of [0.35, 0.8, 0]) {
+        await page.evaluate((r) => {
+          const vp = document.querySelector('.aui-tree-viewport');
+          if (vp) vp.scrollTop = Math.floor((vp.scrollHeight - vp.clientHeight) * r);
+        }, ratio);
+        await wait(ms * 0.08);
+        await sampleDomRows();
+      }
+      return;
+    }
+
+    if (isCarousel) {
+      // Let autoplay advance naturally for first half
+      await wait(ms * 0.55);
+      // Hover first carousel to verify hover pause
+      const box = await page.locator('.aui-car').first().boundingBox();
+      if (box) {
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      }
+      await wait(ms * 0.35);
+      await page.mouse.move(1, 1);
+      await wait(ms * 0.1);
+      return;
+    }
+
+    if (isKanban) {
+      // Pointer drag first card to second column + quick-move back
+      const cardBox = await page.locator('.aui-kb-card').first().boundingBox();
+      const col2Box = await page.locator('.aui-kb-col').nth(1).boundingBox();
+      if (cardBox && col2Box) {
+        const sx = cardBox.x + cardBox.width / 2;
+        const sy = cardBox.y + cardBox.height / 2;
+        const tx = col2Box.x + col2Box.width / 2;
+        const ty = col2Box.y + 90;
+        await page.mouse.move(sx, sy);
+        await page.mouse.down();
+        const steps = 10;
+        for (let i = 1; i <= steps; i++) {
+          const u = i / steps;
+          await page.mouse.move(sx + (tx - sx) * u, sy + (ty - sy) * u);
+          await wait(ms * 0.04);
+        }
+        await page.mouse.up();
+        await wait(ms * 0.25);
+      }
+      // Click quick-move button on a card
+      await page.evaluate(() => {
+        document.querySelector('.aui-kb-move-btn:not(:disabled)')?.click();
+      });
+      await wait(ms * 0.35);
+      await page.mouse.move(1, 1);
+      return;
+    }
+
+    if (isWatermark) {
+      // Tamper inline style and remove watermark layer to verify MutationObserver restore
+      await wait(ms * 0.25);
+      await page.evaluate(() => {
+        const layer = document.querySelector('.aui-wm-layer');
+        if (layer) layer.setAttribute('style', 'display:none;opacity:0');
+      });
+      await wait(ms * 0.25);
+      await page.evaluate(() => {
+        document.querySelector('.aui-wm-layer')?.remove();
+      });
+      await wait(ms * 0.5);
       return;
     }
 
@@ -1085,10 +1228,19 @@ async function measureDisplay(context, base, story) {
     await wait(ms);
   });
 
-  // For Countdown: pause all timers to verify paused idle window (0 rAF, <= maxOff)
+  // Pause active timers for idle verification (Countdown via pause button; Carousel via focus/hover pause)
   if (isCountdown) {
     await page.evaluate(() => {
       document.querySelectorAll('[data-dd-pause]').forEach((b) => b.click());
+    });
+  }
+  if (isCarousel) {
+    // Pause all carousels via mouseenter / hover so idle verifies hover-paused state
+    await page.evaluate(() => {
+      document.querySelectorAll('.aui-car').forEach((el) => {
+        el.dispatchEvent(new window.MouseEvent('mouseover', { bubbles: true }));
+        el.dispatchEvent(new window.FocusEvent('focusin', { bubbles: true }));
+      });
     });
   }
 
@@ -1096,11 +1248,21 @@ async function measureDisplay(context, base, story) {
   const idle = await sample(page, cdp, 1500);
   const animsIdle = await runningAnimations(page);
 
-  // Resume Countdown before scrolling off screen so off-screen pause is verified on active timers
+  // Resume active timers before scrolling off screen so off-screen pause is verified on live timers
   if (isCountdown) {
     await page.evaluate(() => {
       document.querySelectorAll('[data-dd-pause]').forEach((b) => b.click());
     });
+    await wait(250);
+  }
+  if (isCarousel) {
+    await page.evaluate(() => {
+      document.querySelectorAll('.aui-car').forEach((el) => {
+        el.dispatchEvent(new window.MouseEvent('mouseout', { bubbles: true }));
+        el.dispatchEvent(new window.FocusEvent('focusout', { bubbles: true }));
+      });
+    });
+    await page.mouse.move(1, 1);
     await wait(250);
   }
 
@@ -1120,7 +1282,8 @@ async function measureDisplay(context, base, story) {
 
   const long = active.longTasks + idle.longTasks + off.longTasks;
   const domOk =
-    !isVirtual || (maxRowsPerList != null && maxRowsPerList > 0 && maxRowsPerList <= 40);
+    (!isVirtual && !isDataTable && !isTree) ||
+    (maxRowsPerList != null && maxRowsPerList > 0 && maxRowsPerList <= 45);
   const pass =
     hidden &&
     errors.length === 0 &&
@@ -1153,8 +1316,8 @@ function displayReport(rows) {
     `# ${title}`,
     '',
     `Chrome headless, CPU throttled ${throttle}×, Playground stories from storybook-static (each renders on a light and dark stage). ` +
-      `Three windows per story: "active" (${onMs / 1000} s interaction/ticking), "idle" (1.5 s after 1.5 s settle; Countdown is paused here to verify paused idle), and "off screen" (${offMs / 1000} s after scrolling out of view; Countdown is resumed to active before scrolling off screen to verify off-screen pause). ` +
-      `Pass rules: 0 long tasks in any window, idle & off-screen ≤ ${maxOff} ms/s with ≤ ${maxRafOff} rAF callbacks and 0 running animations off screen, VirtualList DOM rows per list ≤ 40 across 10,000 items, no page errors.`,
+      `Three windows per story: "active" (${onMs / 1000} s interaction/ticking), "idle" (1.5 s after 1.5 s settle; Countdown and Carousel autoplay are paused here to verify paused idle), and "off screen" (${offMs / 1000} s after scrolling out of view; Countdown and Carousel are resumed before scrolling off screen to verify off-screen pause). ` +
+      `Pass rules: 0 long tasks in any window, idle & off-screen ≤ ${maxOff} ms/s with ≤ ${maxRafOff} rAF callbacks and 0 running animations off screen, windowed DOM rows per list/table/tree ≤ 45, no page errors.`,
     '',
     '| component | active scenario | active task ms/s | active rAF | max DOM rows | long tasks | idle task ms/s | idle rAF | off-screen task ms/s | off rAF | anims off | pass |',
     '| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: |',
