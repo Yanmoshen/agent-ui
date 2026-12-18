@@ -180,3 +180,107 @@ export { HistogramChart, type HistogramChartProps } from './histogram-chart';
 export { FunnelChart, type FunnelChartProps } from './funnel-chart';
 export { WaterfallChart, type WaterfallChartProps } from './waterfall-chart';
 export { BulletChart, type BulletChartProps } from './bullet-chart';
+
+/* ---------- phase 5 · batch 4: complex charts ---------- */
+export { InkLayer, haloText, type InkHandle, type Painter } from './core/ink';
+export {
+  mixKeyed,
+  useKeyedTween,
+  type KeyedItem,
+  type KeyedMotion,
+  type KeyedShown,
+} from './core/keyed';
+export {
+  SLICE_MS,
+  runChunked,
+  useFrameState,
+  useOnScreen,
+  useWheel,
+  wheelPx,
+} from './core/schedule';
+export {
+  GANTT_DAY_WIDTH,
+  addDays,
+  dependencyPath,
+  diffDays,
+  ganttTimeTicks,
+  layoutGantt,
+  weekOfYear,
+  type GanttBar,
+  type GanttDep,
+  type GanttLayout,
+  type GanttLayoutOptions,
+  type GanttRow,
+  type GanttTick,
+} from './core/gantt';
+export {
+  candleDomain,
+  movingAverage,
+  panCandleRange,
+  zoomCandleRange,
+  type CandlePoint,
+} from './core/kline';
+export {
+  computeSankey,
+  sankeyConnected,
+  sankeyCurveY,
+  sankeyHit,
+  sankeyLinkPath,
+  type SankeyHit,
+  type SankeyLayout,
+  type SankeyLayoutLink,
+  type SankeyLayoutNode,
+  type SankeyLayoutOptions,
+} from './core/sankey';
+export {
+  breadcrumbFor,
+  buildHierarchy,
+  layoutSunburst,
+  layoutTreemap,
+  resolveFocus,
+  type SunburstArc,
+  type SunburstLayout,
+  type TreemapBox,
+  type TreemapLayout,
+} from './core/hierarchy';
+export {
+  createNetworkSim,
+  hitNetworkNode,
+  prepareNetwork,
+  type NetworkModel,
+  type NetworkOptions,
+  type SimLink,
+  type SimNode,
+} from './core/network';
+export {
+  createCloudLayout,
+  estimateTextWidth,
+  type CloudOptions,
+  type CloudStepper,
+} from './core/cloud';
+export { GanttChart, type GanttChartProps, type GanttTask, type GanttZoom } from './gantt-chart';
+export { CandlestickChart, type CandlestickChartProps } from './candlestick-chart';
+export {
+  SankeyChart,
+  type SankeyAlign,
+  type SankeyChartProps,
+  type SankeyData,
+  type SankeyLinkInput,
+  type SankeyNodeInput,
+} from './sankey-chart';
+export {
+  TreemapChart,
+  type BreadcrumbItem,
+  type HierarchyDatum,
+  type TreemapChartProps,
+  type TreemapTile,
+} from './treemap-chart';
+export { SunburstChart, type SunburstChartProps } from './sunburst-chart';
+export {
+  NetworkGraph,
+  type NetworkData,
+  type NetworkGraphProps,
+  type NetworkLinkInput,
+  type NetworkNodeInput,
+} from './network-graph';
+export { WordCloud, type PlacedWord, type WordCloudProps, type WordInput } from './word-cloud';

@@ -145,9 +145,17 @@
 }
 .aui-chart-head {
   display: flex;
-  align-items: baseline;
-  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
   margin: 0 0 4px;
+}
+.aui-chart-toolbar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
 }
 .aui-chart-title {
   margin: 0;
@@ -1308,6 +1316,257 @@ text.aui-chart-rownote[data-reached] {
   paint-order: stroke;
 }
 
+/* ---------- complex charts (phase 5 · batch 4) ---------- */
+.aui-chart-ink {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.16s var(--ease-smooth, ease);
+  will-change: opacity;
+}
+.aui-chart-ink.is-on {
+  opacity: 1;
+}
+.aui-chart-dim {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+  transition: opacity 0.16s var(--ease-smooth, ease);
+  will-change: opacity;
+}
+.aui-chart-dim.is-dim {
+  opacity: 0.22;
+}
+
+/* compact segmented pills (Gantt zoom: 日/周/月) */
+.aui-chart-pills {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--aui-chart-track);
+  gap: 2px;
+}
+.aui-chart-pill {
+  border: 0;
+  border-radius: 5px;
+  padding: 2px 8px;
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--aui-chart-sub);
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background-color 0.18s,
+    color 0.18s;
+}
+.aui-chart-pill:hover {
+  color: var(--aui-chart-ink);
+}
+.aui-chart-pill[aria-pressed='true'] {
+  color: var(--aui-chart-ink);
+  font-weight: 600;
+  background: var(--aui-chart-tip);
+  box-shadow: 0 1px 2px rgba(60, 40, 0, 0.1);
+}
+.aui-chart-pill:focus-visible {
+  outline: 2px solid var(--color-focus, rgba(226, 178, 76, 0.55));
+  outline-offset: 1px;
+}
+
+/* breadcrumbs (Treemap & Sunburst drill-down) */
+.aui-chart-crumbs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  font-size: 11.5px;
+  color: var(--aui-chart-sub);
+}
+.aui-chart-crumb {
+  border: 0;
+  border-radius: 5px;
+  padding: 1px 6px;
+  background: transparent;
+  font: inherit;
+  color: var(--aui-chart-sub);
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+.aui-chart-crumb:hover {
+  color: var(--aui-chart-ink);
+  background: var(--aui-chart-track);
+}
+.aui-chart-crumb[aria-current='location'] {
+  color: var(--aui-chart-ink);
+  font-weight: 600;
+  cursor: default;
+  background: transparent;
+}
+.aui-chart-crumb:focus-visible {
+  outline: 2px solid var(--color-focus, rgba(226, 178, 76, 0.55));
+  outline-offset: 1px;
+}
+.aui-chart-crumb-sep {
+  opacity: 0.45;
+  user-select: none;
+}
+
+/* Gantt */
+.aui-chart-gantt {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 6px;
+}
+.aui-chart-gantt-side {
+  flex: none;
+  position: relative;
+  z-index: 2;
+  overflow: hidden;
+  border-right: 1px solid var(--aui-chart-grid);
+  background: var(--aui-chart-card);
+}
+.aui-chart-gantt-head {
+  display: flex;
+  align-items: flex-end;
+  padding: 0 10px 6px;
+  box-sizing: border-box;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--aui-chart-sub);
+  border-bottom: 1px solid var(--aui-chart-grid);
+}
+.aui-chart-gantt-rows {
+  position: relative;
+  overflow: hidden;
+}
+.aui-chart-gantt-row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  font-size: 11.5px;
+  color: var(--aui-chart-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.aui-chart-gantt-row.is-group {
+  background: var(--aui-chart-band);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--aui-chart-sub);
+}
+.aui-chart-gantt-row-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--c);
+}
+.aui-chart-gantt-scroll {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: auto;
+  position: relative;
+  scrollbar-width: thin;
+  scrollbar-color: var(--aui-chart-axis) transparent;
+}
+.aui-chart-gantt-inner {
+  position: relative;
+}
+.aui-chart-gantt-dep {
+  fill: none;
+  stroke: var(--aui-chart-axis);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.72;
+}
+.aui-chart-gantt-today {
+  stroke: var(--aui-chart-3);
+  stroke-width: 1.3;
+  stroke-dasharray: 4 3;
+}
+.aui-chart-gantt-bar-label {
+  fill: var(--aui-chart-ink);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Candlestick */
+.aui-chart-kline-band {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  background: var(--aui-chart-band);
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* Sankey */
+.aui-chart-sankey-label {
+  fill: var(--aui-chart-ink);
+  font-weight: 600;
+}
+.aui-chart-sankey-val {
+  fill: var(--aui-chart-sub);
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+}
+
+/* Treemap */
+.aui-chart-treemap-group {
+  fill: var(--aui-chart-band);
+  stroke: var(--aui-chart-grid);
+  stroke-width: 1;
+}
+.aui-chart-treemap-glabel {
+  fill: var(--aui-chart-ink);
+  font-size: 11px;
+  font-weight: 600;
+}
+.aui-chart-treemap-gval {
+  fill: var(--aui-chart-sub);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+}
+
+/* Sunburst */
+.aui-chart-sunburst-hint {
+  font-size: 10.5px;
+  color: var(--aui-chart-sub);
+  opacity: 0.78;
+}
+
+/* Network & WordCloud hover cursor hints */
+.aui-chart-hit.is-grab {
+  cursor: grab;
+}
+.aui-chart-hit.is-grab:active {
+  cursor: grabbing;
+}
+.aui-chart-hit.is-pointer {
+  cursor: pointer;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .aui-chart-anim,
   .aui-chart-skeleton > span,
@@ -1322,7 +1581,9 @@ text.aui-chart-rownote[data-reached] {
   .aui-chart-series,
   .aui-chart-hover,
   .aui-chart-rampmark,
-  .aui-chart-tip-in {
+  .aui-chart-tip-in,
+  .aui-chart-ink,
+  .aui-chart-dim {
     transition: none;
   }
 }

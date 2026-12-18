@@ -42,6 +42,16 @@ export interface HitHoverProps {
     from: readonly [number, number],
     to: readonly [number, number],
   ) => void;
+  /** Drags start from touch too (the browser keeps vertical pans, see `touchAction`). */
+  dragTouch?: boolean;
+  /** CSS touch-action of the plot. Default `pan-y`. */
+  touchAction?: string;
+  /** A click (or Enter on the active item) at a surface point; i is -1 beside every item. */
+  onSelect?: (i: number, at: readonly [number, number]) => void;
+  /** Lets the chart drop the hover, or test again under a still pointer (after a zoom). */
+  control?: React.Ref<HitControl>;
+  /** Keep the tooltip inside the surface at the bottom too. */
+  clampTip?: boolean;
   /** Accessible name of the focusable plot. */
   label: string;
   tooltip?: boolean;
@@ -51,6 +61,12 @@ export interface HitHoverProps {
   onActive?: (i: number, prev: number) => void;
   /** The user's callback. */
   onActiveChange?: (index: number) => void;
+}
+
+export interface HitControl {
+  hide: () => void;
+  /** Runs the hit test again where the pointer is. */
+  refresh: () => void;
 }
 
 interface Live {
@@ -63,6 +79,10 @@ interface Live {
   /** Where a press started, and whether it has become a drag. */
   down: readonly [number, number] | null;
   dragging: boolean;
+  /** The last press became a drag, so the click that follows it is not one. */
+  dragged: boolean;
+  /** The pointer is over the plot. */
+  inside: boolean;
 }
 
 export function HitHover({
@@ -76,6 +96,11 @@ export function HitHover({
   renderPanel,
   onStep,
   onDrag,
+  dragTouch = false,
+  touchAction,
+  onSelect,
+  control,
+  clampTip = false,
   label,
   tooltip = true,
   tooltipOffset = 12,
@@ -94,6 +119,8 @@ export function HitHover({
     dynSize: null,
     down: null,
     dragging: false,
+    dragged: false,
+    inside: false,
   });
   const prerender = !!panels;
   const [dynIndex, setDynIndex] = React.useState(-1);
@@ -106,6 +133,7 @@ export function HitHover({
     onActiveChange,
     onStep,
     onDrag,
+    onSelect,
     width,
     height,
     count,
@@ -119,6 +147,7 @@ export function HitHover({
       onActiveChange,
       onStep,
       onDrag,
+      onSelect,
       width,
       height,
       count,
@@ -144,9 +173,10 @@ export function HitHover({
       x = Math.max(2, Math.min(x, c.width - size.w - 2));
       let y = ay - size.h - off + 2;
       if (y < 2) y = ay + off;
+      if (clampTip) y = Math.max(2, Math.min(y, c.height - size.h - 2));
       tip.style.transform = `translate3d(${Math.round(x)}px,${Math.round(y)}px,0)`;
     },
-    [tooltipOffset, prerender],
+    [tooltipOffset, prerender, clampTip],
   );
 
   const show = React.useCallback(
@@ -186,6 +216,26 @@ export function HitHover({
     cur.current.onActiveChange?.(-1);
   }, [prerender]);
 
+  React.useImperativeHandle(
+    control,
+    () => ({
+      hide,
+      refresh: () => {
+        const L = live.current;
+        if (L.dragging) return;
+        if (L.keyboard) {
+          if (L.active >= 0) place(L.active);
+          return;
+        }
+        if (!L.inside) return;
+        const i = cur.current.hit(L.px, L.py);
+        if (i >= 0) show(i);
+        else hide();
+      },
+    }),
+    [hide, place, show],
+  );
+
   // new tooltip contents: measure again on next show; a hidden or removed item drops hover
   React.useLayoutEffect(() => {
     live.current.sizes = [];
@@ -207,11 +257,13 @@ export function HitHover({
   const onPointerMove = (e: React.PointerEvent<HTMLSpanElement>) => {
     const L = live.current;
     L.keyboard = false;
+    L.inside = true;
     L.px = e.nativeEvent.offsetX;
     L.py = e.nativeEvent.offsetY;
     if (L.down && cur.current.onDrag) {
       if (!L.dragging && Math.hypot(L.px - L.down[0], L.py - L.down[1]) >= 4) {
         L.dragging = true;
+        L.dragged = true;
         e.currentTarget.setPointerCapture?.(e.pointerId);
         hide();
       }
@@ -227,7 +279,8 @@ export function HitHover({
 
   const onPointerDown = (e: React.PointerEvent<HTMLSpanElement>) => {
     const L = live.current;
-    if (cur.current.onDrag && e.button === 0 && e.pointerType !== 'touch')
+    L.dragged = false;
+    if (cur.current.onDrag && e.button === 0 && (dragTouch || e.pointerType !== 'touch'))
       L.down = [e.nativeEvent.offsetX, e.nativeEvent.offsetY];
     onPointerMove(e);
   };
@@ -269,7 +322,13 @@ export function HitHover({
       }
       return;
     }
-    if (next === -2) return;
+    if (next === -2) {
+      if ((e.key === 'Enter' || e.key === ' ') && cur.current.onSelect && L.active >= 0) {
+        e.preventDefault();
+        cur.current.onSelect(L.active, cur.current.anchor(L.active));
+      }
+      return;
+    }
     e.preventDefault();
     L.keyboard = true;
     if (next >= 0 && next !== L.active) show(next);
@@ -298,12 +357,18 @@ export function HitHover({
         role="group"
         aria-label={label}
         aria-roledescription="图表"
-        style={{ left: 0, top: 0, width, height }}
+        style={{ left: 0, top: 0, width, height, touchAction }}
         onPointerMove={onPointerMove}
         onPointerDown={onPointerDown}
         onPointerUp={() => endDrag('end')}
         onPointerCancel={() => endDrag('cancel')}
+        onClick={(e) => {
+          if (live.current.dragged || !cur.current.onSelect) return;
+          const at = [e.nativeEvent.offsetX, e.nativeEvent.offsetY] as const;
+          cur.current.onSelect(cur.current.hit(at[0], at[1]), at);
+        }}
         onPointerLeave={(e) => {
+          live.current.inside = false;
           if (e.pointerType !== 'touch' && !live.current.dragging) hide();
         }}
         onKeyDown={onKeyDown}

@@ -301,6 +301,8 @@ export function DataTable({
 export interface ChartContainerProps {
   title?: React.ReactNode;
   description?: React.ReactNode;
+  /** Optional controls or breadcrumb placed in the card header/top bar. */
+  toolbar?: React.ReactNode;
   card?: boolean;
   /** Height of the plot area, or a function of its measured width. */
   height: number | ((width: number) => number);
@@ -344,6 +346,7 @@ export interface PlotContext {
 export function ChartContainer({
   title,
   description,
+  toolbar,
   card = true,
   height: heightProp,
   width,
@@ -378,10 +381,11 @@ export function ChartContainer({
       data-state={state}
       style={style}
     >
-      {title || description ? (
+      {title || description || toolbar ? (
         <div className="aui-chart-head">
           {title ? <h3 className="aui-chart-title">{title}</h3> : null}
           {description ? <span className="aui-chart-desc">{description}</span> : null}
+          {toolbar ? <div className="aui-chart-toolbar">{toolbar}</div> : null}
         </div>
       ) : null}
       <div ref={bodyRef} className="aui-chart-body" style={{ height, width }}>
