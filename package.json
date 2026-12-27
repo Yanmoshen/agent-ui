@@ -1,5 +1,5 @@
 {
-  "name": "agent-ui",
+  "name": "@yanmoshen/agent-ui",
   "version": "0.1.0",
   "description": "A warm, gold-foil React component library built on Radix UI and Tailwind CSS v4.",
   "license": "MIT",
